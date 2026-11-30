@@ -24,18 +24,22 @@ function loadWithMocks(relativePath, replacements) {
 test('share-link model and validation constrain bearer access and expiry', async () => {
   const link = new CalendarShareLink({
     calendarId: '0123456789abcdef01234567', createdByUserId: 'fedcba987654321001234567',
-    role: 'editor', prefix: 'cs_abcdefghijkl', tokenHash: 'ab'.repeat(32), expiresAt: new Date(Date.now() + 60000),
+    role: 'viewer', prefix: 'cs_abcdefghijkl', tokenHash: 'ab'.repeat(32), expiresAt: new Date(Date.now() + 60000),
   });
   await link.validate();
   assert.equal(link.status, 'active');
-  assert.deepEqual(validateCalendarShareCreate({ role: 'admin', expiresInMinutes: 60 }), { role: 'admin', expiresInMinutes: 60 });
+  assert.deepEqual(validateCalendarShareCreate({ expiresInMinutes: 60 }), { expiresInMinutes: 60 });
   assert.deepEqual(validateCalendarUpdate({ name: '  Renamed  ', countryCode: null }), { name: 'Renamed', countryCode: null });
   for (const body of [
-    { role: 'owner', expiresInMinutes: 60 }, { role: 'viewer', expiresInMinutes: 4 },
-    { role: 'viewer', expiresInMinutes: 60, extra: true },
+    { expiresInMinutes: 4 }, { role: 'viewer', expiresInMinutes: 60 },
+    { expiresInMinutes: 60, extra: true },
   ]) {
     assert.throws(() => validateCalendarShareCreate(body), (error) => error.statusCode === 400);
   }
+  await assert.rejects(new CalendarShareLink({
+    calendarId: '0123456789abcdef01234567', createdByUserId: 'fedcba987654321001234567',
+    role: 'editor', prefix: 'cs_abcdefghijkm', tokenHash: 'ab'.repeat(32),
+  }).validate());
 });
 
 test('calendar share tokens use a non-secret lookup prefix and constant-time HMAC match', () => {
@@ -60,8 +64,9 @@ test('share-link creation returns its raw token only in a fragment URL', async (
     }) },
     './calendarService': { getUserCalendarAccess: async () => ({ role: 'owner' }) },
   });
-  const result = await service.createCalendarShareLink('user-id', 'calendar-id', { role: 'editor', expiresInMinutes: 60 });
+  const result = await service.createCalendarShareLink('user-id', 'calendar-id', { expiresInMinutes: 60 });
   assert.equal(stored.tokenHash, 'ab'.repeat(32));
+  assert.equal(stored.role, 'viewer');
   assert.equal(Object.hasOwn(result.link, 'tokenHash'), false);
   assert.match(result.shareUrl, /\/calendar-share#token=cs_abcdefghijkl\.raw-token$/);
 });

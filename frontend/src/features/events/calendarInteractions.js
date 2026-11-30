@@ -29,6 +29,8 @@ export function seedEventTime(draft, day, minute, duration = 60) {
 }
 
 // Apply an explicit Agenda date without replacing the range with the displayed month.
+const MAX_AGENDA_RANGE_DAYS = 3653;
+
 export function updateAgendaRange(current, field, value) {
   if (!isCalendarDay(value) || !['from', 'to'].includes(field)) return current;
   const shift = (key, amount) => {
@@ -38,10 +40,10 @@ export function updateAgendaRange(current, field, value) {
   };
   const next = { ...current, [field]: value };
   if (field === 'from') {
-    const limit = shift(value, 365);
+    const limit = shift(value, MAX_AGENDA_RANGE_DAYS);
     next.to = current.to < value ? value : current.to > limit ? limit : current.to;
   } else {
-    const limit = shift(value, -365);
+    const limit = shift(value, -MAX_AGENDA_RANGE_DAYS);
     next.from = current.from > value ? value : current.from < limit ? limit : current.from;
   }
   return next.from === current.from && next.to === current.to ? current : next;

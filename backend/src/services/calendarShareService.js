@@ -7,7 +7,7 @@ const { getUserCalendarAccess } = require('./calendarService');
 function shareLinkResponse(link) {
   return {
     id: String(link._id),
-    role: link.role,
+    role: 'viewer',
     prefix: link.prefix,
     status: link.status,
     expiresAt: link.expiresAt,
@@ -27,7 +27,7 @@ function createShareUrl(rawToken) {
   return url.toString();
 }
 
-async function createCalendarShareLink(userId, calendarId, { role, expiresInMinutes }) {
+async function createCalendarShareLink(userId, calendarId, { expiresInMinutes }) {
   await getUserCalendarAccess(userId, calendarId, 'admin');
   if (!config.mail.frontendUrl) {
     throw new AppError('Calendar share links are not configured', 503, 'CALENDAR_SHARE_NOT_CONFIGURED');
@@ -41,7 +41,7 @@ async function createCalendarShareLink(userId, calendarId, { role, expiresInMinu
       const link = await CalendarShareLink.create({
         calendarId,
         createdByUserId: userId,
-        role,
+        role: 'viewer',
         prefix: generated.prefix,
         tokenHash: generated.tokenHash,
         expiresAt,

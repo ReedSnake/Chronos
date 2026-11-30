@@ -25,7 +25,7 @@ router.get('/:id/events', requireCalendarReadAccess, asyncHandler(eventControlle
 router.post('/:id/events', authOrigin, requireCalendarWriteAccess, asyncHandler(eventController.create));
 router.get('/:id/events/:eventId', requireCalendarReadAccess, asyncHandler(eventController.get));
 router.patch('/:id/events/:eventId', authOrigin, requireCalendarWriteAccess, asyncHandler(eventController.update));
-router.delete('/:id/events/:eventId', authOrigin, requireCalendarWriteAccess, asyncHandler(eventController.remove));
+router.delete('/:id/events/:eventId', authOrigin, requireCalendarDeleteAccess, asyncHandler(eventController.remove));
 router.get('/:id', requireCalendarReadAccess, asyncHandler(calendarController.get));
 router.patch('/:id', authOrigin, requireCalendarWriteAccess, asyncHandler(calendarController.update));
 router.delete('/:id', authOrigin, requireCalendarDeleteAccess, asyncHandler(calendarController.remove));

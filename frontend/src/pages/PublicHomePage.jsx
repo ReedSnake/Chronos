@@ -4,31 +4,6 @@ import { SUPPORTED_LOCALES } from '../i18n/locales';
 import { TablerIcon as Icon } from '../components/layout/TablerIcon';
 import '../styles/public-home.css';
 
-const copy = {
-  en: {
-    start: 'Get started', login: 'Log in',
-    eyebrow: 'A little more time for what matters',
-    title: ['Time for everything.', 'Space for yourself.'],
-    description: 'Bring your plans, tasks and meetings together in one calendar. Make room for the things that matter most.',
-    demo: 'Illustrative calendar preview',
-    today: 'Today’s tasks', completed: '2 of 3 completed', tasks: ['Review weekly goals', 'Send project update', 'Plan tomorrow'],
-    meeting: 'Team meeting', work: 'Work', meetingTime: '10:00 – 10:45', reminder: 'A little reminder', reminderText: 'Take a break', reminderTime: 'In 15 minutes',
-    week: 'Your week', weekdays: ['M','T','W','T','F','S','S'], focus: 'Focus time', focusTime: '14:00 – 15:30',
-    calendar: 'Calendars', task: 'Tasks', events: 'Meetings', reminders: 'Reminders',
-  },
-  uk: {
-    start: 'Почати', login: 'Увійти',
-    eyebrow: 'Трохи більше часу на важливе',
-    title: ['Час на все.', 'Простір для себе.'],
-    description: 'Об’єднуй плани, завдання й зустрічі в одному календарі. Залишай більше часу на те, що справді важливе.',
-    demo: 'Приклад планування в календарі',
-    today: 'Завдання на сьогодні', completed: 'Виконано 2 з 3', tasks: ['Переглянути цілі тижня', 'Надіслати оновлення', 'Спланувати завтра'],
-    meeting: 'Зустріч команди', work: 'Робота', meetingTime: '10:00 – 10:45', reminder: 'Маленьке нагадування', reminderText: 'Час на перерву', reminderTime: 'Через 15 хвилин',
-    week: 'Твій тиждень', weekdays: ['П','В','С','Ч','П','С','Н'], focus: 'Час для фокусу', focusTime: '14:00 – 15:30',
-    calendar: 'Календарі', task: 'Завдання', events: 'Зустрічі', reminders: 'Нагадування',
-  },
-};
-
 function Wordmark({ to }) {
   return <Link className="landing-wordmark" to={to} aria-label="Chronos"><svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true"><path d="M18 3a15 15 0 1 0 15 15" stroke="currentColor" strokeWidth="5" strokeLinecap="round"/><path d="M18 10v8l8 5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round"/><circle cx="30" cy="7" r="3" fill="var(--chronos-accent)"/></svg><span>chronos<span>.</span></span></Link>;
 }
@@ -63,7 +38,7 @@ function PlanningCards({ c }) {
 export function PublicHomePage() {
   const { locale, localizedPath, locationForLocale, t } = useLocale();
   const navigate = useNavigate();
-  const c = copy[locale] || copy.en;
+  const c = t('ui.publicHome');
   return <div className="landing">
     <header className="landing-header">
       <Wordmark to={localizedPath('/')}/>

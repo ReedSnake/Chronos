@@ -10,7 +10,11 @@ function loadWithMocks(relativePath, replacements) {
   const loaded = new Module(filename, module);
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
-  replacements = { '../models/Notification': { deleteMany: async () => {} }, ...replacements };
+  replacements = {
+    '../models/Notification': { deleteMany: async () => {} },
+    '../models/EventOccurrenceException': { deleteMany: async () => {} },
+    ...replacements,
+  };
   const prior = Module._load;
   Module._load = function mocked(request, parent, isMain) {
     if (parent?.filename === filename && Object.hasOwn(replacements, request)) return replacements[request];
@@ -81,6 +85,39 @@ test('own profile includes email/settings but limited profile never includes the
   const limited = service.limitedProfile(user);
   assert.deepEqual(Object.keys(limited), ['id', 'name', 'bio', 'country', 'avatarUrl', 'createdAt']);
   assert.equal(limited.name, own.name);
+});
+
+test('public profile includes contact details only when users share a calendar', async () => {
+  const profileId = '0123456789abcdef01234567';
+  const viewerId = '1123456789abcdef01234567';
+  const user = {
+    _id: profileId, name: 'Maya', bio: 'Hello', email: 'maya@example.test',
+    settings: { timeZone: 'Europe/Kyiv' },
+  };
+  let shared = false;
+  const findRows = (rows) => ({ select: () => ({ lean: async () => rows }) });
+  const service = loadWithMocks('../src/services/userService.js', {
+    './personalCalendarService': { ensurePersonalCalendars: async () => {} },
+    '../models/User': { findById: async () => user },
+    '../models/Calendar': {
+      find: (filter) => findRows(filter.ownerUserId === viewerId
+        ? [{ _id: shared ? 'calendar-1' : 'calendar-v' }] : []),
+    },
+    '../models/CalendarMember': {
+      find: (filter) => findRows(filter.userId === profileId
+        ? [{ calendarId: shared ? 'calendar-1' : 'calendar-p' }] : []),
+    },
+    '../models/Avatar': {}, '../models/AuthSession': {}, './sessionService': {},
+  });
+
+  const privateProfile = await service.getPublicProfile(profileId, viewerId);
+  assert.equal(Object.hasOwn(privateProfile, 'email'), false);
+  assert.equal(Object.hasOwn(privateProfile, 'timeZone'), false);
+
+  shared = true;
+  const sharedProfile = await service.getPublicProfile(profileId, viewerId);
+  assert.equal(sharedProfile.email, user.email);
+  assert.equal(sharedProfile.timeZone, 'Europe/Kyiv');
 });
 
 test('updates whitelist $set fields, verifies countries externally, and clears a country without a provider call', async () => {

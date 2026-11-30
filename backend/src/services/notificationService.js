@@ -4,6 +4,7 @@ const Notification = require('../models/Notification');
 const Calendar = require('../models/Calendar');
 const CalendarMember = require('../models/CalendarMember');
 const Event = require('../models/Event');
+const EventOccurrenceException = require('../models/EventOccurrenceException');
 const logger = require('../config/logger');
 const { CATCH_UP_MS, DEADLINE_LEAD_MS, dueReminders, reminderRecord, welcomeRecord,
   upcomingDeadlines, deadlineRecord, calendarRecipients, changeRecord } = require('./notificationModel');
@@ -41,16 +42,31 @@ async function markRead(userId, id) {
   await Notification.updateMany({ ...filter, readAt: null, ...(id ? { _id: id } : {}) }, { $set: { readAt: new Date() } });
 }
 
+async function movedOccurrenceEventIds(from, to) {
+  const rows = await EventOccurrenceException.find({
+    isCancelled: false,
+    $or: ['startsAt', 'deadline', 'remindAt', 'date', 'endsAt'].map((field) => ({
+      [`overrides.${field}`]: { $gte: from, $lte: to },
+    })),
+  }).select('eventId').lean();
+  return [...new Set(rows.map((row) => String(row.eventId)))];
+}
+
 async function generateDueReminders(from, to) {
-  const query = { type: 'reminder', status: { $ne: 'canceled' }, startsAt: { $lte: to }, $or: [
+  const movedEventIds = await movedOccurrenceEventIds(from, to);
+  const query = { type: 'reminder', status: { $ne: 'canceled' }, $or: [
     { isRecurring: { $ne: true }, startsAt: { $gte: from, $lte: to } },
-    { isRecurring: true, $or: [{ recurrenceEndDate: null }, { recurrenceEndDate: { $gte: new Date(from.getTime() - 2 * 86400000) } }] },
+    { isRecurring: true, startsAt: { $lte: to }, $or: [{ recurrenceEndDate: null }, { recurrenceEndDate: { $gte: new Date(from.getTime() - 2 * 86400000) } }] },
+    ...(movedEventIds.length ? [{ _id: { $in: movedEventIds } }] : []),
   ] };
   // Process a bounded cursor rather than loading every event into memory.
   for await (const event of Event.find(query).lean().cursor()) {
-    const calendar = await Calendar.findOne({ _id: event.calendarId, isArchived: { $ne: true } }).select('ownerUserId timeZone').lean();
+    const calendar = await Calendar.findOne({ _id: event.calendarId, isArchived: { $ne: true } }).select('ownerUserId').lean();
     if (!calendar) continue;
-    const due = dueReminders(event, from, to, calendar.timeZone || 'UTC');
+    const exceptions = event.isRecurring
+      ? await EventOccurrenceException.find({ eventId: event._id }).lean()
+      : [];
+    const due = dueReminders(event, from, to, 'UTC', exceptions);
     if (!due.length) continue;
     const members = await CalendarMember.find({ calendarId: calendar._id }).select('userId createdAt').lean();
     for (const occurrence of due) {
@@ -62,14 +78,19 @@ async function generateDueReminders(from, to) {
 
 async function generateUpcomingDeadlines(now) {
   const end = new Date(now.getTime() + DEADLINE_LEAD_MS);
-  const query = { type: 'task', status: { $in: ['todo', 'in_progress'] }, startsAt: { $lte: end }, $or: [
+  const movedEventIds = await movedOccurrenceEventIds(now, end);
+  const query = { type: 'task', status: { $in: ['todo', 'in_progress'] }, $or: [
     { isRecurring: { $ne: true }, startsAt: { $gt: now, $lte: end } },
-    { isRecurring: true, $or: [{ recurrenceEndDate: null }, { recurrenceEndDate: { $gte: new Date(now.getTime() - 2 * 86400000) } }] },
+    { isRecurring: true, startsAt: { $lte: end }, $or: [{ recurrenceEndDate: null }, { recurrenceEndDate: { $gte: new Date(now.getTime() - 2 * 86400000) } }] },
+    ...(movedEventIds.length ? [{ _id: { $in: movedEventIds } }] : []),
   ] };
   for await (const event of Event.find(query).lean().cursor()) {
-    const calendar = await Calendar.findOne({ _id: event.calendarId, isArchived: { $ne: true } }).select('ownerUserId timeZone name').lean();
+    const calendar = await Calendar.findOne({ _id: event.calendarId, isArchived: { $ne: true } }).select('ownerUserId name').lean();
     if (!calendar) continue;
-    const upcoming = upcomingDeadlines(event, now, calendar.timeZone || 'UTC');
+    const exceptions = event.isRecurring
+      ? await EventOccurrenceException.find({ eventId: event._id }).lean()
+      : [];
+    const upcoming = upcomingDeadlines(event, now, 'UTC', exceptions);
     if (!upcoming.length) continue;
     const members = await CalendarMember.find({ calendarId: calendar._id }).select('userId').lean();
     for (const occurrence of upcoming) {

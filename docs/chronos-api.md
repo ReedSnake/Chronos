@@ -29,7 +29,7 @@ There is only one global account type: a Chronos user. `owner`, `admin`, `editor
 | Country holiday calendar | System-managed country resource | Created once when first needed for a country; it is reused by users whose selected country matches it. |
 | Calendar membership | A user and a calendar | Identity-bound, persistent access with a calendar role. |
 | Calendar email invitation | A calendar and an email address | One-day, email-bound invitation that becomes membership only after acceptance by the matching account. |
-| Calendar share link | A calendar and a bearer token | Role-based access without an account, email binding, or membership record. |
+| Calendar share link | A calendar and a bearer token | View-only access without an account, email binding, or membership record. |
 | Event | A calendar | Has a creator, type, time data, optional recurrence, and zero or more attendees according to its type. |
 | Event invitation / attendance | An event and an attendee email or account | A confirmed attendee receives a linked copy in their personal calendar. |
 | Integration | One owning user or company account | A named external application identity. |
@@ -53,7 +53,7 @@ An API key is not a user account and never becomes a calendar member. It acts fo
 ### Time and localization
 
 - All API timestamps are ISO 8601 UTC instants, for example `2026-12-01T10:00:00Z`.
-- Calendar records do not have a time-zone field. A user profile may store a display preference, but the frontend converts UTC data for presentation only.
+- Calendar records do not have a time-zone field. A user profile may store a display preference; each user's frontend converts UTC event data for presentation. Invitation emails display event times in UTC.
 - Country is a user-profile setting used to select a holiday calendar. It is not an ordinary-calendar property.
 - API identifiers, field names, role names, scopes, statuses, and `errorCode` values are English machine-readable values.
 - An error always has a stable `errorCode`. A localized `message` may be returned when available; clients fall back to English when a translation is unavailable.
@@ -80,7 +80,7 @@ Validation errors return `400 VALIDATION_ERROR`; missing or invalid credentials 
 
 ## 4. Unified calendar access model
 
-The same resource data and role vocabulary apply regardless of whether access came from membership, an accepted email invitation, a public share link, or a permitted API key. The access mechanism only changes how identity and consent are established.
+The same resource data and role vocabulary apply to membership, accepted email invitations, and permitted API keys. A public share link is deliberately different: it is always view-only and does not act as a user principal.
 
 | Capability | Viewer | Editor | Admin | Owner |
 | --- | --- | --- | --- | --- |
@@ -92,18 +92,18 @@ The same resource data and role vocabulary apply regardless of whether access ca
 | Add or remove ordinary members | No | No | Yes, except admins | Yes |
 | Change ordinary member roles | No | No | Yes, except admin roles | Yes |
 | Create, list, and remove calendar invitations | No | No | Yes, except admin-role invitations | Yes |
-| Create, list, and remove share links | No | No | Yes, except admin-role links | Yes |
+| Create, list, and remove share links | No | No | Yes | Yes |
 | Manage admin principals | No | No | No | Yes |
 | Delete the calendar | No | No | No | Yes |
 
-For a share link, the link itself is the actor. Events it creates are attributed to that link so editor-level ownership can be enforced. A share link never creates a `CalendarMember`, even if its holder later signs in.
+A share link never creates a `CalendarMember`, even if its holder later signs in, and it cannot create or modify any calendar data.
 
 An API key is additionally limited by its scope and by the target user's calendar role. API keys do not manage Chronos accounts, integrations, raw keys, or ownership transfer. The initial API-key scopes are:
 
 | Scope | Allows |
 | --- | --- |
 | `calendar:read` | Read calendars, members, events, and permitted event details. |
-| `calendar:write` | Create and update calendars and events; add event attendees; send event invitations when the target user is an admin or owner. |
+| `calendar:write` | Create and update calendars and events; add event attendees; send event invitations when the target user is an admin or owner, or an editor who created the event. |
 | `calendar:delete` | Delete events or calendars only when the target user also has the necessary resource role. |
 
 `calendar:write` includes read capability and `calendar:delete` includes write and read capability. Scopes are request capabilities, not replacements for calendar roles.
@@ -112,21 +112,22 @@ An API key is additionally limited by its scope and by the target user's calenda
 
 ### Profile visibility
 
-A signed-in user may read another accessible user's email, name, bio, display time zone, country, and avatar. Passwords, sessions, API keys, invitation tokens, settings not listed above, and other secrets are never exposed.
+A signed-in user may read another accessible user's name, bio, country, and avatar. Email and display time zone are returned only when both users share a non-holiday calendar (as its owner or a member). The current user receives their own email and settings through the current-user profile endpoints. Passwords, sessions, API keys, invitation tokens, and other secrets are never exposed.
 
 ### Country and holiday calendars
 
 Every account receives its personal calendar at account creation. Selecting a country additionally makes that country's holiday calendar visible in `GET /api/calendars`.
 
 - A holiday calendar is created only when a country first needs one and is shared by all users whose current profile country is that country.
-- Holiday events are stored in MongoDB. They are system-managed and cannot be created, edited, deleted, invited to, or shared through ordinary share links.
+- A country holiday calendar has no user owner and is returned with viewer access. Changing a profile country connects the user to that country's existing shared calendar; it does not mutate or transfer a calendar.
+- Holiday events are synchronized into MongoDB and are system-managed. Users cannot create, edit, delete, invite attendees to, or share them through ordinary share links.
 - Country calendars are country-visible by default: a user with the matching selected country can read them without a separate invitation or link. They are not anonymous public calendars.
 - Changing country hides the former country calendar and exposes the new one. The old calendar remains available to other matching users.
 - Clearing country hides holiday calendars from that user's list without deleting the country resources.
 
 ### Account deletion
 
-`DELETE /api/users/me` removes the account and all data directly owned by or directly attached to it. This includes owned calendars and their dependent events, memberships, invitations, share links, integrations, API keys, grants, pending pairing requests, personal event copies, avatar, notifications, and sessions. For a calendar owned by somebody else, the deleted user is removed rather than causing the other user's calendar to be deleted.
+`DELETE /api/users/me` removes the account and all data directly owned by or directly attached to it. This includes owned calendars and their dependent events, occurrence exceptions, memberships, invitations, share links, integrations, API keys, grants, pending pairing requests, personal event copies, avatar, notifications, and sessions. For a calendar owned by somebody else, the deleted user is removed rather than causing the other user's calendar to be deleted.
 
 Events that are directly attributable only to the deleted user are removed from shared calendars; unrelated shared-calendar data remains intact.
 
@@ -164,7 +165,7 @@ Bulk requests contain at most 50 addresses. Duplicate addresses in one request a
 
 ### Public share links
 
-Owners and admins can list and create share links and choose their expiry. A share link has a `viewer`, `editor`, or `admin` role and exposes the same role-permitted resource data as other access methods. It is intentionally not tied to an account or email and does not create membership.
+Owners and admins can list and create view-only share links and choose their expiry. A share link always has the `viewer` role and may read its calendar, events, attendee email addresses, and invitation statuses. It is intentionally not tied to an account or email and does not create membership.
 
 Removing a share link permanently deletes it; it must stop authorizing requests immediately. Links are bearer credentials and must not be indexed, posted publicly, or stored in browser persistence.
 
@@ -194,7 +195,7 @@ Every event has a type, title, calendar, creator, optional description, color, c
 
 An arrangement must have attendees. A request may add at most 50 attendee email addresses at once, while the total number of attendees on an event may exceed 50 through later batch additions. Duplicate email addresses are ignored.
 
-Only a calendar owner or admin may send an event invitation. A permitted API key with `calendar:write`, acting for an owner or admin target user, may also send one.
+An event's creator may send an invitation if they are an editor; calendar owners and admins may send invitations for any event. A permitted API key with `calendar:write` may do the same when acting for an authorized target user.
 
 1. The sender adds an attendee, then sends that attendee's invitation.
 2. An unauthenticated recipient can preview limited event information from the invitation link.
@@ -202,7 +203,7 @@ Only a calendar owner or admin may send an event invitation. A permitted API key
 4. Acceptance creates a linked copy of the event in the recipient's personal calendar. For a recurring event, the linked copy is a linked recurring series.
 5. Removing the attendee, revoking the invitation, deleting the source event, or losing access removes the linked personal-calendar copy.
 
-The invitation token is secret, single-use for a response, time-limited, and stored only as a hash. Event lists must never return it. Public access must not reveal attendee emails unless the caller's role is otherwise allowed to see them.
+The invitation token is secret, single-use for a response, time-limited, and stored only as a hash. Event lists must never return it. A valid calendar share link may expose attendee email addresses and invitation statuses so its holder can view an event exactly as it appears in the calendar; it must never expose invitation tokens or other private delivery data.
 
 ### Recurrence
 
@@ -285,22 +286,22 @@ The following tables define the target request behavior. All mutation bodies are
 | `POST /api/calendar-invitations/remember` | Browser | Optional short-lived link validation for the active browser session; it does not grant membership. |
 | `POST /api/calendar-invitations/claim` | Matching signed-in user | Explicitly accepts a valid invitation and creates membership. |
 | `GET /api/calendars/:id/share-links` | Admin or owner | Lists share-link metadata, never raw tokens. |
-| `POST /api/calendars/:id/share-links` | Admin or owner | Creates a role-bearing share link with caller-selected expiry and returns its secret URL once. |
+| `POST /api/calendars/:id/share-links` | Admin or owner | Creates a view-only share link with caller-selected expiry and returns its secret URL once. |
 | `DELETE /api/calendars/:id/share-links/:linkId` | Admin or owner | Permanently deletes the link and invalidates its credential immediately. |
-| `GET /api/calendar-share`, `PATCH /api/calendar-share` | Share link | Reads or updates the linked calendar only at the link role's permitted level. |
+| `GET /api/calendar-share` | Share link | Reads the linked calendar. The share-link API has no mutation endpoints. |
 
 ### Events and event invitations
 
 | Method and path | Required access | Behavior |
 | --- | --- | --- |
-| `GET /api/calendars/:id/events` | Viewer or higher; `calendar:read` key | Lists filtered, paginated events and recurrence occurrences in UTC. Supports date range, types, categories, page, and limit. |
+| `GET /api/calendars/:id/events` | Viewer or higher; `calendar:read` key | Lists filtered, paginated events and recurrence occurrences in UTC. Supports date range (up to 3653 days, approximately ten years), types, categories, page, and limit. |
 | `POST /api/calendars/:id/events` | Editor or higher; `calendar:write` key | Creates an event. Arrangement creation rejects an empty attendee set. |
-| `GET /api/calendars/:id/events/:eventId` | Viewer or higher; `calendar:read` key | Returns the stored event series and allowed attendee information. |
-| `PATCH /api/calendars/:id/events/:eventId` | Event creator editor, admin, or owner; `calendar:write` key | Updates the event without changing its type or calendar. A recurring request supplies `applyTo`. |
-| `DELETE /api/calendars/:id/events/:eventId` | Admin or owner; `calendar:delete` key | Deletes an event or the selected recurrence scope. |
+| `GET /api/calendars/:id/events/:eventId` | Viewer or higher; `calendar:read` key | Returns the stored event series, or the selected occurrence and its exception when `occurrenceId` is supplied. |
+| `PATCH /api/calendars/:id/events/:eventId` | Event creator editor, admin, or owner; `calendar:write` key | Updates the event without changing its type or calendar. Recurring mutations require `applyTo: series` or `applyTo: occurrence`; occurrence updates also supply `occurrenceId` in the body. |
+| `DELETE /api/calendars/:id/events/:eventId` | Admin or owner; `calendar:delete` key | Deletes an event or selected recurrence scope. Recurring mutations require `applyTo`; occurrence deletion also supplies `occurrenceId` in the query. |
 | `POST /api/calendars/:id/events/:eventId/attendees` | Event creator editor, admin, or owner | Adds one to 50 attendees without replacing prior attendees. |
 | `DELETE /api/calendars/:id/events/:eventId/attendees/:email` | Event creator editor, admin, or owner | Removes an attendee, revokes their invitation, and removes any linked personal-calendar copy. |
-| `POST /api/calendars/:id/events/:eventId/invitations` | Admin or owner; permitted `calendar:write` key | Sends or re-sends an invitation to a saved attendee. |
+| `POST /api/calendars/:id/events/:eventId/invitations` | Event creator editor, admin, or owner; permitted `calendar:write` key | Sends or re-sends an invitation to a saved attendee. |
 | `POST /api/event-invitations/preview` | Valid invitation token | Shows limited event information to an unauthenticated recipient. |
 | `POST /api/event-invitations/respond` | Matching signed-in recipient and valid token | Accepts or declines; acceptance creates or removes the linked personal event as appropriate. |
 
@@ -334,4 +335,8 @@ The following tables define the target request behavior. All mutation bodies are
 
 ## 11. Implementation alignment
 
-This is the target contract used to update API documentation. The current backend does not yet implement every rule in this document. In particular, it still needs work for shared persisted holiday calendars, owner-only calendar deletion, public profile email/time-zone visibility, localized error messages without a required request ID, admin-management restrictions, editor event ownership, occurrence-level recurrence exceptions, linked attendee event copies, public-link mutation parity, API-key restore/permanent deletion, and the revised pairing-request payload. Those changes must be implemented and tested before the runtime API can be described as fully conformant.
+This is the target contract used to update API documentation. The following implementation work remains before the runtime API can be described as fully conformant:
+
+- **Localized errors:** return a localized user-facing `message` while preserving stable `errorCode` values, and do not require clients to depend on a request ID; current errors return only `errorCode` and `requestId`.
+- **Linked attendee events:** create and maintain the attendee's personal-calendar copy after acceptance, and remove or update it when the source event or attendance changes.
+- **Pairing-request contract:** replace the email-based request payload with the documented `targetUserId` and optional `externalSubject` fields, and align responses and persistence with that contract.

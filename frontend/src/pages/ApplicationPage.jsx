@@ -26,7 +26,7 @@ function getNavigationClass({ isActive }) {
 
 export function ApplicationPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const isAuthScreen = /\/(login|register)\/?$/.test(pathname);
   const { status, user, setAnonymous } = useAuth();
   const { locale, t, localizedPath, locationForLocale } = useLocale();
@@ -44,7 +44,8 @@ export function ApplicationPage() {
   const isPublicHome = status === 'anonymous' && pathname.replace(/\/$/, '') === localizedPath('/').replace(/\/$/, '');
   const authResolved = status !== 'loading';
   const workspaceRoute = pathname.replace(/^\/[^/]+/, '').replace(/\/$/, '');
-  const inWorkspace = signedIn && (workspaceRoute === '' || /^\/(account|calendars|integrations|users|tasks)(\/|$)/.test(workspaceRoute)) && workspaceRoute !== '/integrations/approve';
+  const isSharedScreen = workspaceRoute === '/calendar-share';
+  const inWorkspace = isSharedScreen || (signedIn && (workspaceRoute === '' || /^\/(account|calendars|integrations|users|tasks)(\/|$)/.test(workspaceRoute)) && workspaceRoute !== '/integrations/approve');
   const showTopbar=inWorkspace&&!/^\/account(?:\/|$)/.test(workspaceRoute);
   const mainRef=useRef(null);
   useLayoutEffect(()=>{
@@ -57,12 +58,10 @@ export function ApplicationPage() {
     const animation = element.animate([{ opacity: .65 }, { opacity: 1 }], { duration, easing });
     return()=>animation.cancel();
   },[pathname,inWorkspace]);
-  const isSharedScreen = workspaceRoute === '/calendar-share';
   const isSupportScreen = isSharedScreen || ['/verify-email','/calendar-invite','/event-invite','/integrations/approve'].includes(workspaceRoute) || (!inWorkspace && !isAuthScreen && !isPublicHome && workspaceRoute !== '');
   async function signOut() {
     if (signOutLock.current || accountExitState.busy) return;
-    if ((accountExitState.dirty || document.querySelector('[data-unsaved="true"]')) && !window.confirm(locale === 'uk'
-      ? 'Вийти без збереження змін?' : 'Sign out without saving changes?')) return;
+    if ((accountExitState.dirty || document.querySelector('[data-unsaved="true"]')) && !window.confirm(t('ui.inline.pages.applicationPage.sign-out-without-saving-changes-b9e37f'))) return;
     signOutLock.current = true;
     setSignOutPending(true);
     setSignOutError('');
@@ -80,6 +79,9 @@ export function ApplicationPage() {
 
   if (inWorkspace) {
     const signOutLabel = t('account.actions.signOut');
+    const signInLabel = t('common.signIn');
+    const signInTarget = localizedPath('/login');
+    const signInState = { returnTo: `${pathname}${search}${hash}` };
     const signOutButton = (
       <button type="button" className="workspace-sign-out" onClick={signOut}
         disabled={signOutPending || accountExitState.busy}
@@ -87,7 +89,7 @@ export function ApplicationPage() {
         <TablerIcon name="logout" size={20}/><span>{signOutLabel}</span>
       </button>
     );
-    const profileLabel = locale === 'uk' ? 'Профіль' : 'Profile';
+    const profileLabel = t('ui.inline.pages.applicationPage.profile-136916');
     const items = [
       ['/', 'layout-dashboard', t('workspace.dashboard')],
       ['/calendars/view', 'calendar-week', t('workspace.schedule')],
@@ -101,18 +103,18 @@ export function ApplicationPage() {
         <Link className="workspace-logo" to={localizedPath('/')}><span className="workspace-logo-icon"><TablerIcon name="clock" size={25}/></span><span>chronos<span>.</span></span></Link>
         <div className="workspace-collapse-row"><button className="workspace-collapse" type="button" onClick={()=>setCollapsed(v=>!v)} aria-pressed={collapsed} title={t(collapsed?'workspace.expand':'workspace.collapse')} aria-label={t(collapsed?'workspace.expand':'workspace.collapse')}><TablerIcon name={collapsed?'chevron-right':'chevron-left'} size={18}/></button></div>
         <nav className="workspace-nav" aria-label={t('navigation.label')}>
-          {items.map(([path, icon, label]) => <NavLink key={path} aria-label={label} title={label} end={path==='/'||path==='/calendars'} to={localizedPath(path)} className={({isActive})=>'workspace-nav-link'+(isActive?' active':'')}><TablerIcon name={icon} size={21}/><span>{label}</span></NavLink>)}
-          <NavLink aria-label={profileLabel} title={profileLabel} to={localizedPath('/account')} className={({isActive})=>'workspace-nav-link workspace-mobile-profile'+(isActive?' active':'')}><TablerIcon name="user" size={21}/><span>{profileLabel}</span></NavLink>
+          {items.map(([path, icon, label]) => <NavLink key={path} aria-label={label} title={label} end={path==='/'||path==='/calendars'} to={signedIn ? localizedPath(path) : signInTarget} state={signedIn ? undefined : signInState} className={({isActive})=>'workspace-nav-link'+(isActive?' active':'')}><TablerIcon name={icon} size={21}/><span>{label}</span></NavLink>)}
+          <NavLink aria-label={signedIn ? profileLabel : signInLabel} title={signedIn ? profileLabel : signInLabel} to={signedIn ? localizedPath('/account') : signInTarget} state={signedIn ? undefined : signInState} className={({isActive})=>'workspace-nav-link workspace-mobile-profile'+(isActive?' active':'')}><TablerIcon name="user" size={21}/><span>{signedIn ? profileLabel : signInLabel}</span></NavLink>
         </nav>
         <div className="workspace-side-bottom">
           <label className={"workspace-language"+(shortLanguageLabels?" workspace-language-compact":"")}><span className="visually-hidden">{t('languageSwitcher.label')}</span><select value={locale} aria-label={t('languageSwitcher.label')} onChange={event=>navigate(locationForLocale(event.target.value),{replace:true})}>{SUPPORTED_LOCALES.map(lang=><option key={lang} value={lang} aria-label={t(`languageSwitcher.${lang}`)}>{shortLanguageLabels?(lang==='uk'?'UA':'EN'):t(`languageSwitcher.${lang}`)}</option>)}</select></label>
-          <Link className="workspace-user" aria-label={profileLabel} title={profileLabel} to={localizedPath('/account')}><span className="workspace-avatar">{avatar?<img src={avatar} alt=""/>:String(user?.name||'?').trim().slice(0,1).toUpperCase()}</span><span className="workspace-user-name"><strong>{user?.name}</strong><small>{profileLabel}</small></span><TablerIcon name="chevron-right" size={16}/></Link>
-          {signOutButton}
+          <Link className="workspace-user" aria-label={signedIn ? profileLabel : signInLabel} title={signedIn ? profileLabel : signInLabel} to={signedIn ? localizedPath('/account') : signInTarget} state={signedIn ? undefined : signInState}><span className="workspace-avatar">{avatar?<img src={avatar} alt=""/>:String(user?.name||'?').trim().slice(0,1).toUpperCase()}</span><span className="workspace-user-name"><strong>{signedIn ? user?.name : signInLabel}</strong><small>{signedIn ? profileLabel : signInLabel}</small></span><TablerIcon name="chevron-right" size={16}/></Link>
+          {signedIn && signOutButton}
         </div>
       </aside>
       <div ref={mainRef} className={'workspace-main'+(showTopbar?' has-topbar':'')}>
-        {showTopbar&&<header className="workspace-topbar"><div className="workspace-topbar-actions"><button className="workspace-notifications" type="button" onClick={()=>{notifications.dismissToast();setActivity(true);}} title={t('workspace.activity')} aria-label={`${t('workspace.activity')}${notifications.unreadCount ? ` (${notifications.unreadCount})` : ''}`}><TablerIcon name="bell" size={21}/>{notifications.unreadCount>0&&<span className="notification-count" aria-hidden="true">{notifications.unreadCount>99?'99+':notifications.unreadCount}</span>}</button></div></header>}
-        <div className="workspace-mobile-actions"><label className="workspace-language workspace-mobile-language"><span className="visually-hidden">{t('languageSwitcher.label')}</span><select value={locale} aria-label={t('languageSwitcher.label')} onChange={event=>navigate(locationForLocale(event.target.value),{replace:true})}>{SUPPORTED_LOCALES.map(lang=><option key={lang} value={lang}>{t(`languageSwitcher.${lang}`)}</option>)}</select></label>{signOutButton}</div>
+        {showTopbar&&<header className="workspace-topbar"><div className="workspace-topbar-actions">{signedIn ? <button className="workspace-notifications" type="button" onClick={()=>{notifications.dismissToast();setActivity(true);}} title={t('workspace.activity')} aria-label={`${t('workspace.activity')}${notifications.unreadCount ? ` (${notifications.unreadCount})` : ''}`}><TablerIcon name="bell" size={21}/>{notifications.unreadCount>0&&<span className="notification-count" aria-hidden="true">{notifications.unreadCount>99?'99+':notifications.unreadCount}</span>}</button> : <Link className="workspace-sign-out" to={signInTarget} state={signInState}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></Link>}</div></header>}
+        <div className="workspace-mobile-actions"><label className="workspace-language workspace-mobile-language"><span className="visually-hidden">{t('languageSwitcher.label')}</span><select value={locale} aria-label={t('languageSwitcher.label')} onChange={event=>navigate(locationForLocale(event.target.value),{replace:true})}>{SUPPORTED_LOCALES.map(lang=><option key={lang} value={lang}>{t(`languageSwitcher.${lang}`)}</option>)}</select></label>{signedIn ? signOutButton : <Link className="workspace-sign-out" to={signInTarget} state={signInState}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></Link>}</div>
         {signOutError && <p className="workspace-sign-out-error" role="alert">{signOutError}</p>}
         <WorkspaceErrorBoundary key={pathname} title={t('workspace.pageError')} description={t('workspace.pageErrorDescription')} retry={t('common.retry')}>
           <Outlet context={{ setAccountExitState, signOutPending }}/>

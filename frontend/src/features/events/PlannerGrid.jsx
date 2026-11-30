@@ -38,7 +38,7 @@ function useClock(){const [now,setNow]=useState(()=>new Date());useEffect(()=>{c
 
 export function visibleHours(blocks,fullDay=false,workHours){return planningWindow(blocks,fullDay,workHours);}
 export function PlannerGrid({view,days,events,calendars,zone,timeFormat,onSelect,selectedDay,onDaySelect,fullDay=false,workHours,canEdit=false,onCreateAt}){
- const {locale}=useLocale(),now=useClock();
+ const {locale, t}=useLocale(),now=useClock();
  const timeLabel=n=>formatMinute(n,locale,timeFormat);
  const drop=useCalendarDrop();
  const selectSlot=useSlotSelection(onCreateAt);
@@ -59,15 +59,15 @@ export function PlannerGrid({view,days,events,calendars,zone,timeFormat,onSelect
  if(view==='timeline'){
   const day=days[0];
   return <div className="planner-viewport timeline-viewport" ref={viewport}><div className="planner-timeline" style={{'--hour-count':hours.length,'--timeline-width':(140+hours.length*58)+'px'}}>
-   <div className="planner-lane-label planner-axis-label">{locale==='uk'?'Календар':'Calendar'}</div>
+   <div className="planner-lane-label planner-axis-label">{t('ui.inline.features.events.plannerGrid.calendar-625b8d')}</div>
    <div className="planner-axis">{hours.map(h=><span key={h} style={{left:position(h*60)+'%'}}>{timeLabel(h*60)}</span>)}{day===today&&nowVisible&&<i className="planner-now-tag" style={{left:position(nowMinute)+'%'}}>{timeLabel(nowMinute)}</i>}</div>
    {calendars.map(cal=>{
     const own=events.filter(e=>e.calendarId===cal.id),{blocks,lanes}=dayBlocks(own,day,zone);
     const holidays=own.filter(e=>e.type==='holiday'&&eventDayKey(e,zone)===day);
     return <div className="planner-lane-pair" key={cal.id} style={{display:'contents'}}>
-     <div className="planner-lane-label"><i style={{background:cal.color||'var(--chronos-accent)'}}/><div><strong>{cal.name}</strong><small>{blocks.length+holidays.length} {locale==='uk'?'подій':'events'}</small></div></div>
+     <div className="planner-lane-label"><i style={{background:cal.color||'var(--chronos-accent)'}}/><div><strong>{cal.name}</strong><small>{blocks.length+holidays.length} {t('ui.inline.features.events.plannerGrid.events-00d6ba')}</small></div></div>
      <div className="planner-lane" style={{height:Math.max(68,lanes*46+16+holidays.length*28)}}>
-      {holidays.map((e,i)=><button type="button" className="planner-block planner-holiday" key={keyOf(e)} style={{left:5,top:i*28+4,width:'calc(100% - 10px)',height:24}} onClick={()=>onSelect(e)}>{e.title}</button>)}
+      {holidays.map((e,i)=><button type="button" className="planner-block planner-holiday" key={keyOf(e)} style={{left:5,top:i*28+4,width:'calc(100% - 10px)',height:24,'--event-color':e.color||'var(--chronos-accent)'}} onClick={()=>onSelect(e)}>{e.title}</button>)}
       {blocks.map(b=>block(b,{left:'min('+position(b.start)+'%, calc(100% - 28px))',top:holidays.length*28+b.lane*46+8,width:b.point?'min(105px, max(28px, '+(100-position(b.start))+'%))':'max(20px, '+(position(b.end)-position(b.start))+'%)',height:38}))}
       {day===today&&nowVisible&&<i className="planner-now" style={{left:position(nowMinute)+'%'}}/>}
      </div>
@@ -78,7 +78,7 @@ export function PlannerGrid({view,days,events,calendars,zone,timeFormat,onSelect
  return <div className="planner-viewport week-viewport" ref={viewport}><div className="planner-week" style={{'--hour-height':100/(last-first)+'%'}}>
   <div className="planner-week-head planner-zone" title={zone}>{zone.split('/').pop().replaceAll('_',' ')}</div>
   {days.map(d=><div key={d} className={'planner-week-head'+(d===today?' today':'')+(d===selectedDay?' selected':'')}><button type="button" onClick={()=>onDaySelect?.(d)} aria-pressed={d===selectedDay}><small>{new Date(d+'T12:00:00Z').toLocaleDateString(locale,{weekday:'short',timeZone:'UTC'})}</small><strong>{Number(d.slice(-2))}</strong></button></div>)}
-  <div className="planner-all-day">{locale==='uk'?'Увесь день':'All day'}</div>
+  <div className="planner-all-day">{t('ui.inline.features.events.plannerGrid.all-day-1ca8fc')}</div>
   {days.map(d=><div className="planner-all-day" key={d}>{events.filter(e=>e.type==='holiday'&&eventDayKey(e,zone)===d).map(e=><button key={keyOf(e)} onClick={()=>onSelect(e)}>{e.title}</button>)}</div>)}
   <div className="planner-hour-labels">{hours.filter((h,i)=>!fullDay||i%2===0).map(h=><span key={h} style={{top:y(h*60)+'%'}}>{timeLabel(h*60)}</span>)}</div>
   {days.map(d=>{const {blocks,lanes}=dayBlocks(events,d,zone);const {style:selectionStyle,...selectionHandlers}=selectSlot(d,d,'y',first,last,canEdit);return <div key={d} {...drop(d,e=>{const rect=e.currentTarget.getBoundingClientRect();return slotMinute((e.clientY-rect.top)/rect.height,first,last);})} className={'planner-day-lane'+(isWeekend(d)?' weekend':'')+(d===selectedDay?' selected':'')+(canEdit?' calendar-create-lane':'')} {...selectionHandlers} style={selectionStyle}>

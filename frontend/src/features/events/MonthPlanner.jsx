@@ -47,11 +47,11 @@ export function monthModel(day,startsOn,events,zone){
 }
 
 export function MonthPlanner({day,selectedDay=null,today,startsOn,events,zone,timeFormat,calendarName,loading,error,partial,canEdit,onDaySelect,onSelect,onCreate}){
- const {locale,t}=useLocale(),uk=locale==='uk';
+ const {locale,t}=useLocale();
  const drop=useCalendarDrop();
  const model=useMemo(()=>monthModel(day,startsOn,events,zone),[day,startsOn,events,zone]);
  const unknown=loading||error||partial;
- const labels=uk?['Зустрічі','Завдання','Нагадування','Свята']:['Meetings','Tasks','Reminders','Holidays'];
+ const labels=t('ui.inline.features.events.monthPlanner.labels');
  const types=['arrangement','task','reminder','holiday'];
  const format=(d,options)=>new Date(d+'T12:00:00Z').toLocaleDateString(locale,{...options,timeZone:'UTC'});
  const count=n=>unknown?'—':n;
@@ -61,7 +61,7 @@ export function MonthPlanner({day,selectedDay=null,today,startsOn,events,zone,ti
  return <div className="month-planner">
   <section className="month-main">
    <div className="month-summary">
-    <div className="month-total"><strong>{count(model.active)}</strong><span>{uk?'подій цього місяця':'events this month'}</span></div>
+    <div className="month-total"><strong>{count(model.active)}</strong><span>{t('ui.inline.features.events.monthPlanner.events-this-month-5a6dce')}</span></div>
     <div className="month-distribution">
      <div className="month-distribution-labels">{labels.map((label,i)=><span key={label}><i className={types[i]}/>{label} <strong>{count(model.counts[i])}</strong></span>)}</div>
      <div className="month-distribution-track" aria-hidden="true">{!unknown&&model.active>0&&model.counts.map((n,i)=>n>0?<i key={types[i]} className={types[i]} style={{flex:n}}/>:null)}</div>
@@ -75,19 +75,19 @@ export function MonthPlanner({day,selectedDay=null,today,startsOn,events,zone,ti
       {canEdit&&!outside&&<button className="month-tile-add" type="button" aria-label={t('calendarView.event.create')+' '+d} onClick={()=>onCreate(d)}><Icon name="plus" size={14}/></button>}
      </div>})}
      {week.segments.filter(s=>s.lane<2).map(s=><CalendarEventButton event={s.event} placement="grid" className={'month-event '+s.event.type+(s.event.status==='done'?' done':'')+(s.event.status==='canceled'?' canceled':'')} key={keyOf(s.event)} style={{gridColumn:(s.left+2)+' / '+(s.right+3),gridRow:s.lane+2}} onClick={()=>onSelect(s.event)} title={s.event.title+' · '+(s.start!==s.end?range(s):time(s.event))}><i/><span>{s.event.title}</span>{s.left!==s.right&&<small>{range(s)}</small>}</CalendarEventButton>)}
-     {week.hidden.map((n,i)=>n>0&&<button type="button" key={week.days[i]} className="month-more" style={{gridColumn:i+2,gridRow:4}} onClick={()=>onDaySelect(week.days[i])}>+{n} {uk?'ще':'more'}</button>)}
+     {week.hidden.map((n,i)=>n>0&&<button type="button" key={week.days[i]} className="month-more" style={{gridColumn:i+2,gridRow:4}} onClick={()=>onDaySelect(week.days[i])}>+{n} {t('ui.inline.features.events.monthPlanner.more-ea0be7')}</button>)}
     </div>)}
    </div></div>
   </section>
   <aside className="month-side">
    <section className="month-day-card">
     <div className="month-day-cover"><span>{format(day,{weekday:'long'})}</span><strong>{Number(day.slice(-2))}</strong><span>{format(day,{month:'long',year:'numeric'})}</span></div>
-    <div className="month-day-content"><div className="month-day-heading"><h3>{uk?'План дня':'Daily agenda'}</h3><span>{count(model.selected.length)}</span></div>
-     {loading?<p>{t('common.loading')}</p>:error?<p>{error}</p>:!model.selected.length?<p>{uk?'На цей день нічого не заплановано':'Nothing planned for this day'}</p>:<div className="month-day-list">{model.selected.map(r=><CalendarEventButton event={r.event} key={keyOf(r.event)} onClick={()=>onSelect(r.event)}><EventSymbol event={r.event}/><span><strong>{r.event.title}</strong><small>{r.start!==r.end?range(r):r.event.type==='holiday'?(uk?'Увесь день':'All day'):time(r.event)} · {r.event.calendarName}</small></span><EventStatus event={r.event}/></CalendarEventButton>)}</div>}
+    <div className="month-day-content"><div className="month-day-heading"><h3>{t('ui.inline.features.events.monthPlanner.daily-agenda-4dc976')}</h3><span>{count(model.selected.length)}</span></div>
+     {loading?<p>{t('common.loading')}</p>:error?<p>{error}</p>:!model.selected.length?<p>{t('ui.inline.features.events.monthPlanner.nothing-planned-for-this-day-9b2588')}</p>:<div className="month-day-list">{model.selected.map(r=><CalendarEventButton event={r.event} key={keyOf(r.event)} onClick={()=>onSelect(r.event)}><EventSymbol event={r.event}/><span><strong>{r.event.title}</strong><small>{r.start!==r.end?range(r):r.event.type==='holiday'?(t('ui.inline.features.events.monthPlanner.all-day-1ca8fc')):time(r.event)} · {r.event.calendarName}</small></span><EventStatus event={r.event}/></CalendarEventButton>)}</div>}
      {canEdit&&<button type="button" className="month-create" onClick={()=>onCreate(day)}><Icon name="plus" size={16}/>{t('calendarView.event.create')}</button>}
     </div>
    </section>
-   <section className="month-stat-card"><h3>{uk?'Статистика місяця':'Month in numbers'}</h3>{labels.map((label,i)=><div className="month-stat" key={label}><div><span>{label}</span><strong>{count(model.counts[i])}</strong></div><div className="month-stat-track"><i className={types[i]} style={{width:unknown||!model.active?'0%':model.counts[i]/model.active*100+'%'}}/></div></div>)}<small>{uk?'Нові події в':'New events in'} · {calendarName}</small></section>
+   <section className="month-stat-card"><h3>{t('ui.inline.features.events.monthPlanner.month-in-numbers-5ead6e')}</h3>{labels.map((label,i)=><div className="month-stat" key={label}><div><span>{label}</span><strong>{count(model.counts[i])}</strong></div><div className="month-stat-track"><i className={types[i]} style={{width:unknown||!model.active?'0%':model.counts[i]/model.active*100+'%'}}/></div></div>)}<small>{t('ui.inline.features.events.monthPlanner.new-events-in-c57f35')} · {calendarName}</small></section>
   </aside>
  </div>;
 }

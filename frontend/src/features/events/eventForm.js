@@ -1,5 +1,15 @@
 export const EVENT_TYPES = Object.freeze(['arrangement', 'task', 'reminder', 'holiday']);
 export const RECURRENCE_INTERVALS = Object.freeze(['daily', 'weekly', 'monthly', 'yearly']);
+export const EVENT_TYPE_COLORS = Object.freeze({
+  arrangement: '#8EB1D7',
+  task: '#F5BC5A',
+  reminder: '#A69BC8',
+  holiday: '#65A982',
+});
+
+export function eventColorForType(type) {
+  return EVENT_TYPE_COLORS[type] || EVENT_TYPE_COLORS.arrangement;
+}
 
 const pad = (number) => String(number).padStart(2, '0');
 const formatterCache = new Map();
@@ -48,7 +58,7 @@ export function defaultEventDraft(type = 'arrangement', timeZone = 'UTC', durati
   const endsAt = toCalendarInput(new Date(now + (15 + durationMinutes) * 60000), timeZone);
   const date = startsAt.slice(0, 10);
   return {
-    type, title: '', description: '', color: '#3B82F6', startsAt, endsAt,
+    type, title: '', description: '', color: eventColorForType(type), startsAt, endsAt,
     deadline: startsAt, remindAt: startsAt, date,
     status: type === 'task' ? 'todo' : 'scheduled', locationUrl: '', internationalName: '',
     isRecurring: false, recurrenceInterval: 'weekly', recurrenceEndDate: '', attendeesText: '', categoriesText: '',
@@ -104,7 +114,7 @@ export function buildEventPayload(draft, timeZone = 'UTC') {
     if (!payload.internationalName) throw new Error('internationalNameRequired');
   }
   if (payload.isRecurring && payload.recurrenceEndDate) {
-    const firstDay = (draft.type === 'arrangement' ? draft.startsAt : draft.type === 'task' ? draft.deadline : draft.type === 'reminder' ? draft.remindAt : draft.date).slice(0, 10);
+    const firstDay = payload.date || new Date(payload.startsAt || payload.deadline || payload.remindAt).toISOString().slice(0, 10);
     if (payload.recurrenceEndDate < firstDay) throw new Error('recurrenceEndTooEarly');
   }
   return payload;

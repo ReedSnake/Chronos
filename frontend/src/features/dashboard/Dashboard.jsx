@@ -5,32 +5,36 @@ import { useLocalPreference } from '../ui/useLocalPreference';
 import { Notice,useNotice } from '../ui/useNotice';
 import { CalendarEventActionsProvider } from '../events/CalendarEventActions';
 import { overviewModel, OverviewWeek, OverviewScheduleList, OverviewTasksTable, OverviewUpcomingList, OverviewCompletion } from '../events/CalendarOverview';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { applicationContainer } from '../../app/applicationContainer';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { TablerIcon as Icon } from '../../components/layout/TablerIcon';
 import { EventEditor } from '../events/EventEditor';
 import { EventDetails } from '../events/EventDetails';
+import { EventDialog } from '../events/EventDialog';
 import { getLocalizedApiError } from '../../i18n/apiErrors';
 import { weekWindow, loadDashboard, summarizeDashboard } from './dashboardData';
 import { fromCalendarInput, eventDayKey } from '../events/eventForm';
+import { canDeleteCalendarEvent, canEditCalendarEvent, canWriteCalendar } from '../calendars/calendarPermissions';
+import { useOptimisticTaskStatus } from '../tasks/useOptimisticTaskStatus';
+import {
+  deleteEventRecord,
+  inviteEventAttendee,
+  loadEventForEditing,
+  markInvitationSent,
+  persistEvent,
+} from '../events/eventOperations';
 
-const copy = {
-  en: { welcome:'Welcome back', week:'Weekly schedule', today:'Today', add:'New event', previous:'Previous week', next:'Next week', agenda:'Schedule', all:'All events', meetings:'Meetings', tasks:'Tasks', reminders:'Reminders', holidays:'Holidays', noEvents:'No events for this day', noTasks:'No tasks this week', calendars:'My calendars', noCalendars:'No active calendars', manage:'Manage', done:'completed', close:'Close', selectCalendar:'Calendar', allDay:'All day', partial:'Some calendars could not be loaded. The overview is incomplete.', error:'Could not load your overview.', noEditable:'Create an editable calendar to add events.', lookup:'Find a user', profileId:'User ID', find:'Find', weekTasks:'Tasks this week', weekMeetings:'Meetings this week', weekReminders:'Reminders this week', open:'Open' },
-  uk: { welcome:'Вітаємо', week:'Розклад тижня', today:'Сьогодні', add:'Нова подія', previous:'Попередній тиждень', next:'Наступний тиждень', agenda:'Розклад дня', all:'Усі події', meetings:'Зустрічі', tasks:'Завдання', reminders:'Нагадування', holidays:'Свята', noEvents:'На цей день немає подій', noTasks:'На цей тиждень немає завдань', calendars:'Мої календарі', noCalendars:'Немає активних календарів', manage:'Керувати', done:'виконано', close:'Закрити', selectCalendar:'Календар', allDay:'Увесь день', partial:'Деякі календарі не завантажилися. Огляд неповний.', error:'Не вдалося завантажити огляд.', noEditable:'Створи календар із правом редагування, щоб додавати події.', lookup:'Знайти користувача', profileId:'ID користувача', find:'Знайти', weekTasks:'Завдання за тиждень', weekMeetings:'Зустрічі за тиждень', weekReminders:'Нагадування за тиждень', open:'Відкрити' },
-};
 const service = applicationContainer.calendarService;
 const eventKey = e => e.calendarId+':'+(e.occurrenceId||e.id);
 const dateOf = e => e.type==='task'?e.deadline:e.type==='reminder'?e.remindAt:e.startsAt;
-const canWrite = calendar => Boolean(calendar && !calendar.isArchived && !calendar.isHolidayCalendar && ['owner','admin','editor'].includes(calendar.role));
 const byTime = (a,b) => String(dateOf(a)||'').localeCompare(String(dateOf(b)||''));
 
 export function Dashboard({ user }) {
   const { locale,localizedPath,t } = useLocale();
-  const c=copy[locale]||copy.en;
+  const c=t('ui.dashboard');
   const navigate=useNavigate();
-  const dialog=useRef(null);
   const zone=user.settings?.timeZone||'UTC';
   const starts=user.settings?.weekStartsOn||'monday';
   const [now,setNow]=useState(()=>new Date());
@@ -56,6 +60,16 @@ export function Dashboard({ user }) {
   const [quickError,setQuickError]=useState('');
   const [taskBusy,setTaskBusy]=useState(false);
   const [notice,notify,dismissNotice]=useNotice();
+  const applyTaskStatus = useCallback((item, status, calendarId) => {
+    const update = event => event.id === item.id && event.calendarId === calendarId
+      ? { ...event, status }
+      : event;
+    setData(old => ({ ...old, events: old.events.map(update) }));
+    setSelection(old => old ? update(old) : null);
+    setUpcoming(old => ({ ...old, events: old.events.map(update) }));
+    setOverdueData(old => ({ ...old, events: old.events.map(update) }));
+  }, []);
+  const updateTaskStatus = useOptimisticTaskStatus(service, applyTaskStatus);
   useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),60000);return()=>window.clearInterval(timer);},[]);
   const currentRange=weekWindow(now,zone,starts);
   const range=weekWindow(now,zone,starts,offset);
@@ -81,7 +95,6 @@ export function Dashboard({ user }) {
     return()=>{alive=false;};
   },[weekKey,zone,reload,user.id]);
   useEffect(()=>{let alive=true;setUpcoming({events:[],loading:true,error:false,partial:false});const end=new Date(actualToday+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+7);loadDashboard(service,{from:fromCalendarInput(actualToday+'T00:00',zone),to:new Date(Date.parse(fromCalendarInput(end.toISOString().slice(0,10)+'T00:00',zone))-1).toISOString(),types:['arrangement','reminder','task']}).then(d=>{if(alive)setUpcoming({events:d.events,loading:false,error:false,partial:!!d.failed})}).catch(()=>{if(alive)setUpcoming({events:[],loading:false,error:true,partial:false})});return()=>{alive=false}},[actualToday,zone,reload,user.id]);
-  useEffect(()=>{if(mode&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[mode]);
   const model=useMemo(()=>summarizeDashboard(data.events.filter(e=>!hidden.includes(e.calendarId)),{...range,today:actualToday},zone),[data.events,weekKey,actualToday,zone,hidden]);
   const activeDay=range.days.includes(selected)?selected:range.days.includes(actualToday)?actualToday:range.days[0];
   const {schedule}=useMemo(()=>overviewModel(data.events.filter(e=>!hidden.includes(e.calendarId)),range.days,activeDay,zone),[data.events,hidden,weekKey,activeDay,zone]);
@@ -91,8 +104,10 @@ export function Dashboard({ user }) {
   const taskIncomplete=taskLoading||taskError||(taskScope==='overdue'?overdueData.partial:data.failed>0);
   const scopedDone=scopedTasks.filter(e=>e.status==='done').length;
   const visibleTasks=scopedTasks.filter(e=>showCompleted||e.status!=='done');
-  const editable=data.calendars.filter(canWrite);
+  const editable=data.calendars.filter(canWriteCalendar);
   const activeCalendar=mode==='create'?(editable.find(cal=>cal.id===calendarId)||editable.find(cal=>cal.isMain)||editable[0]):data.calendars.find(cal=>cal.id===selection?.calendarId);
+  const eventCanEdit=canEditCalendarEvent(activeCalendar,selection,user.id);
+  const eventCanDelete=canDeleteCalendarEvent(activeCalendar);
   const incomplete=loading||error||data.failed>0;
   const fullDay=key=>new Date(key+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'});
   const dateFormat=new Intl.DateTimeFormat(locale,{month:'short',day:'numeric',timeZone:'UTC'});
@@ -101,75 +116,89 @@ export function Dashboard({ user }) {
   function close(){if(!busy){setMode(null);setSelection(null);setEditing(null);setActionError('');}}
   function openCreate(type='arrangement'){setCreateType(type==='task'?'task':'arrangement');setSelection(null);setEditing(null);setActionError('');setCalendarId((editable.find(cal=>cal.isMain)||editable[0])?.id||'');setMode('create');}
   function openEvent(event){setSelection(event);setEditing(null);setActionError('');setMode('details');}
-  async function startEdit(){
-    if(!canWrite(activeCalendar)||!selection||busy)return;
+  async function startEdit(occurrenceOnly=true){
+    if(!eventCanEdit||busy)return;
     setBusy(true);setActionError('');
-    try{const {event}=await service.getEvent(selection.calendarId,selection.id);setEditing(event);setMode('edit');}
+    try{const event=await loadEventForEditing(service,selection.calendarId,selection.id,occurrenceOnly?selection.occurrenceId:null);setEditing(event);setMode('edit');}
     catch(err){setActionError(getLocalizedApiError(err,t,'calendarView.event.loadError'));}
     finally{setBusy(false);}
   }
   async function save(values){
-    if(!canWrite(activeCalendar)||mutationLock.current)throw Error(t('calendarView.event.saveError'));
+    if((mode==='edit'?!canEditCalendarEvent(activeCalendar,selection,user.id):!canWriteCalendar(activeCalendar))||mutationLock.current)throw Error(t('calendarView.event.saveError'));
     mutationLock.current=true;setBusy(true);setActionError('');
     try{
-      if(mode==='edit')await service.updateEvent(activeCalendar.id,selection.id,values);
-      else {await service.createEvent(activeCalendar.id,values);setHidden(old=>old.filter(id=>id!==activeCalendar.id));}
-      setMode(null);setEditing(null);setSelection(null);setReload(n=>n+1);notify(locale==='uk'?'Подію збережено':'Event saved');
+      await persistEvent(service,{calendarId:activeCalendar.id,eventId:mode==='edit'?selection.id:undefined,values,applyTo:editing?.isRecurring?(editing.isOccurrence?'occurrence':'series'):null,occurrenceId:editing?.occurrenceId});
+      if(mode==='create')setHidden(old=>old.filter(id=>id!==activeCalendar.id));
+      setMode(null);setEditing(null);setSelection(null);setReload(n=>n+1);notify(t('ui.inline.features.dashboard.dashboard.event-saved-3dcbd0'));
     }catch(err){throw new Error(getLocalizedApiError(err,t,'calendarView.event.saveError'));}
     finally{mutationLock.current=false;setBusy(false);}
   }
-  async function remove(){
-    if(!selection||!canWrite(activeCalendar)||busy||!window.confirm(t(selection.isRecurring?'calendarView.event.confirmDeleteSeries':'calendarView.event.confirmDelete')))return;
+  async function remove(occurrenceOnly=true){
+    const occurrenceId=occurrenceOnly?selection?.occurrenceId:null;
+    if(!selection||!eventCanDelete||busy||!window.confirm(t(occurrenceId?'calendarView.event.confirmDeleteOccurrence':selection.isRecurring?'calendarView.event.confirmDeleteSeries':'calendarView.event.confirmDelete')))return;
     setBusy(true);setActionError('');
-    try{await service.deleteEvent(selection.calendarId,selection.id);setMode(null);setSelection(null);setReload(n=>n+1);}
+    try{await deleteEventRecord(service,selection.calendarId,selection.id,selection.isRecurring?(occurrenceId?'occurrence':'series'):null,occurrenceId);setMode(null);setSelection(null);setReload(n=>n+1);}
     catch(err){setActionError(getLocalizedApiError(err,t,'calendarView.event.deleteError'));}
     finally{setBusy(false);}
   }
   async function invite(email){
-    if(!selection||!canWrite(activeCalendar))return;
+    if(!selection||!eventCanEdit)return;
     const {calendarId,id}=selection;
-    await service.sendEventInvitation(calendarId,id,email);
-    try{
-      const {event}=await service.getEvent(calendarId,id);
-      setSelection(previous=>previous?.id===id?{...previous,attendees:event.attendees}:previous);
-    }catch{
-      setSelection(previous=>previous?.id===id?{...previous,attendees:(previous.attendees||[]).map(item=>item.email===email?{...item,invitationSentAt:new Date().toISOString()}:item)}:previous);
-    }
+    const attendees=await inviteEventAttendee(service,calendarId,id,email);
+    setSelection(previous=>previous?.id===id?{...previous,attendees:attendees||markInvitationSent(previous.attendees,email)}:previous);
     setReload(n=>n+1);
   }
-  async function toggleTask(e){if(taskBusy||busy||mutationLock.current||!canWrite(data.calendars.find(c=>c.id===e.calendarId)))return;if(e.isRecurring&&!window.confirm(t('calendarView.event.editSeriesOnly')))return;mutationLock.current=true;setTaskBusy(true);setQuickError('');const next=e.status==='done'?'todo':'done';const update=status=>item=>item.id===e.id&&item.calendarId===e.calendarId?{...item,status}:item;setData(old=>({...old,events:old.events.map(update(next))}));setSelection(old=>old?update(next)(old):null);setUpcoming(old=>({...old,events:old.events.map(update(next))}));setOverdueData(old=>({...old,events:old.events.map(update(next))}));try{await service.updateEvent(e.calendarId,e.id,{status:next});setReload(n=>n+1);notify(locale==='uk'?'Статус оновлено':'Status updated')}catch(err){setData(old=>({...old,events:old.events.map(update(e.status))}));setSelection(old=>old?update(e.status)(old):null);setUpcoming(old=>({...old,events:old.events.map(update(e.status))}));setOverdueData(old=>({...old,events:old.events.map(update(e.status))}));setQuickError(getLocalizedApiError(err,t,'calendarView.event.saveError'))}finally{mutationLock.current=false;setTaskBusy(false)}}
-  const uk=locale==='uk';
+  async function toggleTask(e) {
+    if (taskBusy || busy || mutationLock.current ||
+      !canEditCalendarEvent(data.calendars.find(c => c.id === e.calendarId), e, user.id)) return;
+    if (e.isRecurring && !window.confirm(t('calendarView.event.confirmEditSeries'))) return;
+    mutationLock.current = true;
+    setTaskBusy(true);
+    setQuickError('');
+    const next = e.status === 'done' ? 'todo' : 'done';
+    try {
+      await updateTaskStatus(e, next, e.calendarId);
+      setReload(n => n + 1);
+      notify(t('ui.inline.features.dashboard.dashboard.status-updated-62300a'));
+    } catch (err) {
+      setQuickError(getLocalizedApiError(err, t, 'calendarView.event.saveError'));
+    } finally {
+      mutationLock.current = false;
+      setTaskBusy(false);
+    }
+  }
+
   const timeFormat=user.settings?.timeFormat||'24h';
   const mainCalendar=data.calendars.find(c=>c.isMain&&!c.isArchived)||data.calendars[0];
   const schedulePath=mainCalendar?localizedPath('/calendars/view/'+encodeURIComponent(mainCalendar.id))+'?date='+encodeURIComponent(activeDay):localizedPath('/calendars/view');
   const upcomingItems=upcoming.events.filter(e=>!hidden.includes(e.calendarId)&&e.status!=='canceled'&&['arrangement','task','reminder'].includes(e.type)&&(e.type==='task'?e.status!=='done':Date.parse(dateOf(e))>=now.getTime())).sort(byTime);
   const upcomingMeeting=nextMeeting(upcomingItems,now);
   const minutesLeft=upcomingMeeting?countdownMinutes(upcomingMeeting,now):0;
-  const countdown=minutesLeft>=1440?Math.floor(minutesLeft/1440)+(uk?' д ':'d ')+Math.floor(minutesLeft%1440/60)+(uk?' год':'h'):minutesLeft>=60?Math.floor(minutesLeft/60)+(uk?' год ':'h ')+minutesLeft%60+(uk?' хв':'m'):minutesLeft+(uk?' хв':' min');
+  const countdown=minutesLeft>=1440?Math.floor(minutesLeft/1440)+(t('ui.inline.features.dashboard.dashboard.d-5c6d0f'))+Math.floor(minutesLeft%1440/60)+(t('ui.inline.features.dashboard.dashboard.h-22c59b')):minutesLeft>=60?Math.floor(minutesLeft/60)+(t('ui.inline.features.dashboard.dashboard.h-b9eed1'))+minutesLeft%60+(t('ui.inline.features.dashboard.dashboard.m-f05cf6')):minutesLeft+(t('ui.inline.features.dashboard.dashboard.min-bdc51d'));
   const openSchedule=()=>navigate(schedulePath);
   const arrow=(label,action)=><button type="button" className="overview-arrow" title={label} aria-label={label} onClick={action}><Icon name="arrow-up-right" size={18}/></button>;
-  return <CalendarEventActionsProvider value={{canChange:e=>canWrite(data.calendars.find(c=>c.id===e.calendarId)),toggle:toggleTask,busy:busy||taskBusy||loading||taskLoading,zone}}>
+  return <CalendarEventActionsProvider value={{canChange:e=>canEditCalendarEvent(data.calendars.find(c=>c.id===e.calendarId),e,user.id),toggle:toggleTask,busy:busy||taskBusy||loading||taskLoading,zone}}>
   <section className="dashboard dashboard-home">
     <header className="dash-header">
-      <div><span className="dash-kicker">{activeDay===actualToday?c.today:(uk?'Обраний день':'Selected day')}</span><h1>{fullDay(activeDay)}</h1></div>
+      <div><span className="dash-kicker">{activeDay===actualToday?c.today:(t('ui.inline.features.dashboard.dashboard.selected-day-31d17c'))}</span><h1>{fullDay(activeDay)}</h1></div>
     </header>
     {(error||data.failed>0)&&<div className="dash-error" role="alert">{error?c.error:c.partial}<button type="button" onClick={()=>setReload(n=>n+1)}>{t('common.retry')}</button></div>}
     {!loading&&!error&&!editable.length&&<p className="dash-muted">{c.noEditable} <Link to={localizedPath('/calendars')}>{c.manage}</Link></p>}
-    <Notice notice={notice} onDismiss={dismissNotice} closeLabel={uk?'Закрити':'Dismiss'}/>
+    <Notice notice={notice} onDismiss={dismissNotice} closeLabel={t('ui.inline.features.dashboard.dashboard.dismiss-78d1fb')}/>
     {quickError&&<p role="alert" className="dash-error">{quickError}</p>}
     <div className="dashboard-overview">
       <section className="overview-card overview-schedule home-schedule" aria-busy={loading}>
-        <header><h3>{uk?'Розклад дня':'Daily schedule'}</h3>{arrow(uk?'Відкрити календар':'Open schedule',openSchedule)}</header>
-        <p className="overview-date">{fullDay(activeDay)} · {incomplete?'—':schedule.length} {uk?'подій':'events'}</p>
+        <header><h3>{t('ui.inline.features.dashboard.dashboard.daily-schedule-b60425')}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.open-schedule-9a4275'),openSchedule)}</header>
+        <p className="overview-date">{fullDay(activeDay)} · {incomplete?'—':schedule.length} {t('ui.inline.features.dashboard.dashboard.events-00d6ba')}</p>
         <OverviewScheduleList schedule={schedule} onSelect={openEvent} loading={loading} error={error?c.error:''} timeFormat={timeFormat}/>
         {editable.length>0&&<button className="overview-add" type="button" disabled={busy||loading} onClick={()=>openCreate()}><Icon name="plus" size={16}/>{c.add}</button>}
       </section>
       <section className="overview-card overview-tasks home-tasks" aria-busy={taskLoading}>
-        <header><h3>{taskScope==='overdue'?(uk?'Прострочені завдання':'Overdue tasks'):taskScope==='week'?c.weekTasks:(uk?'Завдання дня':'Tasks for the day')}</h3>{arrow(uk?'Усі завдання':'All tasks',()=>navigate(localizedPath('/tasks')))}</header>
-        <div className="dash-task-controls"><div className="dash-filters" role="group" aria-label={uk?'Період завдань':'Task period'}><button type="button" aria-pressed={taskScope==='day'} className={taskScope==='day'?'active':''} onClick={()=>setTaskScope('day')}>{uk?'День':'Day'}</button><button type="button" aria-pressed={taskScope==='week'} className={taskScope==='week'?'active':''} onClick={()=>setTaskScope('week')}>{uk?'Тиждень':'Week'}</button><button type="button" aria-pressed={taskScope==='overdue'} className={taskScope==='overdue'?'active':''} onClick={()=>setTaskScope('overdue')}>{uk?'Прострочені':'Overdue'}</button></div><small className="dash-muted">{taskIncomplete?'—':taskScope==='overdue'?scopedTasks.length:scopedDone+' / '+scopedTasks.length}</small></div>
-        {taskScope==='overdue'&&<p className="overview-date">{uk?'За останні 365 днів':'Past 365 days'}{overdueData.partial?' · '+c.partial:''}</p>}
-        <OverviewTasksTable tasks={visibleTasks} zone={zone} onSelect={openEvent} loading={taskLoading} error={taskError?c.error:''} timeFormat={timeFormat} emptyLabel={scopedTasks.length&&!visibleTasks.length?(uk?'Усі завдання виконано':'All tasks completed'):(uk?'Немає завдань на обраний період':'No tasks in the selected period')}/>
-        {scopedDone>0&&<button className="home-completed" type="button" aria-pressed={showCompleted} onClick={()=>setShowCompleted(v=>!v)}>{showCompleted?(uk?'Приховати виконані':'Hide completed'):(uk?'Показати виконані':'Show completed')} · {scopedDone}</button>}
+        <header><h3>{taskScope==='overdue'?(t('ui.inline.features.dashboard.dashboard.overdue-tasks-106bfc')):taskScope==='week'?c.weekTasks:(t('ui.inline.features.dashboard.dashboard.tasks-for-the-day-3e0514'))}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.all-tasks-aadf5d'),()=>navigate(localizedPath('/tasks')))}</header>
+        <div className="dash-task-controls"><div className="dash-filters" role="group" aria-label={t('ui.inline.features.dashboard.dashboard.task-period-05d4b2')}><button type="button" aria-pressed={taskScope==='day'} className={taskScope==='day'?'active':''} onClick={()=>setTaskScope('day')}>{t('ui.inline.features.dashboard.dashboard.day-1db578')}</button><button type="button" aria-pressed={taskScope==='week'} className={taskScope==='week'?'active':''} onClick={()=>setTaskScope('week')}>{t('ui.inline.features.dashboard.dashboard.week-0783dd')}</button><button type="button" aria-pressed={taskScope==='overdue'} className={taskScope==='overdue'?'active':''} onClick={()=>setTaskScope('overdue')}>{t('ui.inline.features.dashboard.dashboard.overdue-133ee6')}</button></div><small className="dash-muted">{taskIncomplete?'—':taskScope==='overdue'?scopedTasks.length:scopedDone+' / '+scopedTasks.length}</small></div>
+        {taskScope==='overdue'&&<p className="overview-date">{t('ui.inline.features.dashboard.dashboard.past-365-days-ec4db7')}{overdueData.partial?' · '+c.partial:''}</p>}
+        <OverviewTasksTable tasks={visibleTasks} zone={zone} onSelect={openEvent} loading={taskLoading} error={taskError?c.error:''} timeFormat={timeFormat} emptyLabel={scopedTasks.length&&!visibleTasks.length?(t('ui.inline.features.dashboard.dashboard.all-tasks-completed-7141c5')):(t('ui.inline.features.dashboard.dashboard.no-tasks-in-the-selected-period-7ff624'))}/>
+        {scopedDone>0&&<button className="home-completed" type="button" aria-pressed={showCompleted} onClick={()=>setShowCompleted(v=>!v)}>{showCompleted?(t('ui.inline.features.dashboard.dashboard.hide-completed-6a372e')):(t('ui.inline.features.dashboard.dashboard.show-completed-5c7f68'))} · {scopedDone}</button>}
       </section>
       <section className="overview-card home-week">
         <header><h3>{new Date(activeDay+'T12:00:00Z').toLocaleDateString(locale,{month:'long',year:'numeric',timeZone:'UTC'})}</h3><div className="home-week-arrows"><button className="overview-arrow" type="button" aria-label={c.previous} onClick={()=>setOffset(n=>n-1)}><Icon name="chevron-left" size={17}/></button><button className="overview-arrow" type="button" aria-label={c.next} onClick={()=>setOffset(n=>n+1)}><Icon name="chevron-right" size={17}/></button></div></header>
@@ -177,28 +206,30 @@ export function Dashboard({ user }) {
         <div className="home-week-footer"><small className="overview-date">{dateLabel}</small>{(offset!==0||activeDay!==actualToday)&&<button type="button" className="home-completed" onClick={()=>{setOffset(0);setSelected(null)}}>{c.today}</button>}</div>
       </section>
       <section className="overview-card home-actions">
-        <header><h3>{uk?'Швидкі дії':'Quick actions'}</h3></header>
-        <div className="home-action-buttons"><button type="button" className="overview-add" disabled={loading||busy||!editable.length} onClick={()=>openCreate()}><Icon name="calendar-event" size={16}/>{c.add}</button><button type="button" className="overview-add home-task-add" disabled={loading||busy||!editable.length} onClick={()=>openCreate('task')}><Icon name="checkbox" size={16}/>{uk?'Нове завдання':'New task'}</button></div>
+        <header><h3>{t('ui.inline.features.dashboard.dashboard.quick-actions-06d006')}</h3></header>
+        <div className="home-action-buttons"><button type="button" className="overview-add" disabled={loading||busy||!editable.length} onClick={()=>openCreate()}><Icon name="calendar-event" size={16}/>{c.add}</button><button type="button" className="overview-add home-task-add" disabled={loading||busy||!editable.length} onClick={()=>openCreate('task')}><Icon name="checkbox" size={16}/>{t('ui.inline.features.dashboard.dashboard.new-task-4ef11e')}</button></div>
       </section>
       <section className="overview-card overview-meetings home-upcoming" aria-busy={upcoming.loading}>
-        <header><h3>{uk?'Найближчі справи':'Upcoming'}</h3>{arrow(uk?'Відкрити календар':'Open schedule',openSchedule)}</header>
-        <p className="overview-date">{uk?'Наступні 7 днів':'Next 7 days'}</p>
-        {!upcoming.loading&&!upcoming.error&&upcomingMeeting&&<button type="button" className="home-next-countdown" onClick={()=>openEvent(upcomingMeeting)}><small>{uk?'Наступна зустріч через':'Next meeting in'}</small><strong>{countdown}</strong><span>{upcomingMeeting.title}</span></button>}
+        <header><h3>{t('ui.inline.features.dashboard.dashboard.upcoming-fc1310')}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.open-schedule-9a4275'),openSchedule)}</header>
+        <p className="overview-date">{t('ui.inline.features.dashboard.dashboard.next-7-days-5680b8')}</p>
+        {!upcoming.loading&&!upcoming.error&&upcomingMeeting&&<button type="button" className="home-next-countdown" onClick={()=>openEvent(upcomingMeeting)}><small>{t('ui.inline.features.dashboard.dashboard.next-meeting-in-e2bc10')}</small><strong>{countdown}</strong><span>{upcomingMeeting.title}</span></button>}
         {upcoming.partial&&<p className="overview-empty" role="status">{c.partial}</p>}
-        <OverviewUpcomingList events={upcomingItems} zone={zone} onSelect={openEvent} loading={upcoming.loading} error={upcoming.error?c.error:''} timeFormat={timeFormat} emptyLabel={uk?'Немає найближчих справ':'Nothing upcoming'}/>
+        <OverviewUpcomingList events={upcomingItems} zone={zone} onSelect={openEvent} loading={upcoming.loading} error={upcoming.error?c.error:''} timeFormat={timeFormat} emptyLabel={t('ui.inline.features.dashboard.dashboard.nothing-upcoming-b3bddb')}/>
       </section>
       <section className="overview-card overview-completion home-completion">
-        <header><h3>{offset===0?(uk?'Цей тиждень':'This week'):(uk?'Обраний тиждень':'Selected week')}</h3></header>
+        <header><h3>{offset===0?(t('ui.inline.features.dashboard.dashboard.this-week-55f3fc')):(t('ui.inline.features.dashboard.dashboard.selected-week-6c5a2f'))}</h3></header>
         <OverviewCompletion tasks={model.tasks} unknown={incomplete}/>
-        <p className="overview-date home-completion-meta">{incomplete?'—':model.meetings.length} {uk?'зустрічей':'meetings'} · {incomplete?'—':model.reminders.length} {uk?'нагадувань':'reminders'}</p>
+        <p className="overview-date home-completion-meta">{incomplete?'—':model.meetings.length} {t('ui.inline.features.dashboard.dashboard.meetings-ed34f0')} · {incomplete?'—':model.reminders.length} {t('ui.inline.features.dashboard.dashboard.reminders-484624')}</p>
       </section>
     </div>
-    {mode&&activeCalendar&&<dialog ref={dialog} className="dash-modal dashboard-event-modal" aria-label={mode==='create'?c.add:t('calendarView.event.details')} onCancel={e=>{e.preventDefault();if(!e.currentTarget.querySelector('[data-unsaved="true"]')||window.confirm(locale==='uk'?'Закрити без збереження?':'Discard unsaved changes?'))close();}}>
+    {mode&&activeCalendar&&<EventDialog className="dash-modal dashboard-event-modal" label={mode==='create'?c.add:t('calendarView.event.details')} onClose={close} busy={busy}>
+      {({requestClose})=><>
       {actionError&&<p role="alert" className="dash-error">{actionError}</p>}
-      {mode==='details'&&selection?<EventDetails key={eventKey(selection)} event={selection} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} busy={busy} canEdit={canWrite(activeCalendar)} onClose={close} onEdit={startEdit} onDelete={remove} onInvite={invite}/>:<>
-        <div className="dash-modal-top">{mode==='create'?<label>{c.selectCalendar}<select value={activeCalendar.id} disabled={busy} onChange={e=>setCalendarId(e.target.value)}>{editable.map(cal=><option value={cal.id} key={cal.id}>{cal.name}</option>)}</select></label>:<strong>{activeCalendar.name}</strong>}<button type="button" disabled={busy} onClick={()=>{if(!dialog.current?.querySelector('[data-unsaved="true"]')||window.confirm(locale==='uk'?'Закрити без збереження?':'Discard unsaved changes?'))close();}}>{c.close}</button></div>
+      {mode==='details'&&selection?<EventDetails key={eventKey(selection)} event={selection} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} busy={busy} canEdit={eventCanEdit} canDelete={eventCanDelete} canInvite={eventCanEdit} onClose={close} onEdit={startEdit} onEditSeries={()=>startEdit(false)} onDelete={remove} onDeleteSeries={()=>remove(false)} onInvite={invite}/>:<>
+        <div className="dash-modal-top">{mode==='create'?<label>{c.selectCalendar}<select value={activeCalendar.id} disabled={busy} onChange={e=>setCalendarId(e.target.value)}>{editable.map(cal=><option value={cal.id} key={cal.id}>{cal.name}</option>)}</select></label>:<strong>{activeCalendar.name}</strong>}<button type="button" disabled={busy} onClick={requestClose}>{c.close}</button></div>
         <EventEditor key={mode+':'+activeCalendar.id} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} event={editing} initialType={createType} initialDay={activeDay} saving={busy} onSave={save} onCancel={close}/>
       </>}
-    </dialog>}
+      </>}
+    </EventDialog>}
   </section></CalendarEventActionsProvider>;
 }

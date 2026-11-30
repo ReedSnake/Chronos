@@ -12,7 +12,8 @@ function readMessage(messages, key) {
 function createTranslator(messages) {
   return (key, values = {}) => {
     const template = readMessage(messages, key);
-    if (typeof template !== 'string') return key;
+    if (template === undefined) return key;
+    if (typeof template !== 'string') return template;
     return template.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`);
   };
 }
@@ -20,6 +21,7 @@ function createTranslator(messages) {
 function LocaleContextProvider({ locale, children }) {
   const location = useLocation();
   const messages = getMessages(locale);
+  const t = useMemo(() => createTranslator(messages), [messages]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -27,10 +29,10 @@ function LocaleContextProvider({ locale, children }) {
 
   const value = useMemo(() => ({
     locale,
-    t: createTranslator(messages),
+    t,
     localizedPath: (path) => localizedPath(locale, path),
     locationForLocale: (nextLocale) => locationForLocale(nextLocale, location),
-  }), [locale, location, messages]);
+  }), [locale, location, messages, t]);
 
   return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }

@@ -7,16 +7,17 @@ import { useAuth } from '../features/auth/AuthContext';
 import { useLocale } from '../i18n/LocaleProvider';
 import { getLocalizedApiError } from '../i18n/apiErrors';
 import { CalendarCollaborationPanel } from '../features/calendars/CalendarCollaborationPanel';
+import { CalendarForm } from '../features/calendars/CalendarForm';
 import { EventDialog } from '../features/events/EventDialog';
+import { canDeleteCalendar } from '../features/calendars/calendarPermissions';
 import '../features/calendars/calendar-management.css';
 
 const service = applicationContainer.calendarService;
 const safeColor = value => /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#F5BC5A';
 const canManage = calendar => !calendar.isHolidayCalendar && ['owner', 'admin'].includes(calendar.role);
 const canEdit = calendar => !calendar.isHolidayCalendar && ['owner', 'admin', 'editor'].includes(calendar.role);
-const palette = ['#F5BC5A', '#303030', '#8EB1D7', '#65A982', '#D68B85', '#A69BC8'];
-const defaultDraft = () => ({ name: '', description: '', color: '#F5BC5A', timeZone: 'UTC', defaultView: 'month', defaultEventDurationMinutes: 60 });
-const editDraft = calendar => ({ name: calendar.name, description: calendar.description || '', color: safeColor(calendar.color), timeZone: calendar.timeZone || 'UTC', defaultView: calendar.defaultView || 'month', defaultEventDurationMinutes: calendar.defaultEventDurationMinutes || 60, isArchived: !!calendar.isArchived });
+const defaultDraft = () => ({ name: '', description: '', color: '#F5BC5A', defaultView: 'month', defaultEventDurationMinutes: 60 });
+const editDraft = calendar => ({ name: calendar.name, description: calendar.description || '', color: safeColor(calendar.color), defaultView: calendar.defaultView || 'month', defaultEventDurationMinutes: calendar.defaultEventDurationMinutes || 60, isArchived: !!calendar.isArchived });
 
 function calendarRoleLabel(t, role) {
   const key = 'calendarRoles.' + role;
@@ -24,36 +25,10 @@ function calendarRoleLabel(t, role) {
   return translated === key ? role : translated;
 }
 
-function CalendarForm({ draft, setDraft, calendar, busy, onSave, onClose }) {
-  const { t, locale } = useLocale();
-  const uk = locale === 'uk';
-  const set = (field, value) => setDraft(old => ({ ...old, [field]: value }));
-  const row = (icon, label, control) => <label className="cm-property"><span><Icon name={icon} size={17}/>{label}</span>{control}</label>;
-  return <form className="cm-form cm-inspector" onSubmit={onSave}>
-    <div className="cm-form-body">
-      <div className="cm-identity" style={{ '--calendar-color': draft.color }}>
-        <span className="cm-calendar-icon"><Icon name="calendar" size={28}/></span>
-        <div className="cm-identity-fields">
-          <input className="cm-name" aria-label={t('calendars.name')} autoFocus value={draft.name} onChange={e => set('name', e.target.value)} maxLength={120} required placeholder={uk ? 'Назва календаря' : 'Calendar name'}/>
-          <textarea className="cm-description-input" aria-label={t('calendars.description')} value={draft.description} onChange={e => set('description', e.target.value)} maxLength={2000} rows={2} placeholder={uk ? 'Додати опис…' : 'Add a description…'}/>
-        </div>
-      </div>
-      <div className="cm-color-options" role="group" aria-label={t('calendars.color')}>{palette.map(color => <button type="button" key={color} style={{ background: color }} aria-label={color} aria-pressed={draft.color.toUpperCase() === color} onClick={() => set('color', color)}>{draft.color.toUpperCase() === color && <Icon name="check" size={15}/>}</button>)}<input type="color" aria-label={t('calendars.color')} value={draft.color} onChange={e => set('color', e.target.value.toUpperCase())}/></div>
-      <div className="cm-properties">
-        {row('layout-dashboard', t('calendars.defaultView'), <select value={draft.defaultView} onChange={e => set('defaultView', e.target.value)}><option value="month">{t('calendars.viewMonth')}</option><option value="agenda">{t('calendars.viewAgenda')}</option></select>)}
-        {row('clock', t('calendars.defaultDuration'), <span className="cm-duration"><input type="number" min="5" max="1440" required value={draft.defaultEventDurationMinutes} onChange={e => set('defaultEventDurationMinutes', Number(e.target.value))}/><span>{uk ? 'хв' : 'min'}</span></span>)}
-        {calendar && canManage(calendar) && !calendar.isMain && <label className="cm-archive-check"><input type="checkbox" checked={!!draft.isArchived} onChange={e => set('isArchived', e.target.checked)}/>{t('calendars.archived')}</label>}
-      </div>
-      {!calendar && <div className="cm-private-note"><Icon name="lock" size={17}/><div><strong>{uk ? 'Приватний календар' : 'Private calendar'}</strong><p>{uk ? 'Налаштуйте спільний доступ після створення' : 'Share access after creation'}</p></div></div>}
-    </div>
-    <footer className="cm-modal-footer"><button type="button" disabled={busy} onClick={onClose}>{t('calendarView.event.cancel')}</button><button className="cm-primary" type="submit" disabled={busy || !draft.name.trim()}>{busy ? t('common.loading') : t(calendar ? 'calendars.save' : 'calendars.create')}</button></footer>
-  </form>;
-}
-
 export function CalendarsPage() {
   const { status } = useAuth();
   const { localizedPath, t, locale } = useLocale();
-  const uk = locale === 'uk';
+
   const [calendars, setCalendars] = useState([]);
   const [filter, setFilter] = useState('all');
   const [modal, setModal] = useState(null);
@@ -81,7 +56,7 @@ export function CalendarsPage() {
     setModalError(''); setDraft(defaultDraft()); setModal({ section: 'create' });
   }
   function openManage(calendar, section) {
-    if (lock.current || (section === 'settings' ? !canEdit(calendar)&&!(calendar.isHolidayCalendar&&calendar.role==='owner') : !canManage(calendar))) return;
+    if (lock.current || (section === 'settings' ? !canEdit(calendar) : !canManage(calendar))) return;
     setModalError(''); setDraft(editDraft(calendar)); setModal({ id: calendar.id, section });
   }
   function close() { if (!lock.current) { setModal(null); setModalError(''); } }
@@ -96,7 +71,6 @@ export function CalendarsPage() {
     const values = { ...draft, name: draft.name.trim() };
     if (!values.name) { lock.current = false; setBusy(false); return; }
     if (createMode || selected.isMain) delete values.isArchived;
-    if (!createMode) delete values.timeZone;
     if (!createMode && !canManage(selected)) delete values.isArchived;
     try {
       if (createMode) {
@@ -111,18 +85,8 @@ export function CalendarsPage() {
     } catch (err) { setModalError(getLocalizedApiError(err, t, createMode ? 'calendars.createError' : 'calendars.updateError')); }
     finally { lock.current = false; setBusy(false); }
   }
-  async function toggleHoliday(calendar) {
-    if (lock.current || !calendar.isHolidayCalendar) return;
-    lock.current = true; setBusy(true); setModalError('');
-    try {
-      const { calendar: updated } = await service.update(calendar.id, { isArchived: !calendar.isArchived });
-      setCalendars(old => old.map(c => c.id === calendar.id ? updated : c));
-      setModal(null);
-    } catch (err) { setModalError(getLocalizedApiError(err, t, 'calendars.updateError')); }
-    finally { lock.current = false; setBusy(false); }
-  }
   async function removeCalendar(calendar) {
-    if (lock.current || !canManage(calendar) || calendar.isMain || !window.confirm(t('calendars.confirmDelete', { name: calendar.name }))) return;
+    if (lock.current || !canDeleteCalendar(calendar) || !window.confirm(t('calendars.confirmDelete', { name: calendar.name }))) return;
     lock.current = true; setBusy(true); setModalError('');
     try { await service.remove(calendar.id); setCalendars(old => old.filter(c => c.id !== calendar.id)); setModal(null); }
     catch (err) { setModalError(getLocalizedApiError(err, t, 'calendars.deleteError')); }
@@ -136,38 +100,37 @@ export function CalendarsPage() {
   const sorted = [...calendars].sort((a,b) => Number(!!b.isMain) - Number(!!a.isMain) || Number(!!a.isArchived) - Number(!!b.isArchived) || nameOf(a).localeCompare(nameOf(b), locale));
   const visible = sorted.filter(c => (filter === 'all' || (filter === 'archived' ? c.isArchived : !c.isArchived)));
   const tabs = selected ? [
-    ...(canEdit(selected)||selected.isHolidayCalendar&&selected.role==='owner' ? [['settings', 'settings', uk ? 'Налаштування' : 'Settings']] : []),
-    ...(canManage(selected) ? [['share', 'arrow-up-right', uk ? 'Посилання' : 'Share links'], ['invite', 'user', uk ? 'Запрошення' : 'Invitations'], ['members', 'users', uk ? 'Учасники' : 'Members']] : []),
+    ...(canEdit(selected) ? [['settings', 'settings', t('ui.inline.pages.calendarsPage.settings-87f8dc')]] : []),
+    ...(canManage(selected) ? [['share', 'arrow-up-right', t('ui.inline.pages.calendarsPage.share-links-5314b5')], ['invite', 'user', t('ui.inline.pages.calendarsPage.invitations-059073')], ['members', 'users', t('ui.inline.pages.calendarsPage.members-e5bbfa')]] : []),
   ] : [];
 
   return <section className="cm-page" aria-busy={loading}>
-    <header className="cm-heading"><div><h1>{t('calendars.title')}</h1><p>{uk ? 'Керуйте календарями та доступом до них' : 'Manage your calendars and access'}</p></div><button type="button" className="cm-primary" disabled={busy} onClick={openCreate}><Icon name="plus" size={19}/>{t('calendars.createTitle')}</button></header>
+    <header className="cm-heading"><div><h1>{t('calendars.title')}</h1><p>{t('ui.inline.pages.calendarsPage.manage-your-calendars-and-access-2d4ceb')}</p></div><button type="button" className="cm-primary" disabled={busy} onClick={openCreate}><Icon name="plus" size={19}/>{t('calendars.createTitle')}</button></header>
     <div className="cm-toolbar">
-      <div className="cm-filters" role="group" aria-label={uk ? 'Фільтр календарів' : 'Calendar filter'}>{[['all', uk ? 'Усі' : 'All', calendars.length], ['active', uk ? 'Активні' : 'Active', calendars.filter(c => !c.isArchived).length], ['archived', uk ? 'Архів' : 'Archived', calendars.filter(c => c.isArchived).length]].map(([id,label,count]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<small>{loading ? '—' : count}</small></button>)}</div>
+      <div className="cm-filters" role="group" aria-label={t('ui.inline.pages.calendarsPage.calendar-filter-cefc70')}>{[['all', t('ui.inline.pages.calendarsPage.all-484217'), calendars.length], ['active', t('ui.inline.pages.calendarsPage.active-741ec2'), calendars.filter(c => !c.isArchived).length], ['archived', t('ui.inline.pages.calendarsPage.archived-d46676'), calendars.filter(c => c.isArchived).length]].map(([id,label,count]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<small>{loading ? '—' : count}</small></button>)}</div>
     </div>
-    {error && <p className="cm-error" role="alert">{error} <button type="button" onClick={loadCalendars}>{uk ? 'Повторити' : 'Retry'}</button></p>}
+    {error && <p className="cm-error" role="alert">{error} <button type="button" onClick={loadCalendars}>{t('ui.inline.pages.calendarsPage.retry-21560b')}</button></p>}
     {loading ? <div className="cm-grid" role="status" aria-label={t('common.loading')}>{[0,1,2].map(i => <div className="cm-card cm-skeleton" key={i}><span/><i/><i/></div>)}</div> : <div className="cm-grid">
       {visible.map(calendar => <article className="cm-card" key={calendar.id} style={{ '--calendar-color': safeColor(calendar.color) }}>
-        <div className="cm-card-head"><span className="cm-calendar-icon"><Icon name="calendar" size={24}/></span><div className="cm-badges">{calendar.isMain && <span className="cm-main-badge">{t('calendarBasics.main')}</span>}{calendar.isArchived && <span>{t('calendars.archived')}</span>}</div>{(canEdit(calendar)||calendar.isHolidayCalendar&&calendar.role==='owner') && <button type="button" className="cm-icon-button" onClick={() => openManage(calendar, 'settings')} aria-label={t('calendars.editTitle') + ': ' + nameOf(calendar)}><Icon name="settings" size={18}/></button>}</div>
+        <div className="cm-card-head"><span className="cm-calendar-icon"><Icon name="calendar" size={24}/></span><div className="cm-badges">{calendar.isMain && <span className="cm-main-badge">{t('calendarBasics.main')}</span>}{calendar.isArchived && <span>{t('calendars.archived')}</span>}</div>{canEdit(calendar) && <button type="button" className="cm-icon-button" onClick={() => openManage(calendar, 'settings')} aria-label={t('calendars.editTitle') + ': ' + nameOf(calendar)}><Icon name="settings" size={18}/></button>}</div>
         <div className="cm-card-title"><h2>{nameOf(calendar)}</h2><p>{calendarRoleLabel(t, calendar.role)}</p></div>
         {calendar.description && <p className="cm-description">{calendar.description}</p>}
         {calendar.isHolidayCalendar && <p className="cm-description">{t('calendarBasics.holidayNote')} · {calendar.countryCode}</p>}
         <div className="cm-card-meta">{calendar.countryCode && <span>{calendar.countryCode}</span>}</div>
         <div className="cm-card-actions"><Link className="cm-open" to={localizedPath('/calendars/view/' + calendar.id)}>{t('calendars.view')}<Icon name="arrow-up-right" size={16}/></Link>
-          {canManage(calendar) && <button type="button" className="cm-secondary" onClick={() => openManage(calendar, 'members')}><Icon name="users" size={16}/>{uk ? 'Доступ' : 'Access'}</button>}
+          {canManage(calendar) && <button type="button" className="cm-secondary" onClick={() => openManage(calendar, 'members')}><Icon name="users" size={16}/>{t('ui.inline.pages.calendarsPage.access-aa7d67')}</button>}
         </div>
       </article>)}
-      {!visible.length && <div className="cm-empty"><span className="cm-calendar-icon"><Icon name="calendar" size={26}/></span><p>{calendars.length ? (uk ? 'Календарів за цим фільтром немає' : 'No calendars match these filters') : t('calendars.empty')}</p><button type="button" className="cm-secondary" onClick={calendars.length ? () => {  setFilter('all'); } : openCreate}>{calendars.length ? (uk ? 'Скинути фільтри' : 'Reset filters') : t('calendars.createTitle')}</button></div>}
+      {!visible.length && <div className="cm-empty"><span className="cm-calendar-icon"><Icon name="calendar" size={26}/></span><p>{calendars.length ? (t('ui.inline.pages.calendarsPage.no-calendars-match-these-filters-e551c2')) : t('calendars.empty')}</p><button type="button" className="cm-secondary" onClick={calendars.length ? () => {  setFilter('all'); } : openCreate}>{calendars.length ? (t('ui.inline.pages.calendarsPage.reset-filters-23b4fc')) : t('calendars.createTitle')}</button></div>}
     </div>}
     {modal && (createMode || selected) && <EventDialog label={createMode ? t('calendars.createTitle') : nameOf(selected)} onClose={close} busy={busy}>
       <div className="cm-dialog" style={{ '--calendar-color': safeColor(createMode ? draft.color : selected.color) }}>
-        <header className="cm-modal-header"><div><h2>{createMode ? (uk ? 'Новий календар' : 'New calendar') : (uk ? 'Керування календарем' : 'Manage calendar')}</h2>{!createMode && <p>{calendarRoleLabel(t, selected.role)}</p>}</div><button type="button" className="cm-icon-button" disabled={busy} onClick={close} aria-label={t('calendarView.event.cancel')}><Icon name="x" size={20}/></button></header>
-        {!createMode && <nav className="cm-tabs" aria-label={uk ? 'Керування календарем' : 'Calendar management'}>{tabs.map(([id,icon,label]) => <button key={id} type="button" aria-pressed={modal.section === id} disabled={busy} onClick={() => switchSection(id)}><Icon name={icon} size={15}/>{label}</button>)}</nav>}
+        <header className="cm-modal-header"><div><h2>{createMode ? (t('ui.inline.pages.calendarsPage.new-calendar-be64b9')) : (t('ui.inline.pages.calendarsPage.manage-calendar-174a92'))}</h2>{!createMode && <p>{calendarRoleLabel(t, selected.role)}</p>}</div><button type="button" className="cm-icon-button" disabled={busy} onClick={close} aria-label={t('calendarView.event.cancel')}><Icon name="x" size={20}/></button></header>
+        {!createMode && <nav className="cm-tabs" aria-label={t('ui.inline.pages.calendarsPage.calendar-management-618ce8')}>{tabs.map(([id,icon,label]) => <button key={id} type="button" aria-pressed={modal.section === id} disabled={busy} onClick={() => switchSection(id)}><Icon name={icon} size={15}/>{label}</button>)}</nav>}
         {modalError && <p className="cm-error" role="alert">{modalError}</p>}
-        {!createMode&&selected.isHolidayCalendar&&modal.section==='settings'?<div className="cm-form-body"><p>{t('calendarBasics.holidayNote')}</p><button type="button" className="cm-secondary" disabled={busy} onClick={()=>void toggleHoliday(selected)}><Icon name={selected.isArchived?'eye':'eye-off'} size={16}/>{t(selected.isArchived?'calendarBasics.show':'calendarBasics.hide')}</button></div>:null}
         {(createMode || modal.section === 'settings'&&!selected.isHolidayCalendar) && <CalendarForm draft={draft} setDraft={setDraft} calendar={selected} busy={busy} onSave={save} onClose={close}/>}
         {!createMode && canManage(selected) && <div className="cm-collaboration" hidden={modal.section === 'settings'}><CalendarCollaborationPanel key={selected.id} calendar={selected} section={modal.section}/></div>}
-        {!createMode && modal.section === 'settings' && canManage(selected) && !selected.isMain && <div className="cm-danger"><button type="button" disabled={busy} onClick={() => void removeCalendar(selected)}>{t('calendars.delete')}</button></div>}
+        {!createMode && modal.section === 'settings' && canDeleteCalendar(selected) && <div className="cm-danger"><button type="button" disabled={busy} onClick={() => void removeCalendar(selected)}>{t('calendars.delete')}</button></div>}
       </div>
     </EventDialog>}
   </section>;

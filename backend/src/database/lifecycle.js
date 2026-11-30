@@ -15,13 +15,17 @@ const PairingRequest = require('../models/PairingRequest');
 const CalendarShareLink = require('../models/CalendarShareLink');
 const CalendarInvitation = require('../models/CalendarInvitation');
 const { seedDatabase } = require('./seeders');
+const { runHolidayCalendarMigration } = require('./migrations/holidayCalendars');
+const { runCalendarTimeZoneMigration } = require('./migrations/calendarTimeZone');
 
 async function initializeDatabase({ seed = true } = {}) {
   await connectDatabase({ retry: false });
+  await runHolidayCalendarMigration();
   await User.createIndexes();
   await AuthSession.createIndexes();
   await Avatar.createIndexes();
   await Calendar.createIndexes();
+  await runCalendarTimeZoneMigration();
   await Event.createIndexes();
   await Notification.createIndexes();
   await CalendarMember.createIndexes();

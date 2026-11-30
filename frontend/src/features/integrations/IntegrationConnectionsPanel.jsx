@@ -7,7 +7,7 @@ import { scopesLabel, statusLabel } from './labels';
 
 export function IntegrationConnectionsPanel() {
   const { t, locale } = useLocale();
-  const uk = locale === 'uk';
+
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const [grants, setGrants] = useState([]);
@@ -61,9 +61,9 @@ export function IntegrationConnectionsPanel() {
   }
   const empty = (icon, label) => <div className="ig-empty ig-empty-small"><span className="ig-symbol"><Icon name={icon} size={20}/></span><p>{label}</p></div>;
   return <aside className="ig-connections">
-    {error && <p className="ig-error" role="alert">{error} <button type="button" disabled={busy} onClick={() => void run(load)}>{uk ? 'Повторити' : 'Retry'}</button></p>}
+    {error && <p className="ig-error" role="alert">{error} <button type="button" disabled={busy} onClick={() => void run(load)}>{t('ui.inline.features.integrations.integrationConnectionsPanel.retry-21560b')}</button></p>}
     <section className="ig-section">
-      <header className="ig-section-heading"><h2>{t('integrations.requests')}</h2><span>{loading || error ? '—' : requests.length}</span><button type="button" className="ig-refresh" disabled={busy || loading} onClick={() => void run(load)} aria-label={uk ? 'Оновити' : 'Refresh'}><Icon name="refresh" size={16}/></button></header>
+      <header className="ig-section-heading"><h2>{t('integrations.requests')}</h2><span>{loading || error ? '—' : requests.length}</span><button type="button" className="ig-refresh" disabled={busy || loading} onClick={() => void run(load)} aria-label={t('ui.inline.features.integrations.integrationConnectionsPanel.refresh-74c25c')}><Icon name="refresh" size={16}/></button></header>
       {loading ? <div className="ig-empty ig-skeleton" role="status" aria-label={t('common.loading')}><span/><span/></div> : !requests.length ? (!error && empty('bell', t('integrations.emptyRequests'))) : <div className="ig-list">
         {requests.map(request => <article key={request.id} className="ig-connection"><div className="ig-connection-info"><span className="ig-symbol ig-request-symbol"><Icon name="plug" size={19}/></span><div><h3>{request.integration.name}</h3><p>{statusLabel(t, request.status)}</p><small>{scopesLabel(t, request.scopes)}</small></div></div><div className="ig-connection-actions"><button type="button" className="ig-primary" disabled={busy} onClick={() => void run(() => respondToRequest(request, true))}>{t('integrations.approve')}</button><button type="button" className="ig-danger" disabled={busy} onClick={() => void run(() => respondToRequest(request, false))}>{t('integrations.reject')}</button></div></article>)}
       </div>}

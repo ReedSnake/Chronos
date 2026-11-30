@@ -12,7 +12,7 @@ test('overnight meetings appear on both days without double counting meetings',(
   assert.equal(model.minutes,180);
   assert.equal(model.today.length,1);
 });
-test('calendar day boundaries use the calendar time zone',()=>{
+test('calendar day boundaries use the current user display time zone',()=>{
   const model=summarizeDashboard([meeting],range,'Europe/Kyiv');
   assert.deepEqual(model.days.map(d=>d.minutes),[0,180]);
 });

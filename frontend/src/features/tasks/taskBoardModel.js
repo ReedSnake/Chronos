@@ -1,4 +1,5 @@
 import { eventDayKey, fromCalendarInput, toCalendarInput } from '../events/eventForm.js';
+import { canWriteCalendar } from '../calendars/calendarPermissions.js';
 
 export const TASK_STATES = ['todo', 'in_progress', 'done'];
 export const taskKey = e => e.calendarId + ':' + (e.occurrenceId || e.id);
@@ -49,4 +50,4 @@ export function groupTasks(tasks, zone) {
   return result;
 }
 export function taskTime(task, zone) { return toCalendarInput(task.deadline, zone).slice(11, 16); }
-export function canWriteTask(calendar) { return !!calendar && !calendar.isHolidayCalendar && !calendar.isArchived && ['owner', 'admin', 'editor'].includes(calendar.role); }
+export const canWriteTask = canWriteCalendar;

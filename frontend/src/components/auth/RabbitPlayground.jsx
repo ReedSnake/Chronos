@@ -19,7 +19,7 @@ export function canDropCarrot(rect, x, y) {
 }
 
 export function RabbitPlayground({ mood, caret }) {
-  const { locale } = useLocale();
+  const { t } = useLocale();
   const area = useRef(null);
   const activeDrag = useRef(null);
   const activeFeed = useRef(null);
@@ -28,7 +28,6 @@ export function RabbitPlayground({ mood, caret }) {
   const [eaten, setEaten] = useState([]);
   const privateMode = mood === 'private' || mood === 'peek';
   const blocked = privateMode || mood === 'loading';
-  const isUk = locale === 'uk';
   const unavailable = blocked || Boolean(feed);
 
   function startFeeding(id) {
@@ -99,7 +98,7 @@ export function RabbitPlayground({ mood, caret }) {
           : { '--carrot-x': carrot.x+'vw', '--carrot-y': carrot.y+'vh', '--carrot-mx': carrot.mx+'%', '--carrot-my': carrot.my+'%', '--carrot-size': carrot.size+'px', '--carrot-angle': carrot.angle+'deg' };
         return (
           <button key={carrot.id} type="button" className={`rabbit-carrot${held?' is-held':''}`}
-            style={style} disabled={unavailable} aria-label={isUk ? 'Дати кролику моркву' : 'Feed the rabbit a carrot'}
+            style={style} disabled={unavailable} aria-label={t('ui.inline.components.auth.rabbitPlayground.feedCarrot')}
             onPointerDown={event => onDown(event, carrot)} onPointerMove={onMove}
             onPointerUp={event => onEnd(event)} onPointerCancel={event => onEnd(event, true)}
             onLostPointerCapture={event => onEnd(event, true)}
@@ -108,7 +107,7 @@ export function RabbitPlayground({ mood, caret }) {
           </button>
         );
       })}
-      <span className="rabbit-feed-status" role="status">{feed && (isUk ? 'Кролик їсть моркву' : 'The rabbit is eating a carrot')}</span>
+      <span className="rabbit-feed-status" role="status">{feed && t('ui.inline.components.auth.rabbitPlayground.rabbitEatingCarrot')}</span>
     </div>
   );
 }

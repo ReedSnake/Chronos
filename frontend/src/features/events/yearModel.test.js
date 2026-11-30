@@ -22,7 +22,7 @@ test('year markers include overlapping meetings but exclude midnight end date', 
   const meeting = { type: 'arrangement', startsAt: '2025-12-31T18:00:00Z', endsAt: '2026-01-03T00:00:00Z' };
   assert.deepEqual(Object.keys(yearEventsByDay('2026-01-01', [meeting])), ['2026-01-01', '2026-01-02']);
 });
-test('year markers respect calendar timezone and date-only holidays', () => {
+test('year markers respect the display time zone and date-only holidays', () => {
   const task = { type: 'task', deadline: '2026-12-30T23:30:00Z' };
   const holiday = { type: 'holiday', date: '2026-01-01' };
   const outside = { type: 'reminder', remindAt: '2027-01-01T10:00:00Z' };

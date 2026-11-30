@@ -11,6 +11,15 @@ function loadWithMocks(relativePath, replacements) {
   const loaded = new Module(filename, module);
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  replacements = {
+    '../models/EventOccurrenceException': {
+      find: () => ({ select() { return this; }, lean: async () => [] }),
+      findOne: () => ({ lean: async () => null }),
+      findOneAndUpdate: () => ({ lean: async () => null }),
+      deleteMany: async () => {},
+    },
+    ...replacements,
+  };
   const prior = Module._load;
   Module._load = function mocked(request, parent, isMain) {
     if (parent?.filename === filename && Object.hasOwn(replacements, request)) return replacements[request];

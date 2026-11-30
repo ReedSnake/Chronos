@@ -9,6 +9,7 @@ function recorder() {
     calls,
     get: async (...args) => { calls.push(['GET', ...args]); return { requests: [] }; },
     post: async (...args) => { calls.push(['POST', ...args]); return {}; },
+    patch: async (...args) => { calls.push(['PATCH', ...args]); return { key: { id: 'key-1', status: 'active' } }; },
     delete: async (...args) => { calls.push(['DELETE', ...args]); },
   };
 }
@@ -25,6 +26,19 @@ test('integration consent routes continue to use the authenticated user API', as
     ['POST', '/me/integration-requests/request-1/approve', {}],
     ['POST', '/me/integration-requests/request-2/reject', {}],
     ['DELETE', '/me/integration-grants/grant-1'],
+  ]);
+});
+
+test('API keys can be reactivated or revoked, and permanently deleted', async () => {
+  const client = recorder();
+  const service = new IntegrationService(client);
+  await service.updateKey('integration-1', 'key-1', { status: 'active' });
+  await service.updateKey('integration-1', 'key-1', { status: 'revoked' });
+  await service.deleteKey('integration-1', 'key-1');
+  assert.deepEqual(client.calls, [
+    ['PATCH', '/integrations/integration-1/keys/key-1', { status: 'active' }],
+    ['PATCH', '/integrations/integration-1/keys/key-1', { status: 'revoked' }],
+    ['DELETE', '/integrations/integration-1/keys/key-1'],
   ]);
 });
 

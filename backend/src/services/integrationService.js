@@ -79,15 +79,21 @@ async function listApiKeys(ownerUserId, integrationId) {
   return keys.map(apiKeyResponse);
 }
 
-async function revokeApiKey(ownerUserId, integrationId, keyId) {
+async function updateApiKey(ownerUserId, integrationId, keyId, status) {
   const key = await ApiKey.findOneAndUpdate({
     _id: keyId,
     integrationId,
     ownerUserId,
   }, {
-    $set: { status: 'revoked', revokedAt: new Date() },
-  }, { new: true });
+    $set: { status, revokedAt: status === 'revoked' ? new Date() : null },
+  }, { new: true, runValidators: true });
   if (!key) throw new AppError('API key not found', 404, 'API_KEY_NOT_FOUND');
+  return apiKeyResponse(key);
+}
+
+async function deleteApiKey(ownerUserId, integrationId, keyId) {
+  const result = await ApiKey.deleteOne({ _id: keyId, integrationId, ownerUserId });
+  if (!result.deletedCount) throw new AppError('API key not found', 404, 'API_KEY_NOT_FOUND');
 }
 
 module.exports = {
@@ -96,7 +102,8 @@ module.exports = {
   updateIntegration,
   createApiKey,
   listApiKeys,
-  revokeApiKey,
+  updateApiKey,
+  deleteApiKey,
   integrationResponse,
   apiKeyResponse,
 };

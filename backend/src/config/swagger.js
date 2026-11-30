@@ -114,21 +114,21 @@ const options = {
         }, ['id', 'email', 'name']),
         Calendar: object({
           id,
-          ownerUserId: id,
+          ownerUserId: { ...id, nullable: true, description: 'Shared country holiday calendars have no user owner.' },
           name: { type: 'string', minLength: 1, maxLength: 120 },
           description: { type: 'string', maxLength: 2000 },
           color: { type: 'string', example: '#3B82F6' },
           kind: { type: 'string', enum: ['personal', 'ordinary', 'holiday'] },
           country: { type: 'string', nullable: true, example: 'UA', description: 'Read-only source country for holiday calendars only.' },
           isMain: { type: 'boolean', readOnly: true },
-          isHolidayCalendar: { type: 'boolean', readOnly: true },
+          isHolidayCalendar: { type: 'boolean', readOnly: true, description: 'Country holiday calendars are shared, ownerless, and viewer-only.' },
           defaultView: { type: 'string', enum: ['month', 'agenda'] },
           isArchived: { type: 'boolean' },
           defaultEventDurationMinutes: { type: 'integer', minimum: 5, maximum: 1440 },
           callerRole: { type: 'string', enum: ['viewer', 'editor', 'admin', 'owner'] },
           createdAt: utcDateTime,
           updatedAt: utcDateTime,
-        }, ['id', 'name', 'kind', 'ownerUserId']),
+        }, ['id', 'name', 'kind']),
         CalendarMember: object({
           id,
           calendarId: id,
@@ -148,7 +148,7 @@ const options = {
         CalendarShareLink: object({
           id,
           calendarId: id,
-          role: { type: 'string', enum: ['viewer', 'editor', 'admin'] },
+          role: { type: 'string', enum: ['viewer'] },
           expiresAt: { ...utcDateTime, nullable: true },
           createdAt: utcDateTime,
           lastUsedAt: { ...utcDateTime, nullable: true },
@@ -166,10 +166,14 @@ const options = {
         Event: object({
           id,
           calendarId: id,
-          createdBy: object({
-            type: { type: 'string', enum: ['user', 'shareLink', 'integration'] },
-            id,
-          }, ['type', 'id']),
+          createdBy: {
+            ...object({
+              type: { type: 'string', enum: ['user', 'shareLink', 'integration'] },
+              id,
+            }, ['type', 'id']),
+            nullable: true,
+            description: 'Null only for legacy events whose creator was not recorded.',
+          },
           type: { type: 'string', enum: ['arrangement', 'task', 'reminder', 'holiday'] },
           title: { type: 'string', minLength: 1, maxLength: 200 },
           description: { type: 'string', maxLength: 4000 },
@@ -209,6 +213,7 @@ const options = {
           scopes: { type: 'array', items: { type: 'string', enum: ['calendar:read', 'calendar:write', 'calendar:delete'] } },
           status: { type: 'string', enum: ['active', 'revoked'] },
           lastUsedAt: { ...utcDateTime, nullable: true },
+          revokedAt: { ...utcDateTime, nullable: true },
           createdAt: utcDateTime,
           updatedAt: utcDateTime,
         }, ['id', 'label', 'prefix', 'scopes', 'status']),
@@ -468,38 +473,37 @@ const options = {
           parameters: [calendarId], responses: { 200: response('Share links.', object({ links: { type: 'array', items: { $ref: '#/components/schemas/CalendarShareLink' } } }, ['links'])), 403: error('Admin or owner access required.'), 404: error('Calendar unavailable.') },
         },
         post: {
-          tags: ['Calendars'], summary: 'Create a role-bearing calendar share link.', security: calendarManagement,
+          tags: ['Calendars'], summary: 'Create a view-only calendar share link.', security: calendarManagement,
           parameters: [calendarId],
-          requestBody: { required: true, content: json(object({ role: { type: 'string', enum: ['viewer', 'editor', 'admin'] }, expiresAt: { ...utcDateTime, nullable: true, description: 'Null means no expiry.' } }, ['role', 'expiresAt'])) },
-          responses: { 201: response('Share URL and token returned once.'), 403: error('Admin-role link is not allowed for this caller.'), 404: error('Calendar unavailable.') },
+          requestBody: { required: true, content: json(object({ expiresInMinutes: { type: 'integer', nullable: true, minimum: 5, maximum: 43200, description: 'Null means no expiry.' } }, ['expiresInMinutes'])) },
+          responses: { 201: response('View-only share URL and token returned once.'), 404: error('Calendar unavailable.') },
         },
       },
       '/api/calendars/{id}/share-links/{linkId}': {
         delete: {
           tags: ['Calendars'], summary: 'Permanently delete a share link and invalidate it immediately.', security: calendarManagement,
-          parameters: [calendarId, linkId], responses: { 204: response('Share link deleted.'), 403: error('Share-link role cannot be managed by this caller.'), 404: error('Link or calendar unavailable.') },
+          parameters: [calendarId, linkId], responses: { 204: response('Share link deleted.'), 403: error('Admin or owner access required.'), 404: error('Link or calendar unavailable.') },
         },
       },
       '/api/calendar-share': {
-        get: { tags: ['Calendars'], summary: 'Compatibility route: discover the calendar represented by a share link.', security: [{ CalendarLink: [] }], responses: { 200: response('Shared calendar.', object({ calendar: { $ref: '#/components/schemas/Calendar' } }, ['calendar'])), 401: error('Share link is invalid or expired.') } },
-        patch: { tags: ['Calendars'], summary: 'Compatibility route: update a calendar through an editor or admin share link.', security: [{ CalendarLink: [] }], requestBody: { required: true, content: json(object({ name: { type: 'string' }, description: { type: 'string' }, color: { type: 'string' } })) }, responses: { 200: response('Calendar updated.'), 403: error('Share link lacks edit access.'), 401: error('Share link is invalid or expired.') } },
+        get: { tags: ['Calendars'], summary: 'Discover the calendar represented by a view-only share link.', security: [{ CalendarLink: [] }], responses: { 200: response('Shared calendar.', object({ calendar: { $ref: '#/components/schemas/Calendar' } }, ['calendar'])), 401: error('Share link is invalid or expired.') } },
       },
       '/api/calendar-share/events': {
         get: {
           tags: ['Calendars'], deprecated: true, summary: 'Compatibility route for listing shared events; use the calendar event route after discovery.', security: [{ CalendarLink: [] }],
           parameters: [
-            { name: 'from', in: 'query', schema: utcDateTime }, { name: 'to', in: 'query', schema: utcDateTime },
+            { name: 'from', in: 'query', description: 'Together with to, selects an interval of up to 3653 days (approximately ten years).', schema: utcDateTime }, { name: 'to', in: 'query', description: 'Together with from, selects an interval of up to 3653 days (approximately ten years).', schema: utcDateTime },
             { name: 'types', in: 'query', schema: { type: 'string', example: 'arrangement,task' } }, { name: 'categories', in: 'query', schema: { type: 'string', example: 'work,personal' } },
             { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } }, { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
           ],
-          responses: { 200: response('Events.'), 401: error('Share link is invalid or expired.') },
+          responses: { 200: response('Events, including attendee emails and invitation statuses. Invitation tokens are never returned.'), 401: error('Share link is invalid or expired.') },
         },
       },
       '/api/calendars/{id}/events': {
         get: {
           tags: ['Events'], summary: 'List filtered, paginated stored events and recurring occurrences in UTC.', security: calendarAccess,
           parameters: [calendarId, targetUserId,
-            { name: 'from', in: 'query', schema: utcDateTime }, { name: 'to', in: 'query', schema: utcDateTime },
+            { name: 'from', in: 'query', description: 'Together with to, selects an interval of up to 3653 days (approximately ten years).', schema: utcDateTime }, { name: 'to', in: 'query', description: 'Together with from, selects an interval of up to 3653 days (approximately ten years).', schema: utcDateTime },
             { name: 'types', in: 'query', schema: { type: 'string', example: 'arrangement,task' } },
             { name: 'categories', in: 'query', schema: { type: 'string', example: 'work,personal' } },
             { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } }, { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
@@ -521,7 +525,7 @@ const options = {
       '/api/calendars/{id}/events/{eventId}': {
         get: {
           tags: ['Events'], summary: 'Get one stored event series.', security: calendarAccess,
-          parameters: [calendarId, eventId, targetUserId], responses: { 200: response('Event.', object({ event: { $ref: '#/components/schemas/Event' } }, ['event'])), 404: error('Event or calendar unavailable.') },
+          parameters: [calendarId, eventId, targetUserId, { name: 'occurrenceId', in: 'query', schema: { type: 'string' }, description: 'Returns the selected occurrence with any persisted exception.' }], responses: { 200: response('Event or occurrence.', object({ event: { $ref: '#/components/schemas/Event' } }, ['event'])), 404: error('Event or calendar unavailable.') },
         },
         patch: {
           tags: ['Events'], summary: 'Update an event without changing its type or calendar. Recurring requests select a series or occurrence scope.', security: calendarAccess,
@@ -555,10 +559,10 @@ const options = {
       },
       '/api/calendars/{id}/events/{eventId}/invitations': {
         post: {
-          tags: ['Events'], summary: 'Send or resend an invitation to a saved attendee. Calendar admin or owner access is required.', security: sessionOrApiKey,
+          tags: ['Events'], summary: 'Send or resend an invitation to a saved attendee. Event creator editor, admin, or owner access is required.', security: sessionOrApiKey,
           parameters: [calendarId, eventId, targetUserId],
           requestBody: { required: true, content: json(object({ email: { type: 'string', format: 'email' } }, ['email'])) },
-          responses: { 200: response('Event invitation sent.'), 400: error('Attendee is not saved on this event.'), 403: error('Admin or owner access and a permitted key scope are required.'), 404: error('Event or calendar unavailable.'), 503: error('Email delivery unavailable.') },
+          responses: { 200: response('Event invitation sent.'), 400: error('Attendee is not saved on this event.'), 403: error('Event creator editor, admin, or owner access and a permitted key scope are required.'), 404: error('Event or calendar unavailable.'), 503: error('Email delivery unavailable.') },
         },
       },
       '/api/event-invitations/preview': {

@@ -8,7 +8,9 @@ function getMe(req, res) {
 }
 
 async function getById(req, res) {
-  res.status(200).json({ user: await userService.getPublicProfile(validateUserId(req.params.id)) });
+  res.status(200).json({ user: await userService.getPublicProfile(
+    validateUserId(req.params.id), req.authUser._id,
+  ) });
 }
 
 async function updateMe(req, res) {

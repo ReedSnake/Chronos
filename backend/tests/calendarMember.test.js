@@ -35,6 +35,7 @@ test('calendar member validation limits direct membership to an email and calend
 test('an admin can add a verified existing user as a calendar member', async () => {
   let created;
   let revokedInvitation;
+  let invitationFilter;
   const service = loadWithMocks('../src/services/calendarMemberService.js', {
     '../models/User': {
       findOne: () => ({ select: async () => ({ _id: 'member-id', name: 'Member', email: 'member@example.test' }) }),
@@ -43,9 +44,12 @@ test('an admin can add a verified existing user as a calendar member', async () 
       findOne: async () => null,
       create: async (value) => { created = value; return { _id: 'membership-id', ...value, createdAt: null }; },
     },
-    '../models/CalendarInvitation': { updateMany: async (...args) => { revokedInvitation = args; } },
+    '../models/CalendarInvitation': {
+      exists: async () => false,
+      updateMany: async (...args) => { revokedInvitation = args; invitationFilter = args[0]; },
+    },
     './calendarService': {
-      getUserCalendarAccess: async () => ({ calendar: { ownerUserId: 'owner-id' } }),
+      getUserCalendarAccess: async () => ({ calendar: { ownerUserId: 'owner-id' }, role: 'admin' }),
     },
   });
   const member = await service.createCalendarMember('admin-id', 'calendar-id', {
@@ -57,11 +61,12 @@ test('an admin can add a verified existing user as a calendar member', async () 
   assert.equal(member.email, 'member@example.test');
   assert.equal(member.role, 'editor');
   assert.deepEqual(revokedInvitation[0], {
-    calendarId: 'calendar-id', email: 'member@example.test', status: 'pending',
+    calendarId: 'calendar-id', email: 'member@example.test', status: 'pending', role: { $ne: 'admin' },
   });
+  assert.deepEqual(invitationFilter.role, { $ne: 'admin' });
 });
 
-test('an admin can update and remove a non-owner member', async () => {
+test('an admin can update and remove a non-admin member', async () => {
   let deleted;
   const membership = { _id: 'membership-id', userId: 'member-id', role: 'viewer', calendarId: 'calendar-id' };
   const service = loadWithMocks('../src/services/calendarMemberService.js', {
@@ -70,16 +75,103 @@ test('an admin can update and remove a non-owner member', async () => {
     },
     '../models/CalendarMember': {
       findOne: async () => membership,
-      findByIdAndUpdate: async (_id, update) => ({ ...membership, role: update.$set.role }),
-      deleteOne: async (filter) => { deleted = filter; },
+      findOneAndUpdate: async (_filter, update) => ({ ...membership, role: update.$set.role }),
+      deleteOne: async (filter) => { deleted = filter; return { deletedCount: 1 }; },
+    },
+    '../models/CalendarInvitation': { exists: async () => false, updateMany: async () => {} },
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { ownerUserId: 'owner-id' }, role: 'admin' }),
+    },
+  });
+  const updated = await service.updateCalendarMember('admin-id', 'calendar-id', 'membership-id', { role: 'editor' });
+  await service.removeCalendarMember('admin-id', 'calendar-id', 'membership-id');
+  assert.equal(updated.role, 'editor');
+  assert.deepEqual(deleted, { _id: 'membership-id', calendarId: 'calendar-id', role: { $ne: 'admin' } });
+});
+
+test('admins cannot create, promote, change, or remove admin-role members', async () => {
+  let membership = { _id: 'membership-id', userId: 'member-id', role: 'viewer', calendarId: 'calendar-id' };
+  let writes = 0;
+  const service = loadWithMocks('../src/services/calendarMemberService.js', {
+    '../models/User': {
+      findOne: () => ({ select: async () => ({ _id: 'new-member-id', name: 'New member', email: 'new@example.test' }) }),
+      findById: () => ({ select: async () => ({ name: 'Member', email: 'member@example.test' }) }),
+    },
+    '../models/CalendarMember': {
+      findOne: async () => membership,
+      create: async () => { writes += 1; },
+      findOneAndUpdate: async () => { writes += 1; },
+      deleteOne: async () => { writes += 1; return { deletedCount: 1 }; },
     },
     '../models/CalendarInvitation': { updateMany: async () => {} },
     './calendarService': {
-      getUserCalendarAccess: async () => ({ calendar: { ownerUserId: 'owner-id' } }),
+      getUserCalendarAccess: async () => ({ calendar: { ownerUserId: 'owner-id' }, role: 'admin' }),
     },
   });
-  const updated = await service.updateCalendarMember('admin-id', 'calendar-id', 'membership-id', { role: 'admin' });
-  await service.removeCalendarMember('admin-id', 'calendar-id', 'membership-id');
-  assert.equal(updated.role, 'admin');
-  assert.deepEqual(deleted, { _id: 'membership-id' });
+  const forbidden = (error) => error.statusCode === 403 && error.code === 'CALENDAR_ADMIN_ROLE_FORBIDDEN';
+  await assert.rejects(service.createCalendarMember('admin-id', 'calendar-id', {
+    email: 'new@example.test', role: 'admin',
+  }), forbidden);
+  await assert.rejects(service.updateCalendarMember('admin-id', 'calendar-id', 'membership-id', { role: 'admin' }), forbidden);
+  membership = { ...membership, role: 'admin' };
+  await assert.rejects(service.updateCalendarMember('admin-id', 'calendar-id', 'membership-id', { role: 'editor' }), forbidden);
+  await assert.rejects(service.removeCalendarMember('admin-id', 'calendar-id', 'membership-id'), forbidden);
+  assert.equal(writes, 0);
+});
+
+test('the owner can assign and manage admin-role members', async () => {
+  let created;
+  let updated;
+  let deleted = 0;
+  const adminMember = { _id: 'membership-id', userId: 'member-id', role: 'admin', calendarId: 'calendar-id' };
+  let memberReads = 0;
+  const service = loadWithMocks('../src/services/calendarMemberService.js', {
+    '../models/User': {
+      findOne: () => ({ select: async () => ({ _id: 'new-member-id', name: 'New member', email: 'new@example.test' }) }),
+      findById: () => ({ select: async () => ({ name: 'Member', email: 'member@example.test' }) }),
+    },
+    '../models/CalendarMember': {
+      findOne: async () => (memberReads++ === 0 ? null : adminMember),
+      create: async (value) => { created = value; return { _id: 'new-membership-id', ...value }; },
+      findOneAndUpdate: async (_filter, value) => {
+        updated = value.$set.role;
+        return { ...adminMember, role: updated };
+      },
+      deleteOne: async () => { deleted += 1; return { deletedCount: 1 }; },
+    },
+    '../models/CalendarInvitation': { updateMany: async () => {} },
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { ownerUserId: 'owner-id' }, role: 'owner' }),
+    },
+  });
+  await service.createCalendarMember('owner-id', 'calendar-id', { email: 'new@example.test', role: 'admin' });
+  await service.updateCalendarMember('owner-id', 'calendar-id', 'membership-id', { role: 'editor' });
+  await service.removeCalendarMember('owner-id', 'calendar-id', 'membership-id');
+  assert.equal(created.role, 'admin');
+  assert.equal(updated, 'editor');
+  assert.equal(deleted, 1);
+});
+
+test('admins cannot add a member when it would cancel an admin-role invitation', async () => {
+  let created = false;
+  const service = loadWithMocks('../src/services/calendarMemberService.js', {
+    '../models/User': {
+      findOne: () => ({ select: async () => ({ _id: 'member-id', name: 'Member', email: 'member@example.test' }) }),
+    },
+    '../models/CalendarMember': {
+      findOne: async () => null,
+      create: async () => { created = true; },
+    },
+    '../models/CalendarInvitation': {
+      exists: async () => true,
+      updateMany: async () => {},
+    },
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { ownerUserId: 'owner-id' }, role: 'admin' }),
+    },
+  });
+  await assert.rejects(service.createCalendarMember('admin-id', 'calendar-id', {
+    email: 'member@example.test', role: 'editor',
+  }), (error) => error.statusCode === 403 && error.code === 'CALENDAR_ADMIN_ROLE_FORBIDDEN');
+  assert.equal(created, false);
 });

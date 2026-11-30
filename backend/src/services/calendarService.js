@@ -3,7 +3,9 @@ const CalendarMember = require('../models/CalendarMember');
 const CalendarShareLink = require('../models/CalendarShareLink');
 const CalendarInvitation = require('../models/CalendarInvitation');
 const Event = require('../models/Event');
+const EventOccurrenceException = require('../models/EventOccurrenceException');
 const Notification = require('../models/Notification');
+const User = require('../models/User');
 const { notifyCalendarChange } = require('./notificationService');
 const { ensurePersonalCalendars } = require('./personalCalendarService');
 const AppError = require('../utils/AppError');
@@ -18,7 +20,6 @@ function calendarResponse(calendar, role) {
     isMain: Boolean(calendar.isMain),
     isHolidayCalendar: Boolean(calendar.isHolidayCalendar),
     countryCode: calendar.countryCode || null,
-    timeZone: calendar.timeZone || 'UTC',
     defaultView: calendar.defaultView || 'month',
     isArchived: Boolean(calendar.isArchived),
     defaultEventDurationMinutes: calendar.defaultEventDurationMinutes || 60,
@@ -43,7 +44,7 @@ async function createCalendar(ownerUserId, values) {
 }
 
 async function listCalendars(userId) {
-  await ensurePersonalCalendars(userId);
+  const holidayCalendar = await ensurePersonalCalendars(userId);
   const [ownedCalendars, memberships] = await Promise.all([
     Calendar.find({ ownerUserId: userId }).sort({ updatedAt: -1, _id: -1 }),
     CalendarMember.find({ userId }).select('calendarId role').lean(),
@@ -59,13 +60,13 @@ async function listCalendars(userId) {
       ownerUserId: { $ne: userId },
     }).sort({ updatedAt: -1, _id: -1 })
     : [];
-
   return [
-    ...ownedCalendars.filter((calendar) => !calendar.isHolidayCalendar || calendar.countryCode).sort((a, b) => Number(Boolean(b.isMain)) - Number(Boolean(a.isMain))).map((calendar) => calendarResponse(calendar, 'owner')),
+    ...ownedCalendars.filter((calendar) => !calendar.isHolidayCalendar).sort((a, b) => Number(Boolean(b.isMain)) - Number(Boolean(a.isMain))).map((calendar) => calendarResponse(calendar, 'owner')),
     ...sharedCalendars.filter((calendar) => !calendar.isHolidayCalendar).map((calendar) => calendarResponse(
       calendar,
       memberRoleByCalendarId.get(String(calendar._id)),
     )),
+    ...(holidayCalendar ? [calendarResponse(holidayCalendar, 'viewer')] : []),
   ];
 }
 
@@ -77,8 +78,12 @@ async function getUserCalendarAccess(userId, calendarId, requiredRole = 'viewer'
   const calendar = await Calendar.findById(calendarId);
   if (!calendar) throw calendarNotFound();
   if (calendar.isHolidayCalendar) {
-    if (String(calendar.ownerUserId) !== String(userId)) throw calendarNotFound();
-    if (requiredRole !== 'viewer') throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
+    const user = await User.findById(userId).select('country').lean();
+    if (!user || user.country !== calendar.countryCode) throw calendarNotFound();
+    if (requiredRole !== 'viewer') {
+      throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
+    }
+    return { calendar, role: 'viewer' };
   }
   if (String(calendar.ownerUserId) === String(userId)) {
     return { calendar, role: 'owner' };
@@ -96,9 +101,7 @@ async function getCalendarForUser(userId, calendarId) {
 async function updateCalendarForUser(userId, calendarId, values) {
   const { calendar: existing, role } = await getUserCalendarAccess(userId, calendarId);
   if (existing.isHolidayCalendar) {
-    if (role !== 'owner' || Object.keys(values).some((key) => key !== 'isArchived')) {
-      throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
-    }
+    throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
   } else if (!hasCalendarRole(role, 'editor')) {
     throw calendarNotFound();
   }
@@ -126,41 +129,28 @@ async function removeCalendarData(calendarId) {
   await CalendarShareLink.deleteMany({ calendarId });
   await CalendarInvitation.deleteMany({ calendarId });
   await Notification.deleteMany({ calendarId });
+  await EventOccurrenceException.deleteMany({ calendarId });
   await Event.deleteMany({ calendarId });
   const deleted = await Calendar.deleteOne({ _id: calendarId });
   if (!deleted.deletedCount) throw calendarNotFound();
 }
 
 async function deleteCalendarForUser(userId, calendarId) {
-  const { calendar } = await getUserCalendarAccess(userId, calendarId, 'admin');
+  const { calendar, role } = await getUserCalendarAccess(userId, calendarId);
+  if (calendar.isHolidayCalendar) {
+    throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
+  }
   if (calendar.isMain) throw new AppError('The main calendar cannot be deleted', 403, 'CALENDAR_MAIN_FORBIDDEN');
+  if (role !== 'owner') {
+    throw new AppError('Only the calendar owner can delete this calendar', 403, 'CALENDAR_DELETE_FORBIDDEN');
+  }
   await removeCalendarData(calendarId);
 }
 
 async function getCalendarForShareLink(link) {
   const calendar = await Calendar.findById(link.calendarId);
   if (!calendar || calendar.isHolidayCalendar) throw calendarNotFound();
-  return calendarResponse(calendar, link.role);
-}
-
-async function updateCalendarForShareLink(link, values) {
-  if (Object.hasOwn(values, 'isMain')) {
-    throw new AppError('Share links cannot change the main calendar', 403, 'CALENDAR_MAIN_FORBIDDEN');
-  }
-  const existing = await Calendar.findById(link.calendarId);
-  if (!existing) throw calendarNotFound();
-  if (existing.isHolidayCalendar) throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
-  if (existing.isMain && values.isArchived) throw new AppError('The main calendar cannot be hidden', 403, 'CALENDAR_MAIN_FORBIDDEN');
-  const calendar = await Calendar.findByIdAndUpdate(
-    link.calendarId,
-    { $set: values },
-    { new: true, runValidators: true },
-  );
-  if (!calendar || calendar.isHolidayCalendar) throw calendarNotFound();
-  if (Object.keys(values).some(key => existing[key] !== calendar[key])) {
-    await notifyCalendarChange(calendar, null, 'calendar_updated');
-  }
-  return calendarResponse(calendar, link.role);
+  return calendarResponse(calendar, 'viewer');
 }
 
 async function claimCalendarMembership(userId, link) {
@@ -195,6 +185,5 @@ module.exports = {
   getCalendarForUser,
   getUserCalendarAccess,
   listCalendars,
-  updateCalendarForShareLink,
   updateCalendarForUser,
 };

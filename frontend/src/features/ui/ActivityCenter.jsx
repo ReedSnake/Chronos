@@ -11,7 +11,7 @@ import {notificationText} from './notificationText';
 import {groupNotifications,upcomingReminders} from './notificationInbox';
 
 export function ActivityCenter({user,onClose,notifications}){
-  const {locale,t,localizedPath}=useLocale(),uk=locale==='uk',navigate=useNavigate();
+  const {locale,t,localizedPath}=useLocale(),navigate=useNavigate();
   const zone=user.settings?.timeZone||'UTC',now=new Date(),today=eventDayKey({startsAt:now},zone);
   const [filter,setFilter]=useState('all');
   const [data,setData]=useState({events:[],calendars:[],failed:0});
@@ -45,31 +45,31 @@ export function ActivityCenter({user,onClose,notifications}){
   }
   const sorted=upcomingReminders(data.events,notifications.notifications,now);
   const groups=groupNotifications(notifications.notifications,filter,now,zone);
-  const groupLabels=uk?{today:'Сьогодні',yesterday:'Вчора',earlier:'Раніше'}:{today:'Today',yesterday:'Yesterday',earlier:'Earlier'};
-  const filters=uk?{all:'Усі',unread:'Непрочитані',read:'Прочитані'}:{all:'All',unread:'Unread',read:'Read'};
-  const emptyLabel=filter==='unread'?(uk?'Немає непрочитаних сповіщень':'No unread notifications'):filter==='read'?(uk?'Немає прочитаних сповіщень':'No read notifications'):(uk?'Поки немає сповіщень':'No notifications yet');
-  return <EventDialog label={uk?'Сповіщення':'Notifications'} onClose={onClose} busy={false}>
-    <section className="ux-activity"><header><div><h2>{uk?'Сповіщення':'Notifications'}</h2><p>{uk?'Нагадування, новини та запити доступу':'Reminders, updates and access requests'}</p></div><button type="button" onClick={onClose} aria-label={uk?'Закрити':'Close'}><Icon name="x" size={18}/></button></header>
-      <div className="notification-inbox-heading"><h3>{uk?'Вхідні':'Inbox'} {notifications.unreadCount>0&&`· ${notifications.unreadCount}`}</h3>{notifications.unreadCount>0&&<button type="button" onClick={()=>void notifications.markRead()}>{uk?'Прочитати всі':'Mark all read'}</button>}</div>
-      {notifications.error&&<p role="alert">{uk?'Не вдалося оновити сповіщення':'Could not update notifications'} <button type="button" onClick={notifications.refresh}>{t('common.retry')}</button></p>}
-      <div className="notification-filters" role="group" aria-label={uk?'Статус прочитання':'Read status'}>{Object.entries(filters).map(([key,label])=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}{key==='unread'&&notifications.unreadCount>0&&<span> {notifications.unreadCount}</span>}</button>)}</div>
+  const groupLabels=t('ui.inline.features.ui.activityCenter.groupLabels');
+  const filters=t('ui.inline.features.ui.activityCenter.filters');
+  const emptyLabel=filter==='unread'?(t('ui.inline.features.ui.activityCenter.no-unread-notifications-cb22a0')):filter==='read'?(t('ui.inline.features.ui.activityCenter.no-read-notifications-8cfb98')):(t('ui.inline.features.ui.activityCenter.no-notifications-yet-a0864b'));
+  return <EventDialog label={t('ui.inline.features.ui.activityCenter.notifications-209a92')} onClose={onClose} busy={false}>
+    <section className="ux-activity"><header><div><h2>{t('ui.inline.features.ui.activityCenter.notifications-209a92')}</h2><p>{t('ui.inline.features.ui.activityCenter.reminders-updates-and-access-reque-29654e')}</p></div><button type="button" onClick={onClose} aria-label={t('ui.inline.features.ui.activityCenter.close-58a3d3')}><Icon name="x" size={18}/></button></header>
+      <div className="notification-inbox-heading"><h3>{t('ui.inline.features.ui.activityCenter.inbox-1d43dd')} {notifications.unreadCount>0&&`· ${notifications.unreadCount}`}</h3>{notifications.unreadCount>0&&<button type="button" onClick={()=>void notifications.markRead()}>{t('ui.inline.features.ui.activityCenter.mark-all-read-682184')}</button>}</div>
+      {notifications.error&&<p role="alert">{t('ui.inline.features.ui.activityCenter.could-not-update-notifications-d5b613')} <button type="button" onClick={notifications.refresh}>{t('common.retry')}</button></p>}
+      <div className="notification-filters" role="group" aria-label={t('ui.inline.features.ui.activityCenter.read-status-b36529')}>{Object.entries(filters).map(([key,label])=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}{key==='unread'&&notifications.unreadCount>0&&<span> {notifications.unreadCount}</span>}</button>)}</div>
       {notifications.loading?<div className="ux-skeleton" role="status" aria-label={t('common.loading')}><i/><i/></div>:!groups.length?<p role="status">{emptyLabel}</p>:<div className="notification-inbox-list">{groups.map(group=><section key={group.key} className="notification-date-group" aria-label={groupLabels[group.key]}><h4>{groupLabels[group.key]}</h4>{group.items.map(n=>{
-        const text=notificationText(n,locale,zone);
-        return <button key={n.id} type="button" className={'ux-activity-row notification-inbox-item'+(!n.readAt?' is-unread':'')} onClick={()=>void openNotification(n)}><Icon name={n.kind==='welcome'?'clock':'bell'} size={19}/><span><strong>{text.title}</strong><small>{text.body}</small><small>{new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short',timeZone:zone,...(user.settings?.timeFormat?{hour12:user.settings.timeFormat==='12h'}:{})}).format(new Date(n.dueAt))}</small></span>{!n.readAt&&<i className="notification-unread-dot" aria-label={uk?'Непрочитане':'Unread'}/>}</button>;
+        const text=notificationText(n,locale,zone,t);
+        return <button key={n.id} type="button" className={'ux-activity-row notification-inbox-item'+(!n.readAt?' is-unread':'')} onClick={()=>void openNotification(n)}><Icon name={n.kind==='welcome'?'clock':'bell'} size={19}/><span><strong>{text.title}</strong><small>{text.body}</small><small>{new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short',timeZone:zone,...(user.settings?.timeFormat?{hour12:user.settings.timeFormat==='12h'}:{})}).format(new Date(n.dueAt))}</small></span>{!n.readAt&&<i className="notification-unread-dot" aria-label={t('ui.inline.features.ui.activityCenter.unread-86f772')}/>}</button>;
       })}</section>)}</div>}
 
 
       {loading?<div role="status" aria-label={t('common.loading')} className="ux-skeleton"><i/><i/><i/></div>:<>
-        {errors.length>0&&<p role="alert">{uk?'Деякі дані не завантажилися':'Some data could not be loaded'} <button type="button" onClick={()=>setRefresh(n=>n+1)}>{t('common.retry')}</button></p>}
-        <h3>{uk?'Запити інтеграцій':'Integration requests'}</h3>
-        {!requests.length?<p>{errors.includes('requests')?'—':uk?'Немає нових запитів':'No pending requests'}</p>:requests.map(r=><button type="button" className="ux-activity-row" key={r.id} onClick={()=>go(localizedPath('/integrations'))}><Icon name="plug" size={18}/><span><strong>{r.integration?.name||t('integrations.unknown')}</strong><small>{uk?'Запит доступу':'Access request'}</small></span><Icon name="chevron-right" size={15}/></button>)}
-        <h3>{uk?'Майбутні нагадування · наступні 7 днів':'Upcoming reminders · next 7 days'}</h3>
-        {!sorted.length?<p>{errors.includes('reminders')?'—':uk?'Немає нагадувань':'No reminders scheduled'}</p>:sorted.map(e=>{
+        {errors.length>0&&<p role="alert">{t('ui.inline.features.ui.activityCenter.some-data-could-not-be-loaded-0e4562')} <button type="button" onClick={()=>setRefresh(n=>n+1)}>{t('common.retry')}</button></p>}
+        <h3>{t('ui.inline.features.ui.activityCenter.integration-requests-29891c')}</h3>
+        {!requests.length?<p>{errors.includes('requests')?'—':t('ui.inline.features.ui.activityCenter.no-pending-requests-a74090')}</p>:requests.map(r=><button type="button" className="ux-activity-row" key={r.id} onClick={()=>go(localizedPath('/integrations'))}><Icon name="plug" size={18}/><span><strong>{r.integration?.name||t('integrations.unknown')}</strong><small>{t('ui.inline.features.ui.activityCenter.access-request-4ebdef')}</small></span><Icon name="chevron-right" size={15}/></button>)}
+        <h3>{t('ui.inline.features.ui.activityCenter.upcoming-reminders-next-7-days-e5cd2d')}</h3>
+        {!sorted.length?<p>{errors.includes('reminders')?'—':t('ui.inline.features.ui.activityCenter.no-reminders-scheduled-20c6af')}</p>:sorted.map(e=>{
           const eventZone=zone,day=eventDayKey(e,eventZone);
           return <button type="button" className="ux-activity-row" key={e.calendarId+':'+(e.occurrenceId||e.id)} onClick={()=>go(localizedPath('/calendars/view/'+encodeURIComponent(e.calendarId))+'?date='+encodeURIComponent(day)+'&event='+encodeURIComponent(e.occurrenceId||e.id))}><Icon name="bell" size={18}/><span><strong>{e.title}</strong><small>{eventDateLabel(e,locale,eventZone,user.settings?.timeFormat||'24h')} · {e.calendarName}</small></span><Icon name="chevron-right" size={15}/></button>;
         })}
       </>}
-      <footer><button type="button" onClick={()=>{setRefresh(n=>n+1);void notifications.refresh();}} disabled={loading}><Icon name="refresh" size={15}/>{uk?'Оновити':'Refresh'}</button></footer>
+      <footer><button type="button" onClick={()=>{setRefresh(n=>n+1);void notifications.refresh();}} disabled={loading}><Icon name="refresh" size={15}/>{t('ui.inline.features.ui.activityCenter.refresh-74c25c')}</button></footer>
     </section>
   </EventDialog>;
 }

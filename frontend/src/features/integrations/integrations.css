@@ -91,6 +91,8 @@
 .ig-dialog .ig-key-heading button{border:0;background:none;color:#30303099;padding:4px;display:grid;place-items:center}
 .ig-key{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #30303010;min-width:0}
 .ig-key>div{min-width:0;display:grid;gap:3px}
+.ig-key>.ig-inline-actions{display:flex;flex:0 0 auto;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+.ig-key>.ig-inline-actions button{white-space:nowrap}
 .ig-key strong{font-size:12px;overflow-wrap:anywhere}
 .ig-key p,.ig-key small{font-size:11px;color:#30303099;overflow-wrap:anywhere}
 .ig-secret{display:grid;gap:8px;margin:12px 22px 0;padding:12px;background:#F5BC5A25;border-radius:9px;min-width:0}

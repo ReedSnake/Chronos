@@ -48,7 +48,7 @@ export function plannerRows(events,calendars,day,zone,view,days=[day]){
 }
 
 export function DayPlanner({events,calendars,day,zone,timeFormat,fullDay,workHours,loading,error,partial,onSelect,onCreate,onCreateAt,canEdit,view='day',days=[day],onDaySelect}){
- const {locale,t}=useLocale(),uk=locale==='uk';
+ const {locale,t}=useLocale();
  const clock=n=>formatMinute(n,locale,timeFormat);
  const drop=useCalendarDrop();
  const selectSlot=useSlotSelection(onCreateAt);
@@ -84,35 +84,35 @@ export function DayPlanner({events,calendars,day,zone,timeFormat,fullDay,workHou
   });
   return {...row,blocks,lanes:Math.max(1,occupied.length)};
  });
- const rowName=row=>view==='week'?new Date(row.date+'T12:00:00Z').toLocaleDateString(locale,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):row.name||({arrangement:uk?'Зустрічі':'Meetings',task:uk?'Завдання':'Tasks',reminder:uk?'Нагадування':'Reminders',holiday:uk?'Свята':'Holidays'}[row.type]);
+ const rowName=row=>view==='week'?new Date(row.date+'T12:00:00Z').toLocaleDateString(locale,{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):row.name||({arrangement:t('ui.inline.features.events.dayPlanner.meetings-8a60cc'),task:t('ui.inline.features.events.dayPlanner.tasks-cbae4f'),reminder:t('ui.inline.features.events.dayPlanner.reminders-c5ceca'),holiday:t('ui.inline.features.events.dayPlanner.holidays-dc95a8')}[row.type]);
  const unknown=loading||error||partial;
  const count=n=>unknown?'—':n;
- const duration=n=>Math.floor(n/60)+(uk?' год':'h')+(n%60?' '+n%60+(uk?' хв':'m'):'');
+ const duration=n=>Math.floor(n/60)+(t('ui.inline.features.events.dayPlanner.h-22c59b'))+(n%60?' '+n%60+(t('ui.inline.features.events.dayPlanner.m-f05cf6')):'');
  const typeIcon=e=>e.type==='task'?(e.status==='done'?'check':'checkbox'):e.type==='reminder'?'bell':'calendar-event';
- const typeLabel=e=>e.type==='arrangement'?(uk?'Зустріч':'Meeting'):t('calendarView.type.'+e.type);
+ const typeLabel=e=>e.type==='arrangement'?(t('ui.inline.features.events.dayPlanner.meeting-6beab3')):t('calendarView.type.'+e.type);
  const ordered=model.blocks.slice().sort((a,b)=>a.start-b.start);
  return <div className={"day-planner day-planner-"+view} aria-busy={loading}>
   <section className="day-planner-board">
    <div className="day-planner-scroll">
     <div className="day-planner-grid" ref={gridRef} style={{'--hours':hours.length,'--label-width':labelWidth+'px',gridTemplateRows:'32px '+fittedRows.map(r=>'minmax(0,'+Math.max(1,r.lanes+r.holidays.length)+'fr)').join(' ')}}>
-     <div className="day-axis-name">{view==='week'?(uk?'День':'Day'):(uk?'Календарі':'Calendars')}</div>
+     <div className="day-axis-name">{view==='week'?(t('ui.inline.features.events.dayPlanner.day-1db578')):(t('ui.inline.features.events.dayPlanner.calendars-e5ecf1'))}</div>
      <div className="day-axis">{hours.filter((h,i)=>i%labelStep===0).map(h=><span key={h} style={{left:pos(h*60)+'%'}}>{clock(h*60)}</span>)}{showNow&&<strong className="day-now-tag" style={{left:pos(minute)+'%'}}>{clock(minute)}</strong>}</div>
      {fittedRows.map(row=>{const {blocks,lanes,holidays}=row;const slots=Math.max(1,lanes+holidays.length);const {style:selectionStyle,...selectionHandlers}=selectSlot(row.id,row.date||day,'x',first,last,canEdit&&!loading);return <div className="day-row" key={row.id}>
-      <div className={'day-row-name'+(view==='week'&&row.date===day?' selected':'')}>{view==='week'?<button className="day-row-select" type="button" onClick={()=>onDaySelect?.(row.date)}><strong>{rowName(row)}</strong><small>{count(blocks.length+holidays.length)} {uk?'подій':'events'}</small></button>:<div><strong>{rowName(row)}</strong><small>{count(blocks.length+holidays.length)} {uk?'подій':'events'}</small></div>}</div>
+      <div className={'day-row-name'+(view==='week'&&row.date===day?' selected':'')}>{view==='week'?<button className="day-row-select" type="button" onClick={()=>onDaySelect?.(row.date)}><strong>{rowName(row)}</strong><small>{count(blocks.length+holidays.length)} {t('ui.inline.features.events.dayPlanner.events-00d6ba')}</small></button>:<div><strong>{rowName(row)}</strong><small>{count(blocks.length+holidays.length)} {t('ui.inline.features.events.dayPlanner.events-00d6ba')}</small></div>}</div>
       <div {...drop(row.date||day,e=>{const rect=e.currentTarget.getBoundingClientRect();return slotMinute((e.clientX-rect.left)/rect.width,first,last);})} className={'day-row-lane'+(canEdit?' calendar-create-lane':'')} {...selectionHandlers} style={{"--slot-height":100/slots+"%",...selectionStyle}}>
        {holidays.map((e,i)=><button type="button" key={keyOf(e)} className="day-holiday" style={{top:(i+.5)/slots*100+'%'}} onClick={()=>onSelect(e)}>{e.title}</button>)}
        {blocks.map(b=>{const e=b.event;return <CalendarEventButton event={e} placement="positioned" key={keyOf(e)} className={'day-event '+(b.point?'instant ':'meeting ')+(e.status==='done'?'done ':e.status==='canceled'?'canceled ':'')+e.type} title={e.title+' · '+clock(b.start)+(b.point?'':'–'+clock(b.end))} style={{left:b.left+'%',top:(holidays.length+b.lane+.5)/slots*100+'%',width:b.width+'%'}} onClick={()=>onSelect(e)}><span className="day-event-text"><strong>{e.title}</strong><small>{clock(b.start)}{!b.point?'–'+clock(b.end):''}</small></span></CalendarEventButton>})}
        {showNow&&row.date===todayKey&&<i className="day-now-line" style={{left:pos(minute)+'%'}}/>}
       </div>
      </div>})}
-     {!rows.length&&<div className="day-no-calendars">{uk?'Оберіть календарі у фільтрі':'Choose calendars to display'}</div>}
+     {!rows.length&&<div className="day-no-calendars">{t('ui.inline.features.events.dayPlanner.choose-calendars-to-display-2d6e41')}</div>}
     </div>
    </div>
-   <div className="day-board-bottom"><div className="day-legend"><span><i/>{uk?'Зустріч':'Meeting'}</span><span><i/>{uk?'Завдання':'Task'}</span><span><i/>{uk?'Нагадування':'Reminder'}</span><span><i/>{uk?'Виконано':'Done'}</span></div>{canEdit&&<button type="button" onClick={onCreate}><Icon name="plus" size={15}/>{t('calendarView.event.create')}</button>}</div>
+   <div className="day-board-bottom"><div className="day-legend"><span><i/>{t('ui.inline.features.events.dayPlanner.meeting-6beab3')}</span><span><i/>{t('ui.inline.features.events.dayPlanner.task-f11dbd')}</span><span><i/>{t('ui.inline.features.events.dayPlanner.reminder-38b3ef')}</span><span><i/>{t('ui.inline.features.events.dayPlanner.done-b41efe')}</span></div>{canEdit&&<button type="button" onClick={onCreate}><Icon name="plus" size={15}/>{t('calendarView.event.create')}</button>}</div>
   </section>
   {view!=='timeline'&&<aside className="day-planner-side">
-   <section className="day-side-card"><h3>{uk?'День у цифрах':'Day in numbers'}</h3><p>{new Date(day+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}</p><div className="day-metrics"><div className="day-booked"><span>{uk?'Час зустрічей':'Meeting time'}</span><strong>{unknown?'—':duration(model.booked)}</strong></div>{[[uk?'Зустрічі':'Meetings',model.meetings.length],[uk?'Завдання':'Tasks',model.tasks.length],[uk?'Нагадування':'Reminders',model.reminders.length],[uk?'Виконано':'Done',model.done]].map(([label,n])=><div key={label}><span>{label}</span><strong>{count(n)}</strong></div>)}</div></section>
-   <section className="day-side-card day-event-list"><h3>{uk?'План дня':'Daily agenda'}</h3>{loading?<p>{t('common.loading')}</p>:error?<p>{error}</p>:!ordered.length&&!model.holidays.length?<p>{uk?'На цей день немає подій':'Nothing planned for this day'}</p>:<div>{model.holidays.map(e=><button key={keyOf(e)} type="button" onClick={()=>onSelect(e)}><EventSymbol event={e}/><span><strong>{e.title}</strong><small>{uk?'Увесь день':'All day'}</small></span></button>)}{ordered.map(b=><CalendarEventButton event={b.event} key={keyOf(b.event)} onClick={()=>onSelect(b.event)}><EventSymbol event={b.event}/><span><strong>{b.event.title}</strong><small>{clock(b.start)} · {typeLabel(b.event)}</small></span><EventStatus event={b.event}/></CalendarEventButton>)}</div>}</section>
+   <section className="day-side-card"><h3>{t('ui.inline.features.events.dayPlanner.day-in-numbers-d7936e')}</h3><p>{new Date(day+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'})}</p><div className="day-metrics"><div className="day-booked"><span>{t('ui.inline.features.events.dayPlanner.meeting-time-45689b')}</span><strong>{unknown?'—':duration(model.booked)}</strong></div>{[[t('ui.inline.features.events.dayPlanner.meetings-8a60cc'),model.meetings.length],[t('ui.inline.features.events.dayPlanner.tasks-cbae4f'),model.tasks.length],[t('ui.inline.features.events.dayPlanner.reminders-c5ceca'),model.reminders.length],[t('ui.inline.features.events.dayPlanner.done-b41efe'),model.done]].map(([label,n])=><div key={label}><span>{label}</span><strong>{count(n)}</strong></div>)}</div></section>
+   <section className="day-side-card day-event-list"><h3>{t('ui.inline.features.events.dayPlanner.daily-agenda-4dc976')}</h3>{loading?<p>{t('common.loading')}</p>:error?<p>{error}</p>:!ordered.length&&!model.holidays.length?<p>{t('ui.inline.features.events.dayPlanner.nothing-planned-for-this-day-8e1f5f')}</p>:<div>{model.holidays.map(e=><button key={keyOf(e)} type="button" onClick={()=>onSelect(e)}><EventSymbol event={e}/><span><strong>{e.title}</strong><small>{t('ui.inline.features.events.dayPlanner.all-day-1ca8fc')}</small></span></button>)}{ordered.map(b=><CalendarEventButton event={b.event} key={keyOf(b.event)} onClick={()=>onSelect(b.event)}><EventSymbol event={b.event}/><span><strong>{b.event.title}</strong><small>{clock(b.start)} · {typeLabel(b.event)}</small></span><EventStatus event={b.event}/></CalendarEventButton>)}</div>}</section>
   </aside>}
  </div>;
 }

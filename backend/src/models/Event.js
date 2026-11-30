@@ -37,6 +37,12 @@ const eventSchema = new Schema({
     immutable: true,
     index: true,
   },
+  createdByUserId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+    immutable: true,
+  },
   type: {
     type: String,
     enum: EVENT_TYPES,

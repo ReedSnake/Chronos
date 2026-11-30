@@ -19,10 +19,10 @@ export function EventStatus({event}){
 }
 export function TaskCompletion({event,large=false}){
  const actions=useContext(ActionsContext);
- const {locale}=useLocale();
+ const {locale, t}=useLocale();
  if(event.type!=='task'||!actions?.canChange(event))return null;
  const done=event.status==='done';
- const label=done?(locale==='uk'?'Повернути в завдання':'Reopen task'):(locale==='uk'?'Позначити виконаним':'Mark as done');
+ const label=done?(t('ui.inline.features.events.calendarEventActions.reopen-task-a83a23')):(t('ui.inline.features.events.calendarEventActions.mark-as-done-02da6d'));
  return <button type="button" className={'calendar-task-toggle'+(large?' large':'')} aria-pressed={done} aria-label={label+': '+event.title} title={label} disabled={actions.busy} onClick={()=>void actions.toggle(event)}><span><Icon name="check" size={13}/></span>{large&&label}</button>;
 }
 
@@ -37,15 +37,16 @@ export function useCalendarDrop() {
  // Separate sibling buttons keep the event opener and completion control keyboard accessible.
 export function CalendarEventButton({event,placement='list',className='',style,children,...props}){
  const actions=useContext(ActionsContext);
- const {locale}=useLocale(),uk=locale==='uk';
+ const {locale, t}=useLocale();
  const editable=!!actions?.canEditEvent?.(event)&&!actions.busy;
  const draggable=editable&&canMoveEvent(event);
  const dragProps=editable?{onContextMenu:e=>{e.preventDefault();actions.context?.(event);},onKeyDown:e=>{if(e.key==='F10'&&e.shiftKey){e.preventDefault();actions.context?.(event);}},draggable,onDragStart:e=>{if(!draggable)return;actions.startDrag?.(event,'move',e);},onDragEnd:()=>actions.endDrag?.()}: {};
  const resize=draggable&&event.type==='arrangement'&&placement==='positioned'&&actions.resizeEnabled;
- const content=<>{children}{resize&&<span className="ux-resize-handle" draggable title={uk?'Перетягніть для зміни тривалості':'Drag to resize'} aria-hidden="true" onClick={e=>e.stopPropagation()} onDragStart={e=>{e.stopPropagation();actions.startDrag?.(event,'resize',e);}} onDragEnd={()=>actions.endDrag?.()}/>}</>;
- if(event.type!=='task'||!actions?.canChange(event))return <EventPreviewButton event={event} zone={actions?.zone} className={className||undefined} style={style} {...props} {...dragProps}>{content}</EventPreviewButton>;
- return <div className={'calendar-event-wrap calendar-event-'+placement+' '+(event.status==='done'?'is-done':'')} style={placement==='list'?undefined:style}>
-  <EventPreviewButton event={event} zone={actions?.zone} className={(className?className+' ':'')+'calendar-event-open'} style={placement==='list'?style:undefined} {...props} {...dragProps}>{content}</EventPreviewButton>
+ const eventStyle={'--event-color':event.color||'var(--chronos-accent)',...style};
+ const content=<>{children}{resize&&<span className="ux-resize-handle" draggable title={t('ui.inline.features.events.calendarEventActions.drag-to-resize-4737bf')} aria-hidden="true" onClick={e=>e.stopPropagation()} onDragStart={e=>{e.stopPropagation();actions.startDrag?.(event,'resize',e);}} onDragEnd={()=>actions.endDrag?.()}/>}</>;
+ if(event.type!=='task'||!actions?.canChange(event))return <EventPreviewButton event={event} zone={actions?.zone} className={className||undefined} style={eventStyle} {...props} {...dragProps}>{content}</EventPreviewButton>;
+ return <div className={'calendar-event-wrap calendar-event-'+placement+' '+(event.status==='done'?'is-done':'')} style={eventStyle}>
+  <EventPreviewButton event={event} zone={actions?.zone} className={(className?className+' ':'')+'calendar-event-open'} {...props} {...dragProps}>{content}</EventPreviewButton>
   <TaskCompletion event={event}/>
  </div>;
 }

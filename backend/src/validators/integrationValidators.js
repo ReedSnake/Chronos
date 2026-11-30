@@ -64,6 +64,13 @@ function validateApiKeyCreate(body) {
   return { label: validateName(data.label, 'API key label'), scopes: validateScopes(data.scopes) };
 }
 
+function validateApiKeyUpdate(body) {
+  const data = requireObject(body);
+  requireAllowedFields(data, ['status'], ['status']);
+  if (!['active', 'revoked'].includes(data.status)) invalid('API key status must be active or revoked');
+  return { status: data.status };
+}
+
 function validateEmail(value) {
   if (typeof value !== 'string') invalid('Enter a valid email address');
   const email = value.trim().toLowerCase();
@@ -92,6 +99,7 @@ module.exports = {
   validateIntegrationCreate,
   validateIntegrationUpdate,
   validateApiKeyCreate,
+  validateApiKeyUpdate,
   validatePairingCreate,
   validatePairingToken,
   validateObjectId,

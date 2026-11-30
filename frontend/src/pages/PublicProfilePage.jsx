@@ -33,10 +33,14 @@ export function PublicProfilePage() {
             <div className="profile-photo">{user.avatarUrl ? <img alt={t('publicProfile.avatarAlt')} src={applicationContainer.userService.imageUrl(user.avatarUrl)}/> : <span aria-hidden="true">{String(user.name || '?').trim().slice(0,1).toUpperCase()}</span>}</div>
             <h1>{user.name}</h1>
           </div>
-          <section><h2>{locale === 'uk' ? 'Про себе' : 'About'}</h2><p className="profile-bio">{user.bio || t('publicProfile.emptyBio')}</p></section>
+          <section><h2>{t('ui.inline.pages.publicProfilePage.about-d9b962')}</h2><p className="profile-bio">{user.bio || t('publicProfile.emptyBio')}</p></section>
           {(user.country || user.createdAt) && <div className="profile-meta">
             {user.country && <p><TablerIcon name="world" size={18}/>{t('publicProfile.country', { country: formatCountryName(user.country, locale) })}</p>}
             {user.createdAt && <p><TablerIcon name="calendar" size={18}/>{t('publicProfile.memberSince', { date: formatDate(user.createdAt, locale) })}</p>}
+          </div>}
+          {(user.email || user.timeZone) && <div className="profile-meta">
+            {user.email && <p>{t('common.email')}: {user.email}</p>}
+            {user.timeZone && <p><TablerIcon name="clock" size={18}/>{user.timeZone}</p>}
           </div>}
         </>}
         <Link className="profile-back" to={localizedPath('/')}><TablerIcon name="chevron-left" size={16}/>{t('publicProfile.back')}</Link>

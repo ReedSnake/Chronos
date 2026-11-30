@@ -3,7 +3,15 @@ const test = require('node:test');
 const path = require('node:path');
 const Module = require('node:module');
 const { readFileSync } = require('node:fs');
-const { validateEventCreate, validateEventUpdate, validateEventFilters, validateEventId } = require('../src/validators/eventValidators');
+const {
+  validateEventCreate,
+  validateEventUpdate,
+  validateEventOccurrenceUpdate,
+  validateEventFilters,
+  validateEventId,
+  validateEventMutationScope,
+  validateOccurrenceId,
+} = require('../src/validators/eventValidators');
 const { occurrencesForEvent } = require('../src/services/eventRecurrence');
 
 const CALENDAR = '0123456789abcdef01234567';
@@ -14,6 +22,15 @@ function loadWithMocks(relativePath, replacements) {
   const loaded = new Module(filename, module);
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  replacements = {
+    '../models/EventOccurrenceException': {
+      find: () => ({ select() { return this; }, lean: async () => [] }),
+      findOne: () => ({ lean: async () => null }),
+      findOneAndUpdate: () => ({ lean: async () => null }),
+      deleteMany: async () => {},
+    },
+    ...replacements,
+  };
   const prior = Module._load;
   Module._load = function mocked(request, parent, isMain) {
     if (parent?.filename === filename && Object.hasOwn(replacements, request)) return replacements[request];
@@ -41,7 +58,7 @@ test('event payloads use typed dates, default statuses, and strictly validated e
   assert.throws(() => validateEventUpdate({ type: 'holiday' }, 'task'), /Allowed fields/);
   assert.throws(() => validateEventId('not-a-valid-id'), /Invalid event ID/);
   assert.equal(validateEventId(EVENT_ID), EVENT_ID);
-  assert.throws(() => validateEventFilters({ from: '2020-01-01', to: '2026-12-31' }), /370 days/);
+  assert.throws(() => validateEventFilters({ from: '2020-01-01', to: '2036-12-31' }), /3653 days/);
 });
 
 test('recurring daily, weekly, monthly (31st), yearly (leap day) produce stable occurrence IDs', () => {
@@ -59,7 +76,7 @@ test('recurring daily, weekly, monthly (31st), yearly (leap day) produce stable 
   assert.deepEqual(leaps.map((item) => item.startsAt.toISOString().slice(0, 10)), ['2024-02-29', '2025-02-28', '2026-02-28', '2027-02-28', '2028-02-29']);
 });
 
-test('recurring occurrences retain the calendar local wall clock across DST', () => {
+test('recurrence helper retains a supplied time zone local wall clock across DST', () => {
   const base = { _id: EVENT_ID, type: 'arrangement', isRecurring: true, recurrenceInterval: 'daily', startsAt: new Date('2026-03-27T08:00:00Z'), endsAt: new Date('2026-03-27T09:00:00Z') };
   const results = occurrencesForEvent(base, new Date('2026-03-27'), new Date('2026-03-31'), 'Europe/Kyiv');
   assert.deepEqual(results.map((item) => item.startsAt.toISOString()), [
@@ -68,11 +85,122 @@ test('recurring occurrences retain the calendar local wall clock across DST', ()
   ]);
 });
 
+test('one recurring occurrence can move or be cancelled while sibling dates stay unchanged', () => {
+  const base = {
+    _id: EVENT_ID, type: 'arrangement', title: 'Daily sync', isRecurring: true,
+    recurrenceInterval: 'daily', startsAt: new Date('2026-12-01T10:00:00Z'),
+    endsAt: new Date('2026-12-01T11:00:00Z'),
+  };
+  const exceptions = [
+    {
+      originalStartAt: new Date('2026-12-02T10:00:00Z'),
+      isCancelled: false,
+      overrides: { title: 'Moved sync', startsAt: new Date('2026-12-05T14:00:00Z'), endsAt: new Date('2026-12-05T15:00:00Z') },
+    },
+    { originalStartAt: new Date('2026-12-03T10:00:00Z'), isCancelled: true, overrides: {} },
+  ];
+  const results = occurrencesForEvent(base, new Date('2026-12-01'), new Date('2026-12-04T23:59:59.999Z'), 'UTC', exceptions);
+  assert.deepEqual(results.map((item) => item.title), ['Daily sync', 'Daily sync']);
+  assert.deepEqual(results.map((item) => item.startsAt.toISOString()), [
+    '2026-12-01T10:00:00.000Z', '2026-12-04T10:00:00.000Z',
+  ]);
+
+  const movedIntoRange = occurrencesForEvent(
+    base, new Date('2026-12-05'), new Date('2026-12-05T23:59:59Z'), 'UTC', exceptions,
+  );
+  const moved = movedIntoRange.find((item) => item.occurrenceId === `${EVENT_ID}@2026-12-02T10:00:00.000Z`);
+  assert.equal(moved.title, 'Moved sync');
+  assert.equal(moved.startsAt.toISOString(), '2026-12-05T14:00:00.000Z');
+});
+
+test('occurrence mutations reject recurrence changes and bind IDs to their parent event', () => {
+  const occurrenceId = `${EVENT_ID}@2026-12-01T10:00:00.000Z`;
+  assert.deepEqual(validateOccurrenceId(occurrenceId, EVENT_ID), {
+    occurrenceId, occurrenceStartAt: new Date('2026-12-01T10:00:00.000Z'),
+  });
+  assert.throws(() => validateOccurrenceId(`${CALENDAR}@2026-12-01T10:00:00.000Z`, EVENT_ID), /does not belong/);
+  assert.throws(() => validateOccurrenceId(`${EVENT_ID}@bad`, EVENT_ID), /ISO date/);
+  assert.throws(() => validateEventOccurrenceUpdate({ recurrenceInterval: 'weekly' }, 'arrangement'),
+    /cannot change recurrence/);
+  assert.deepEqual(validateEventMutationScope({
+    applyTo: 'occurrence', occurrenceId,
+    title: 'One day only',
+  }, EVENT_ID), {
+    applyTo: 'occurrence',
+    occurrence: { occurrenceId, occurrenceStartAt: new Date('2026-12-01T10:00:00.000Z') },
+    values: { title: 'One day only' },
+  });
+  assert.throws(() => validateEventMutationScope({ applyTo: 'occurrence' }, EVENT_ID), /occurrenceId is required/);
+});
+
+test('occurrence updates and deletes persist exceptions without mutating the parent series', async () => {
+  const occurrence = {
+    occurrenceId: `${EVENT_ID}@2026-12-02T10:00:00.000Z`,
+    occurrenceStartAt: new Date('2026-12-02T10:00:00.000Z'),
+  };
+  const series = {
+    _id: EVENT_ID, calendarId: CALENDAR, createdByUserId: 'owner',
+    type: 'arrangement', title: 'Daily sync', status: 'scheduled', attendees: [],
+    startsAt: new Date('2026-12-01T10:00:00.000Z'),
+    endsAt: new Date('2026-12-01T11:00:00.000Z'),
+    isRecurring: true, recurrenceInterval: 'daily',
+  };
+  const exceptionWrites = [];
+  const notifications = [];
+  let exception = null;
+  const eventQuery = {
+    select: async () => series,
+    then: (resolve) => Promise.resolve(series).then(resolve),
+  };
+  const service = loadWithMocks('../src/services/eventService.js', {
+    '../models/Event': {
+      findOne: () => eventQuery,
+      findOneAndDelete: async () => series,
+    },
+    '../models/EventOccurrenceException': {
+      findOne: () => ({ lean: async () => exception }),
+      findOneAndUpdate: (filter, update) => {
+        exceptionWrites.push({ filter, update });
+        exception = {
+          ...filter,
+          isCancelled: update.$set.isCancelled,
+          overrides: update.$set.overrides,
+        };
+        return { lean: async () => exception };
+      },
+      find: () => ({ select() { return this; }, lean: async () => [] }),
+      deleteMany: async () => {},
+    },
+    './notificationService': {
+      notifyCalendarChange: async (...args) => notifications.push(args),
+    },
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { _id: CALENDAR }, role: 'owner' }),
+    },
+  });
+
+  const updated = await service.updateCalendarEvent(
+    'owner', CALENDAR, EVENT_ID, () => ({ title: 'Moved sync' }), occurrence, 'occurrence',
+  );
+  assert.equal(updated.title, 'Moved sync');
+  assert.equal(updated.occurrenceId, occurrence.occurrenceId);
+  assert.equal(series.title, 'Daily sync');
+  assert.deepEqual(exceptionWrites[0].filter, {
+    calendarId: CALENDAR, eventId: EVENT_ID, originalStartAt: occurrence.occurrenceStartAt,
+  });
+  assert.equal(exceptionWrites[0].update.$set.overrides.title, 'Moved sync');
+
+  await service.deleteCalendarEvent('owner', CALENDAR, EVENT_ID, occurrence, 'occurrence');
+  assert.equal(exceptionWrites[1].update.$set.isCancelled, true);
+  assert.deepEqual(notifications.map((call) => call[2]), ['event_updated', 'event_deleted']);
+});
+
 test('CRUD checks editor/viewer permissions and scopes events to the selected calendar', async () => {
   const calls = [];
   const changes = [];
   let eventExists = true;
-  const stored = { _id: EVENT_ID, calendarId: CALENDAR, type: 'task', title: 'Draft', deadline: new Date('2026-12-01T10:00:00Z'), startsAt: new Date('2026-12-01T10:00:00Z'), attendees: [], set(values) { Object.assign(this, values); }, isModified: () => true, save: async () => { calls.push('saved'); } };
+  let actorRole = 'editor';
+  const stored = { _id: EVENT_ID, calendarId: CALENDAR, createdByUserId: 'u', type: 'task', title: 'Draft', deadline: new Date('2026-12-01T10:00:00Z'), startsAt: new Date('2026-12-01T10:00:00Z'), attendees: [], set(values) { Object.assign(this, values); }, isModified: () => true, save: async () => { calls.push('saved'); } };
   const service = loadWithMocks('../src/services/eventService.js', {
     './notificationService': { notifyCalendarChange: async (calendar, actor, kind) => changes.push(kind) },
     '../models/Event': {
@@ -81,22 +209,67 @@ test('CRUD checks editor/viewer permissions and scopes events to the selected ca
       findOneAndDelete: async (query) => { calls.push(query); return eventExists ? stored : null; },
     },
     './calendarService': {
-      getUserCalendarAccess: async (userId, calendarId, role) => { calls.push({ userId, calendarId, role }); return { calendar: { timeZone: 'UTC' }, role }; },
+      getUserCalendarAccess: async (userId, calendarId, requiredRole) => { calls.push({ userId, calendarId, role: requiredRole }); return { calendar: { timeZone: 'UTC' }, role: actorRole }; },
     },
   });
   const data = await service.createCalendarEvent('u', CALENDAR, validateEventCreate({ type: 'reminder', title: 'Call', remindAt: '2026-12-01T10:00:00Z', attendees: ['friend@example.test'] }));
   assert.equal(data.attendees[0].inviteToken, undefined);
+  assert.deepEqual(data.createdBy, { type: 'user', id: 'u' });
   assert.equal(calls[0].role, 'editor');
   const result = await service.getCalendarEvent('u', CALENDAR, EVENT_ID);
   assert.equal(result.title, 'Draft');
   assert.equal(calls.at(-2).role, 'viewer');
   await service.updateCalendarEvent('u', CALENDAR, EVENT_ID, (type) => validateEventUpdate({ title: 'Final' }, type));
   assert.equal(stored.title, 'Final');
+  actorRole = 'admin';
   await service.deleteCalendarEvent('u', CALENDAR, EVENT_ID);
   assert.deepEqual(calls.at(-1), { _id: EVENT_ID, calendarId: CALENDAR });
   assert.deepEqual(changes, ['event_created', 'event_updated', 'event_deleted']);
   eventExists = false;
   await assert.rejects(service.getCalendarEvent('u', CALENDAR, EVENT_ID), (error) => error.code === 'EVENT_NOT_FOUND');
+});
+
+test('editors can update only events they created and cannot delete events', async () => {
+  let actorRole = 'editor';
+  let saves = 0;
+  let deletes = 0;
+  const stored = {
+    _id: EVENT_ID, calendarId: CALENDAR, createdByUserId: 'other-user',
+    type: 'task', title: 'Draft', attendees: [],
+    set(values) { Object.assign(this, values); },
+    isModified: () => true,
+    save: async () => { saves += 1; },
+  };
+  const service = loadWithMocks('../src/services/eventService.js', {
+    './notificationService': { notifyCalendarChange: async () => {} },
+    '../models/Event': {
+      findOne: () => ({ select: async () => stored }),
+      findOneAndDelete: async () => { deletes += 1; return stored; },
+    },
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { timeZone: 'UTC' }, role: actorRole }),
+    },
+  });
+
+  await assert.rejects(
+    service.updateCalendarEvent('editor', CALENDAR, EVENT_ID, () => ({ title: 'Blocked' })),
+    { code: 'EVENT_EDIT_FORBIDDEN' },
+  );
+  assert.equal(saves, 0);
+
+  stored.createdByUserId = 'editor';
+  await service.updateCalendarEvent('editor', CALENDAR, EVENT_ID, () => ({ title: 'Allowed' }));
+  assert.equal(stored.title, 'Allowed');
+  assert.equal(saves, 1);
+  await assert.rejects(service.deleteCalendarEvent('editor', CALENDAR, EVENT_ID), { code: 'EVENT_DELETE_FORBIDDEN' });
+  assert.equal(deletes, 0);
+
+  actorRole = 'admin';
+  stored.createdByUserId = 'other-user';
+  await service.updateCalendarEvent('admin', CALENDAR, EVENT_ID, () => ({ title: 'Admin edit' }));
+  assert.equal(stored.title, 'Admin edit');
+  await service.deleteCalendarEvent('admin', CALENDAR, EVENT_ID);
+  assert.equal(deletes, 1);
 });
 
 test('event listing expands and paginates occurrences without disclosing attendee tokens', async () => {
@@ -122,6 +295,49 @@ test('event listing expands and paginates occurrences without disclosing attende
   assert.deepEqual(observedQuery.$or[0].isRecurring, true);
 });
 
+test('calendar recurrence generation uses UTC instead of a legacy calendar time zone', async () => {
+  const service = loadWithMocks('../src/services/eventService.js', {
+    './notificationService': { notifyCalendarChange: async () => {} },
+    '../models/Event': { find: () => ({ limit: () => ({ lean: async () => [{
+      _id: EVENT_ID, calendarId: CALENDAR, type: 'arrangement', title: 'Weekly sync',
+      startsAt: new Date('2026-03-22T08:00:00.000Z'), endsAt: new Date('2026-03-22T09:00:00.000Z'),
+      isRecurring: true, recurrenceInterval: 'weekly',
+    }] }) }) },
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { timeZone: 'Europe/Kyiv' } }),
+    },
+  });
+  const result = await service.listCalendarEvents('u', CALENDAR, {
+    from: new Date('2026-03-29T00:00:00.000Z'),
+    to: new Date('2026-03-29T23:59:59.999Z'),
+    page: 1, limit: 10, types: [], categories: [],
+  });
+  assert.equal(result.events[0].startsAt.toISOString(), '2026-03-29T08:00:00.000Z');
+});
+
+test('public share event listings include attendees without their invite tokens', async () => {
+  const service = loadWithMocks('../src/services/eventService.js', {
+    './notificationService': { notifyCalendarChange: async () => {} },
+    '../models/Calendar': { findById: async () => ({ timeZone: 'UTC' }) },
+    '../models/Event': { find: () => ({ limit: () => ({ lean: async () => [{
+      _id: EVENT_ID, calendarId: CALENDAR, type: 'arrangement', title: 'Team sync',
+      startsAt: new Date('2026-12-01T12:00:00.000Z'), endsAt: new Date('2026-12-01T13:00:00.000Z'),
+      attendees: [{ email: 'person@example.test', inviteStatus: 'accepted', inviteToken: 'private-value' }],
+    }] }) }) },
+    './calendarService': { getUserCalendarAccess: async () => ({ calendar: { timeZone: 'UTC' } }) },
+  });
+
+  const result = await service.listSharedCalendarEvents(
+    { calendarId: CALENDAR },
+    { from: new Date('2026-12-01T00:00:00Z'), to: new Date('2026-12-01T23:59:59Z'), page: 1, limit: 100, types: [], categories: [] },
+  );
+
+  assert.deepEqual(result.events[0].attendees, [{
+    email: 'person@example.test', expiresAt: null, inviteStatus: 'accepted', invitationSentAt: null,
+  }]);
+  assert.equal(result.events[0].attendees[0].inviteToken, undefined);
+});
+
 test('permission denial occurs before any event mutation', async () => {
   let written = false;
   const service = loadWithMocks('../src/services/eventService.js', {
@@ -134,7 +350,7 @@ test('permission denial occurs before any event mutation', async () => {
   assert.equal(written, false);
 });
 
-test('date-only recurrence end is inclusive of the calendar day in negative UTC offsets', () => {
+test('date-only recurrence end is inclusive of the requested time zone day', () => {
   const event = {
     _id: EVENT_ID, type: 'arrangement', isRecurring: true, recurrenceInterval: 'daily',
     startsAt: new Date('2026-11-28T07:30:00.000Z'), // Nov 27, 23:30 Los Angeles

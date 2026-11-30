@@ -8,9 +8,10 @@ import { eventDayKey, eventDateLabel, fromCalendarInput } from '../events/eventF
 import { matchesEvent } from '../events/calendarInteractions';
 import { shiftDate } from '../tasks/taskBoardModel';
 import { EventDialog } from '../events/EventDialog';
+import { canWriteCalendar } from '../calendars/calendarPermissions';
 
 export function CommandMenu({user,items,onClose}) {
-  const {locale,localizedPath,t}=useLocale(),uk=locale==='uk';
+  const {locale,localizedPath,t}=useLocale();
   const navigate=useNavigate(),zone=user.settings?.timeZone||'UTC';
   const today=eventDayKey({startsAt:new Date()},zone);
   const [query,setQuery]=useState('');
@@ -29,7 +30,7 @@ export function CommandMenu({user,items,onClose}) {
         const begin=Date.parse(from+'T00:00:00Z'),end=Date.parse(to+'T00:00:00Z');
         if(!Number.isFinite(begin)||!Number.isFinite(end)||end<begin)throw Error('Invalid range');
         // Search in API-compatible yearly windows, not just the selected calendar.
-        if((end-begin)/86400000>3650)throw Error('Range too large');
+        if((end-begin)/86400000>3653)throw Error('Range too large');
         const events=[],calendars=new Map();let failed=0;
         for(let start=from;start<=to;){
           const last=shiftDate(start,364),finish=last<to?last:to;
@@ -44,15 +45,15 @@ export function CommandMenu({user,items,onClose}) {
     },250);
     return()=>{alive=false;clearTimeout(timer);};
   },[searchEvents,from,to,zone]);
-  const writable=data.calendars.filter(c=>!c.isArchived&&!c.isHolidayCalendar&&['owner','admin','editor'].includes(c.role));
+  const writable=data.calendars.filter(canWriteCalendar);
   const main=writable.find(c=>c.isMain)||writable[0];
   const options=useMemo(()=>{
     const match=s=>s.toLowerCase().includes(query.trim().toLowerCase());
-    const rows=items.filter(([, ,label])=>match(label)).map(([path,icon,label])=>({key:path,icon,label,detail:uk?'Сторінка':'Page',path}));
+    const rows=items.filter(([, ,label])=>match(label)).map(([path,icon,label])=>({key:path,icon,label,detail:t('ui.inline.features.ui.commandMenu.page-3aac30'),path}));
     if(main){
-      for(const [type,label] of [['arrangement',uk?'Нова подія':'New event'],['task',uk?'Нове завдання':'New task']])if(match(label))rows.push({key:type,icon:'plus',label,detail:main.name,path:'/calendars/view/'+encodeURIComponent(main.id)+'/new?type='+type});
+      for(const [type,label] of [['arrangement',t('ui.inline.features.ui.commandMenu.new-event-537cda')],['task',t('ui.inline.features.ui.commandMenu.new-task-4ef11e')]])if(match(label))rows.push({key:type,icon:'plus',label,detail:main.name,path:'/calendars/view/'+encodeURIComponent(main.id)+'/new?type='+type});
     }
-    for(const c of data.calendars.filter(c=>match(c.name)))rows.push({key:'cal:'+c.id,icon:'calendar',label:c.name,detail:uk?'Календар':'Calendar',path:'/calendars/view/'+encodeURIComponent(c.id)});
+    for(const c of data.calendars.filter(c=>match(c.name)))rows.push({key:'cal:'+c.id,icon:'calendar',label:c.name,detail:t('ui.inline.features.ui.commandMenu.calendar-625b8d'),path:'/calendars/view/'+encodeURIComponent(c.id)});
     if(searchEvents&&query.trim()&&!loading&&!error)for(const e of data.events.filter(e=>matchesEvent(e,query)).slice(0,80)){
       const eventZone=zone;
       const day=eventDayKey(e,eventZone);
@@ -63,14 +64,14 @@ export function CommandMenu({user,items,onClose}) {
   function choose(row){if(!row)return;onClose();const [path,params]=row.path.split('?');navigate(localizedPath(path)+(params?'?'+params:''));}
   useEffect(()=>{setActive(0);},[query,searchEvents,from,to]);
   useEffect(()=>{list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'});},[active]);
-  return <EventDialog label={uk?'Швидкі команди':'Quick commands'} onClose={onClose} busy={false}>
+  return <EventDialog label={t('ui.inline.features.ui.commandMenu.quick-commands-cf4227')} onClose={onClose} busy={false}>
     <div className="ux-command" onKeyDown={e=>{if(e.target.tagName==='INPUT'&&e.target.type==='date')return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();setActive(old=>Math.max(0,Math.min(options.length-1,old+(e.key==='ArrowDown'?1:-1))));}else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type==='search'){e.preventDefault();choose(options[active]);}}}>
-      <div className="ux-command-input"><Icon name="search" size={20}/><input type="search" autoFocus placeholder={uk?'Пошук або команда…':'Search or type a command…'} aria-label={uk?'Пошук':'Search'} value={query} onChange={e=>setQuery(e.target.value)}/><button type="button" onClick={onClose} aria-label={uk?'Закрити':'Close'}>Esc</button></div>
-      <div className="ux-command-range"><label><input type="checkbox" checked={searchEvents} onChange={e=>setSearchEvents(e.target.checked)}/>{uk?'Шукати події у всіх активних календарях':'Search events across active calendars'}</label>{searchEvents&&<div><label>{uk?'Від':'From'} <input type="date" value={from} max={to} onChange={e=>{if(e.target.value&&e.target.value<=to)setFrom(e.target.value);}}/></label><label>{uk?'До':'To'} <input type="date" value={to} min={from} onChange={e=>{if(e.target.value&&e.target.value>=from)setTo(e.target.value);}}/></label></div>}</div>
-      {error&&<p role="alert">{uk?'Не вдалося завантажити дані. Перевірте діапазон (до 10 років).':'Could not load data. Check the date range (up to 10 years).'}</p>}
-      {data.failed>0&&searchEvents&&<p role="status">{uk?'Результати неповні':'Some calendars could not be searched'}</p>}
+      <div className="ux-command-input"><Icon name="search" size={20}/><input type="search" autoFocus placeholder={t('ui.inline.features.ui.commandMenu.search-or-type-a-command-cd66ff')} aria-label={t('ui.inline.features.ui.commandMenu.search-46872d')} value={query} onChange={e=>setQuery(e.target.value)}/><button type="button" onClick={onClose} aria-label={t('ui.inline.features.ui.commandMenu.close-58a3d3')}>Esc</button></div>
+      <div className="ux-command-range"><label><input type="checkbox" checked={searchEvents} onChange={e=>setSearchEvents(e.target.checked)}/>{t('ui.inline.features.ui.commandMenu.search-events-across-active-calend-9e7e45')}</label>{searchEvents&&<div><label>{t('ui.inline.features.ui.commandMenu.from-1a1695')} <input type="date" value={from} max={to} onChange={e=>{if(e.target.value&&e.target.value<=to)setFrom(e.target.value);}}/></label><label>{t('ui.inline.features.ui.commandMenu.to-bb70fa')} <input type="date" value={to} min={from} onChange={e=>{if(e.target.value&&e.target.value>=from)setTo(e.target.value);}}/></label></div>}</div>
+      {error&&<p role="alert">{t('ui.inline.features.ui.commandMenu.could-not-load-data-check-the-date-e8912c')}</p>}
+      {data.failed>0&&searchEvents&&<p role="status">{t('ui.inline.features.ui.commandMenu.some-calendars-could-not-be-search-250dc8')}</p>}
       {loading&&<p role="status">{t('common.loading')}</p>}
-      <div className="ux-command-results" ref={list} role="listbox" aria-label={uk?'Результати':'Results'}>{options.map((row,i)=><button type="button" role="option" aria-selected={i===active} key={row.key} onPointerMove={()=>setActive(i)} onClick={()=>choose(row)}><Icon name={row.icon} size={18}/><span><strong>{row.label}</strong><small>{row.detail}</small></span><Icon name="chevron-right" size={14}/></button>)}{!options.length&&!loading&&<p>{uk?'Нічого не знайдено':'No results'}</p>}</div>
+      <div className="ux-command-results" ref={list} role="listbox" aria-label={t('ui.inline.features.ui.commandMenu.results-d397a3')}>{options.map((row,i)=><button type="button" role="option" aria-selected={i===active} key={row.key} onPointerMove={()=>setActive(i)} onClick={()=>choose(row)}><Icon name={row.icon} size={18}/><span><strong>{row.label}</strong><small>{row.detail}</small></span><Icon name="chevron-right" size={14}/></button>)}{!options.length&&!loading&&<p>{t('ui.inline.features.ui.commandMenu.no-results-d7c5f8')}</p>}</div>
       <footer>↑ ↓ · Enter · Esc</footer>
     </div>
   </EventDialog>;

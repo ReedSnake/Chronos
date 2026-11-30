@@ -14,7 +14,7 @@ export function EventPreviewButton({ event, zone: suppliedZone, children, title:
   const {user}=useAuth();
   const zone=suppliedZone||user?.settings?.timeZone||'UTC';
   const format=user?.settings?.timeFormat||'24h';
-  const uk = locale === 'uk';
+
   const id = useId();
   const anchor = useRef(null);
   const card = useRef(null);
@@ -89,7 +89,7 @@ export function EventPreviewButton({ event, zone: suppliedZone, children, title:
       onDragStart={e=>{hide();onDragStart?.(e);}} onContextMenu={onContextMenu?e=>{hide();onContextMenu(e);}:undefined} onClick={e=>{hide();onClick?.(e);}}>{children}</button>
     {open && createPortal(<div ref={card} id={id} role="tooltip" className="event-preview" onPointerEnter={clearTimer} onPointerLeave={leave} onClick={e=>e.stopPropagation()} style={position || {left:0,top:0,visibility:'hidden'}}>
       <div className="event-preview-heading"><span className={'event-preview-symbol '+event.type}><Icon name={icon} size={17}/></span><div><strong>{event.title}</strong><small>{type}{event.calendarName ? ' · '+event.calendarName : ''}</small></div></div>
-      {date&&<div className="event-preview-meta"><Icon name="clock" size={15}/><span>{task?(uk?'Термін: ':'Due: '):''}{date}{finish?' – '+finish:''}</span></div>}
+      {date&&<div className="event-preview-meta"><Icon name="clock" size={15}/><span>{task?(t('ui.inline.features.events.eventPreviewButton.due-aaaf74')):''}{date}{finish?' – '+finish:''}</span></div>}
       {status&&<div className="event-preview-meta"><Icon name="checkbox" size={15}/><span>{status}</span></div>}
       {event.description&&<p>{event.description}</p>}
     </div>,document.body)}

@@ -11,13 +11,13 @@ import { IntegrationConnectionsPanel } from '../features/integrations/Integratio
 export function IntegrationsPage() {
   const { status } = useAuth();
   const { localizedPath, t, locale } = useLocale();
-  const uk = locale === 'uk';
+
   const [createOpen, setCreateOpen] = useState(false);
   if (status === 'loading') return <PageTemplate><p role="status">{t('common.loading')}</p></PageTemplate>;
   if (status !== 'authenticated') return <PageTemplate><p>{t('integrations.signInBefore')}<Link to={localizedPath('/login')}>{t('common.signIn')}</Link>{t('integrations.signInAfter')}</p></PageTemplate>;
   return (
     <section className="ig-page">
-      <header className="ig-heading"><div><h1>{t('integrations.title')}</h1><p>{uk ? 'Керуйте інтеграціями та доступом до календарів' : 'Manage integrations and calendar access'}</p></div><button type="button" className="ig-primary" onClick={() => setCreateOpen(true)}><Icon name="plus" size={19}/>{t('integrations.createTitle')}</button></header>
+      <header className="ig-heading"><div><h1>{t('integrations.title')}</h1><p>{t('ui.inline.pages.integrationsPage.manage-integrations-and-calendar-a-50f5b4')}</p></div><button type="button" className="ig-primary" onClick={() => setCreateOpen(true)}><Icon name="plus" size={19}/>{t('integrations.createTitle')}</button></header>
       <div className="ig-layout">
         <OwnedIntegrationsPanel createOpen={createOpen} onCreateOpen={() => setCreateOpen(true)} onCreateClose={() => setCreateOpen(false)}/>
         <IntegrationConnectionsPanel />

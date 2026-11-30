@@ -2,9 +2,9 @@ const { occurrencesForEvent } = require('./eventRecurrence');
 const CATCH_UP_MS = 24 * 60 * 60 * 1000;
 const DEADLINE_LEAD_MS = 24 * 60 * 60 * 1000;
 
-function dueReminders(event, from, to, zone) {
+function dueReminders(event, from, to, zone, exceptions = []) {
   if (event.type !== 'reminder' || event.status === 'canceled') return [];
-  return occurrencesForEvent(event, from, to, zone).filter((occurrence) => {
+  return occurrencesForEvent(event, from, to, zone, exceptions).filter((occurrence) => {
     const due = new Date(occurrence.remindAt || occurrence.startsAt);
     return due >= from && due <= to && (!event.createdAt || due >= new Date(event.createdAt));
   });
@@ -23,10 +23,10 @@ function welcomeRecord(user) {
   return { _id: `${user._id}:welcome`, userId: user._id, kind: 'welcome', dueAt: user.emailVerifiedAt || new Date() };
 }
 
-function upcomingDeadlines(event, now, zone) {
+function upcomingDeadlines(event, now, zone, exceptions = []) {
   if (event.type !== 'task' || !['todo', 'in_progress'].includes(event.status)) return [];
   const end = new Date(now.getTime() + DEADLINE_LEAD_MS);
-  return occurrencesForEvent(event, now, end, zone).filter(occurrence => {
+  return occurrencesForEvent(event, now, end, zone, exceptions).filter(occurrence => {
     const deadline = new Date(occurrence.deadline || occurrence.startsAt);
     return deadline > now && deadline <= end;
   });
@@ -53,10 +53,12 @@ function changeRecord(userId, calendar, kind, event, changeId, now) {
   return {
     _id: `${userId}:${kind}:${changeId}`, userId, kind, calendarId: calendar._id,
     calendarName: calendar.name || '', title: event?.title || '',
-    eventId: event && kind !== 'event_deleted' ? event._id : null,
+    eventId: event && (kind !== 'event_deleted' || event.isOccurrence) ? event._id : null,
     eventAt: event && kind !== 'event_deleted' ? event.startsAt : null,
-    occurrenceId: event?.isRecurring && kind !== 'event_deleted'
-      ? `${event._id}@${new Date(event.startsAt).toISOString()}` : null,
+    occurrenceId: event?.isOccurrence
+      ? event.occurrenceId
+      : event?.isRecurring && kind !== 'event_deleted'
+        ? `${event._id}@${new Date(event.startsAt).toISOString()}` : null,
     dueAt: now,
   };
 }

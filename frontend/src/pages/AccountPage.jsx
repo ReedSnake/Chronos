@@ -45,7 +45,7 @@ export function AccountPage() {
   const { setAccountExitState, signOutPending = false } = useOutletContext() || {};
   const { setAuthenticated, setAnonymous } = useAuth();
   const { locale, localizedPath, t } = useLocale();
-  const uk = locale === 'uk';
+
   const fileRef = useRef(null);
   const lock = useRef(false);
   const [user, setUser] = useState(null);
@@ -200,9 +200,9 @@ export function AccountPage() {
 
   return (
     <section className="as-page" aria-busy={loading || busy}>
-      <form className="as-content" onSubmit={saveAll} aria-label={uk ? 'Налаштування' : 'Settings'}>
+      <form className="as-content" onSubmit={saveAll} aria-label={t('ui.inline.pages.accountPage.settings-87f8dc')}>
         {error && <p className="as-message as-error" role="alert">{error}</p>}
-        {status && <p className="as-message" role="status">{status === 'saved' ? (uk ? 'Зміни збережено' : 'Changes saved') : t(status)}</p>}
+        {status && <p className="as-message" role="status">{status === 'saved' ? (t('ui.inline.pages.accountPage.changes-saved-3b7eed')) : t(status)}</p>}
         <div className="as-cover" aria-hidden="true"/>
         {loading && <div className="as-loading" role="status">{t('account.loading')}</div>}
         {!loading && !user && <p className="as-loading"><Link to={localizedPath('/login')}>{t('account.signIn')}</Link></p>}
@@ -213,18 +213,18 @@ export function AccountPage() {
               <input ref={fileRef} type="file" hidden accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={upload}/>
             </div>
             <h2>{user.name}</h2><p className="as-email">{user.email}</p>
-            <p className="as-subtitle">{uk ? 'Керуйте профілем та налаштуваннями' : 'Manage your profile and preferences'}</p>
+            <p className="as-subtitle">{t('ui.inline.pages.accountPage.manage-your-profile-and-preference-efce43')}</p>
           </div>
           <fieldset disabled={busy} className="as-group">
-            <legend><Icon name="user" size={17}/>{uk ? 'Профіль' : 'Profile'}</legend>
+            <legend><Icon name="user" size={17}/>{t('ui.inline.pages.accountPage.profile-136916')}</legend>
             <label className="as-row"><span>{t('account.profile.name')}</span><input value={profile.name} maxLength={120} required onChange={event => setProfile(old => ({ ...old, name: event.target.value }))}/></label>
-            <label className="as-row"><span>{t('account.profile.bio')}</span><textarea value={profile.bio} maxLength={500} rows={2} placeholder={uk ? 'Додати опис…' : 'Add a bio…'} onChange={event => setProfile(old => ({ ...old, bio: event.target.value }))}/></label>
-            <div className="as-row"><span>{t('account.avatar.title')}</span><div className="as-row-actions"><button type="button" onClick={() => fileRef.current?.click()}>{uk ? 'Змінити' : 'Change'}</button>{user.avatarUrl && <button type="button" onClick={removeAvatar}>{t('account.avatar.remove')}</button>}</div></div>
+            <label className="as-row"><span>{t('account.profile.bio')}</span><textarea value={profile.bio} maxLength={500} rows={2} placeholder={t('ui.inline.pages.accountPage.add-a-bio-95490a')} onChange={event => setProfile(old => ({ ...old, bio: event.target.value }))}/></label>
+            <div className="as-row"><span>{t('account.avatar.title')}</span><div className="as-row-actions"><button type="button" onClick={() => fileRef.current?.click()}>{t('ui.inline.pages.accountPage.change-7bd6ee')}</button>{user.avatarUrl && <button type="button" onClick={removeAvatar}>{t('account.avatar.remove')}</button>}</div></div>
           </fieldset>
           <fieldset disabled={busy} className="as-group">
             <legend><Icon name="lock" size={17}/>{t('account.title')}</legend>
             <div className="as-row"><span>{t('common.email')}</span><span className="as-value">{user.email}</span></div>
-            <div className="as-row"><span>{uk ? 'Підтвердження пошти' : 'Email verification'}</span><span className={'as-verification'+(user.emailVerified?' verified':'')}>{user.emailVerified && <Icon name="check" size={13}/>} {t(user.emailVerified ? 'account.emailStatus.verified' : 'account.emailStatus.notVerified')}</span></div>
+            <div className="as-row"><span>{t('ui.inline.pages.accountPage.email-verification-6adeae')}</span><span className={'as-verification'+(user.emailVerified?' verified':'')}>{user.emailVerified && <Icon name="check" size={13}/>} {t(user.emailVerified ? 'account.emailStatus.verified' : 'account.emailStatus.notVerified')}</span></div>
             <label className="as-row"><span>{t('account.country.title')}</span>
               {countriesLoading ? <small role="status">{t('account.country.loading')}</small> : countriesError ? <span className="as-retry"><small role="alert">{t('account.country.unavailable')}</small><button type="button" onClick={() => setCountryReload(v => v + 1)}>{t('common.retry')}</button></span> : <select value={country} onChange={event => setCountry(event.target.value)}><option value="">{t('account.country.select')}</option>{country && !localizedCountries.some(c => c.countryCode === country) && <option value={country}>{country}</option>}{localizedCountries.map(c => <option key={c.countryCode} value={c.countryCode}>{c.displayName}</option>)}</select>}
             </label>
@@ -237,7 +237,7 @@ export function AccountPage() {
             <label className="as-row"><span>{t('account.preferences.weekStartsOn')}</span><select value={settings.weekStartsOn} onChange={event => setSettings(old => ({ ...old, weekStartsOn: event.target.value }))}><option value="monday">{t('account.preferences.monday')}</option><option value="sunday">{t('account.preferences.sunday')}</option></select></label>
             <label className="as-row"><span>{t('account.preferences.timeFormat')}</span><select value={settings.timeFormat} onChange={event => setSettings(old => ({ ...old, timeFormat: event.target.value }))}><option value="24h">{t('account.preferences.format24')}</option><option value="12h">{t('account.preferences.format12')}</option></select></label>
           </fieldset>
-          <div className="as-save-row"><div className="as-actions"><button type="button" disabled={busy || !dirty} onClick={discard}>{uk ? 'Скасувати' : 'Discard'}</button><button type="submit" className="as-save" disabled={busy || !dirty || !profile.name.trim()}>{busy ? t('common.loading') : uk ? 'Зберегти зміни' : 'Save changes'}</button></div></div>
+          <div className="as-save-row"><div className="as-actions"><button type="button" disabled={busy || !dirty} onClick={discard}>{t('ui.inline.pages.accountPage.discard-f4eada')}</button><button type="submit" className="as-save" disabled={busy || !dirty || !profile.name.trim()}>{busy ? t('common.loading') : t('ui.inline.pages.accountPage.save-changes-56853d')}</button></div></div>
           <details className="as-security">
             <summary>{t('account.actions.title')}<Icon name="chevron-down" size={15}/></summary>
             <div className="as-row"><span>{t('account.id')}</span><code>{user.id}</code></div>

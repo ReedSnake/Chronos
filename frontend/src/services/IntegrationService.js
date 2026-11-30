@@ -8,7 +8,8 @@ export class IntegrationService {
   update(id, values) { return this.httpClient.patch(`/integrations/${encodeURIComponent(id)}`, values); }
   createKey(integrationId, values) { return this.httpClient.post(`/integrations/${encodeURIComponent(integrationId)}/keys`, values); }
   listKeys(integrationId) { return this.httpClient.get(`/integrations/${encodeURIComponent(integrationId)}/keys`); }
-  revokeKey(integrationId, keyId) { return this.httpClient.delete(`/integrations/${encodeURIComponent(integrationId)}/keys/${encodeURIComponent(keyId)}`); }
+  updateKey(integrationId, keyId, values) { return this.httpClient.patch(`/integrations/${encodeURIComponent(integrationId)}/keys/${encodeURIComponent(keyId)}`, values); }
+  deleteKey(integrationId, keyId) { return this.httpClient.delete(`/integrations/${encodeURIComponent(integrationId)}/keys/${encodeURIComponent(keyId)}`); }
   listRequests() { return this.httpClient.get('/me/integration-requests'); }
   listGrants() { return this.httpClient.get('/me/integration-grants'); }
   revokeGrant(grantId) { return this.httpClient.delete(`/me/integration-grants/${encodeURIComponent(grantId)}`); }

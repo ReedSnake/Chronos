@@ -33,8 +33,10 @@ export function InteractiveAuth({ title, children, error, success, submitting })
 }
 
 export function PasswordField({ visible, setVisible, setFocus, ...props }) {
-  const { locale } = useLocale();
-  const label = locale === 'uk' ? (visible ? 'Приховати пароль' : 'Показати пароль') : (visible ? 'Hide password' : 'Show password');
+  const { t } = useLocale();
+  const label = t(visible
+    ? 'ui.inline.components.auth.interactiveAuth.hidePassword'
+    : 'ui.inline.components.auth.interactiveAuth.showPassword');
   return (
     <div className="auth-password">
       <input {...props} data-password="" type={visible ? 'text' : 'password'} />

@@ -13,12 +13,19 @@ const {
   parseCalendarInvitationToken,
 } = require('../utils/calendarInvitation');
 const { claimCalendarMembership, getUserCalendarAccess } = require('./calendarService');
+const { canManageCalendarAdminRole } = require('../constants/calendarRoles');
 
 const PENDING_INVITATION_COOKIE = 'chronos_pending_calendar_invitation';
 const INVITATION_RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_INVITATIONS_PER_WINDOW = 100;
 const invitationRateBuckets = new Map();
 const processStartedAt = new Date();
+
+function assertCanManageAdminRole(actorRole) {
+  if (!canManageCalendarAdminRole(actorRole)) {
+    throw new AppError('Only the calendar owner can manage admin roles', 403, 'CALENDAR_ADMIN_ROLE_FORBIDDEN');
+  }
+}
 
 function invitationResponse(invitation) {
   return {
@@ -126,7 +133,8 @@ async function deliverInvitation(invitation, rawToken, tokenHash, calendarName, 
 }
 
 async function createCalendarInvitation(userId, calendarId, values, locale = 'en') {
-  const { calendar } = await getUserCalendarAccess(userId, calendarId, 'admin');
+  const { calendar, role: actorRole } = await getUserCalendarAccess(userId, calendarId, 'admin');
+  if (values.role === 'admin') assertCanManageAdminRole(actorRole);
   ensureMailConfigured();
   await assertInvitationCanBeCreated(calendarId, values.email);
   reserveInvitationRateLimit(userId, calendarId, 1);
@@ -209,7 +217,8 @@ async function failInterruptedBulkDeliveries(calendarId) {
 }
 
 async function createBulkCalendarInvitations(userId, calendarId, { emails, role, expiresInMinutes }, locale = 'en') {
-  const { calendar } = await getUserCalendarAccess(userId, calendarId, 'admin');
+  const { calendar, role: actorRole } = await getUserCalendarAccess(userId, calendarId, 'admin');
+  if (role === 'admin') assertCanManageAdminRole(actorRole);
   ensureMailConfigured();
   await failInterruptedBulkDeliveries(calendarId);
 
@@ -276,13 +285,18 @@ async function listCalendarInvitations(userId, calendarId) {
 }
 
 async function revokeCalendarInvitation(userId, calendarId, invitationId) {
-  await getUserCalendarAccess(userId, calendarId, 'admin');
+  const { role: actorRole } = await getUserCalendarAccess(userId, calendarId, 'admin');
   const invitation = await CalendarInvitation.findOneAndUpdate({
     _id: invitationId,
     calendarId,
     status: 'pending',
+    ...(canManageCalendarAdminRole(actorRole) ? {} : { role: { $ne: 'admin' } }),
   }, { $set: { status: 'revoked', respondedAt: new Date() } }, { new: true });
-  if (!invitation) throw new AppError('Calendar invitation not found', 404, 'CALENDAR_INVITATION_NOT_FOUND');
+  if (!invitation) {
+    const pending = await CalendarInvitation.findOne({ _id: invitationId, calendarId, status: 'pending' });
+    if (pending?.role === 'admin' && !canManageCalendarAdminRole(actorRole)) assertCanManageAdminRole(actorRole);
+    throw new AppError('Calendar invitation not found', 404, 'CALENDAR_INVITATION_NOT_FOUND');
+  }
 }
 
 async function findActiveInvitation(rawToken) {

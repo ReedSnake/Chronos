@@ -8,6 +8,7 @@ const CalendarMember = require('../src/models/CalendarMember');
 const { CALENDAR_ROLE_CAPABILITIES, hasCalendarRole } = require('../src/constants/calendarRoles');
 const {
   validateCalendarCreate,
+  validateCalendarUpdate,
   validateTargetUserId,
 } = require('../src/validators/calendarValidators');
 
@@ -16,6 +17,10 @@ function loadWithMocks(relativePath, replacements) {
   const loaded = new Module(filename, module);
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  replacements = {
+    '../models/EventOccurrenceException': { deleteMany: async () => {} },
+    ...replacements,
+  };
   const prior = Module._load;
   Module._load = function mocked(request, parent, isMain) {
     if (parent?.filename === filename && Object.hasOwn(replacements, request)) return replacements[request];
@@ -42,7 +47,6 @@ test('calendar models enforce ownership, constrained fields, and unique membersh
     name: '  Team calendar  ',
     color: '#abcdef',
     countryCode: 'ua',
-    timeZone: 'Europe/Kyiv',
     defaultView: 'agenda',
     isArchived: true,
     defaultEventDurationMinutes: 90,
@@ -51,10 +55,26 @@ test('calendar models enforce ownership, constrained fields, and unique membersh
   assert.equal(calendar.name, 'Team calendar');
   assert.equal(calendar.color, '#ABCDEF');
   assert.equal(calendar.countryCode, 'UA');
-  assert.equal(calendar.timeZone, 'Europe/Kyiv');
+  assert.equal(Calendar.schema.path('timeZone'), undefined);
   assert.equal(calendar.defaultView, 'agenda');
   assert.equal(calendar.isArchived, true);
   assert.equal(calendar.defaultEventDurationMinutes, 90);
+
+  const holidayCalendar = new Calendar({
+    name: 'National holidays',
+    isHolidayCalendar: true,
+    countryCode: 'UA',
+  });
+  await holidayCalendar.validate();
+  assert.equal(holidayCalendar.ownerUserId, undefined);
+  assert.ok(Calendar.schema.indexes().some(([keys, options]) => keys.countryCode === 1 && options.unique
+    && options.partialFilterExpression?.isHolidayCalendar === true));
+  await assert.rejects(new Calendar({
+    ownerUserId: '0123456789abcdef01234567',
+    name: 'Invalid holiday calendar',
+    isHolidayCalendar: true,
+    countryCode: 'UA',
+  }).validate());
 
   const member = new CalendarMember({
     calendarId: calendar._id,
@@ -81,13 +101,15 @@ test('calendar creation validation normalizes supported values and rejects unsaf
     name: 'Personal', countryCode: null,
   });
   assert.deepEqual(validateCalendarCreate({
-    name: 'Team', timeZone: 'Europe/Kyiv', defaultView: 'agenda', isArchived: false, defaultEventDurationMinutes: 45,
+    name: 'Team', defaultView: 'agenda', isArchived: false, defaultEventDurationMinutes: 45,
   }), {
-    name: 'Team', timeZone: 'Europe/Kyiv', defaultView: 'agenda', isArchived: false, defaultEventDurationMinutes: 45,
+    name: 'Team', defaultView: 'agenda', isArchived: false, defaultEventDurationMinutes: 45,
   });
+  assert.throws(() => validateCalendarCreate({ name: 'Team', timeZone: 'UTC' }), (error) => error.statusCode === 400);
+  assert.throws(() => validateCalendarUpdate({ timeZone: 'UTC' }), (error) => error.statusCode === 400);
   for (const body of [
     {}, { name: '' }, { name: 'x'.repeat(121) }, { name: 'Ok', color: 'blue' },
-    { name: 'Ok', countryCode: 'Ukraine' }, { name: 'Ok', isMain: 'true' }, { name: 'Ok', timeZone: 'Mars/Olympus' },
+    { name: 'Ok', countryCode: 'Ukraine' }, { name: 'Ok', isMain: 'true' },
     { name: 'Ok', defaultView: 'week' }, { name: 'Ok', defaultEventDurationMinutes: 1 }, { name: 'Ok', ownerUserId: 'attacker' },
   ]) {
     assert.throws(() => validateCalendarCreate(body), (error) => error.statusCode === 400);
@@ -123,8 +145,34 @@ test('calendar service assigns ownership and includes direct memberships in list
   const createdCalendar = await service.createCalendar(userId, { name: 'Integration calendar' });
   assert.equal(created.ownerUserId, userId);
   assert.equal(createdCalendar.role, 'owner');
+  assert.equal(Object.hasOwn(createdCalendar, 'timeZone'), false);
   const calendars = await service.listCalendars(userId);
   assert.deepEqual(calendars.map((calendar) => [calendar.name, calendar.role]), [['Owned', 'owner'], ['Shared', 'editor']]);
+});
+
+test('calendar listing exposes the selected country holiday calendar as read-only', async () => {
+  const holidayCalendar = {
+    _id: 'holiday-id',
+    name: 'National holidays',
+    color: '#D97706',
+    countryCode: 'UA',
+    isHolidayCalendar: true,
+  };
+  const service = loadWithMocks('../src/services/calendarService.js', {
+    './personalCalendarService': { ensurePersonalCalendars: async () => holidayCalendar },
+    '../models/Calendar': {
+      find: () => ({ sort: async () => [] }),
+    },
+    '../models/CalendarMember': {
+      find: () => ({ select: () => ({ lean: async () => [] }) }),
+    },
+  });
+
+  const [calendar] = await service.listCalendars('user-id');
+  assert.equal(calendar.id, 'holiday-id');
+  assert.equal(calendar.role, 'viewer');
+  assert.equal(calendar.isOwner, false);
+  assert.equal(calendar.isHolidayCalendar, true);
 });
 
 test('accepting an old invitation does not change a direct member role', async () => {
@@ -147,6 +195,7 @@ test('accepting an old invitation does not change a direct member role', async (
 
 test('calendar deletion removes its event records with other calendar data', async () => {
   let deletedEvents;
+  let deletedExceptions;
   const service = loadWithMocks('../src/services/calendarService.js', {
     './personalCalendarService': { ensurePersonalCalendars: async () => {} },
     '../models/Calendar': {
@@ -157,8 +206,10 @@ test('calendar deletion removes its event records with other calendar data', asy
     '../models/CalendarShareLink': { deleteMany: async () => {} },
     '../models/CalendarInvitation': { deleteMany: async () => {} },
     '../models/Event': { deleteMany: async (filter) => { deletedEvents = filter; } },
+    '../models/EventOccurrenceException': { deleteMany: async (filter) => { deletedExceptions = filter; } },
     '../models/Notification': { deleteMany: async () => {} },
   });
   await service.deleteCalendarForUser('owner-id', 'calendar-id');
   assert.deepEqual(deletedEvents, { calendarId: 'calendar-id' });
+  assert.deepEqual(deletedExceptions, { calendarId: 'calendar-id' });
 });

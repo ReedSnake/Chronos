@@ -5,9 +5,9 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { dayKey, parseDay, makeDay, todayKey, shiftMonth, monthDays, allowedDay, monthAvailable } from './datePickerModel.js';
 
 export function DateField({ value = '', onChange, onValueChange, min, max, required, disabled, readOnly, className = '', onClick, onKeyDown, ...props }) {
-  const { locale } = useLocale();
+  const { locale, t} = useLocale();
   const { user } = useAuth();
-  const uk = locale === 'uk';
+
   const sunday = user?.settings?.weekStartsOn === 'sunday';
   const today = todayKey(user?.settings?.timeZone);
   const id = useId();
@@ -16,7 +16,7 @@ export function DateField({ value = '', onChange, onValueChange, min, max, requi
   const [host, setHost] = useState(null);
   const [month, setMonth] = useState(() => parseDay(value) || parseDay(today));
   const [position, setPosition] = useState({ top: 0, left: 0, visibility: 'hidden' });
-  const label = uk ? 'Вибрати дату' : 'Choose date';
+  const label = t('ui.inline.components.forms.dateField.choose-date-53d4fd');
   const monthFormat = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const fullFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full', timeZone: 'UTC' });
   const weekFormat = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
@@ -111,12 +111,12 @@ export function DateField({ value = '', onChange, onValueChange, min, max, requi
     <input {...props} ref={input} type="date" value={value} onChange={event => { if (onValueChange) onValueChange(event.currentTarget.value); else onChange?.(event); }} min={min} max={max} required={required} disabled={disabled} readOnly={readOnly} className={`chronos-date-field ${className}`} aria-haspopup="dialog" aria-expanded={!!host} aria-controls={host ? id : undefined} onKeyDown={keyboard} onClick={event => { onClick?.(event); if (!event.defaultPrevented) { event.preventDefault(); open(); } }}/>
     {host && createPortal(<div ref={panel} id={id} className="chronos-date-popup" popover="manual" role="dialog" aria-label={label} style={position} onClick={event => event.stopPropagation()} onKeyDown={event => { event.stopPropagation(); navigateDays(event); }}>
       <div className="chronos-date-heading">
-        <button type="button" aria-label={uk ? 'Попередній місяць' : 'Previous month'} disabled={!monthAvailable(previous, min, max)} onClick={() => setMonth(previous)}>‹</button>
+        <button type="button" aria-label={t('ui.inline.components.forms.dateField.previous-month-ea0ace')} disabled={!monthAvailable(previous, min, max)} onClick={() => setMonth(previous)}>‹</button>
         <div className="chronos-date-month">
-          <select aria-label={uk ? 'Місяць' : 'Month'} value={monthIndex} onChange={event => setMonth(makeDay(year, Number(event.target.value)))}>{Array.from({ length: 12 }, (_, index) => <option key={index} value={index} disabled={!monthAvailable(makeDay(year, index), min, max)}>{new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(makeDay(year, index))}</option>)}</select>
-          <select aria-label={uk ? 'Рік' : 'Year'} value={year} onChange={event => jumpYear(Number(event.target.value))}>{Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index).map(item => <option key={item} value={item}>{item}</option>)}</select>
+          <select aria-label={t('ui.inline.components.forms.dateField.month-183643')} value={monthIndex} onChange={event => setMonth(makeDay(year, Number(event.target.value)))}>{Array.from({ length: 12 }, (_, index) => <option key={index} value={index} disabled={!monthAvailable(makeDay(year, index), min, max)}>{new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(makeDay(year, index))}</option>)}</select>
+          <select aria-label={t('ui.inline.components.forms.dateField.year-a230df')} value={year} onChange={event => jumpYear(Number(event.target.value))}>{Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index).map(item => <option key={item} value={item}>{item}</option>)}</select>
         </div>
-        <button type="button" aria-label={uk ? 'Наступний місяць' : 'Next month'} disabled={!monthAvailable(next, min, max)} onClick={() => setMonth(next)}>›</button>
+        <button type="button" aria-label={t('ui.inline.components.forms.dateField.next-month-6d9176')} disabled={!monthAvailable(next, min, max)} onClick={() => setMonth(next)}>›</button>
       </div>
       <div className="chronos-date-grid" aria-label={monthFormat.format(month)}>
         {Array.from({ length: 7 }, (_, index) => <span key={index} className="chronos-date-weekday">{weekFormat.format(makeDay(2024, 0, index + (sunday ? 0 : 1)))}</span>)}
@@ -125,7 +125,7 @@ export function DateField({ value = '', onChange, onValueChange, min, max, requi
           return <button type="button" key={key} className={'chronos-date-day' + (date.getUTCMonth() !== monthIndex ? ' outside' : '') + (key === today ? ' today' : '')} aria-label={fullFormat.format(date)} aria-pressed={key === value} aria-current={key === today ? 'date' : undefined} disabled={!allowedDay(key, min, max)} onClick={() => choose(key)}>{date.getUTCDate()}</button>;
         })}
       </div>
-      <div className="chronos-date-footer"><button type="button" disabled={!allowedDay(today, min, max)} onClick={() => choose(today)}>{uk ? 'Сьогодні' : 'Today'}</button>{!required && <button type="button" onClick={() => choose('')}>{uk ? 'Очистити' : 'Clear'}</button>}<button type="button" onClick={() => close(true)}>{uk ? 'Закрити' : 'Close'}</button></div>
+      <div className="chronos-date-footer"><button type="button" disabled={!allowedDay(today, min, max)} onClick={() => choose(today)}>{t('ui.inline.components.forms.dateField.today-efec34')}</button>{!required && <button type="button" onClick={() => choose('')}>{t('ui.inline.components.forms.dateField.clear-28561e')}</button>}<button type="button" onClick={() => close(true)}>{t('ui.inline.components.forms.dateField.close-58a3d3')}</button></div>
     </div>, host)}
   </>;
 }

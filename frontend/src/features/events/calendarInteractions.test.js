@@ -40,9 +40,10 @@ test('Agenda date changes keep both user-selected endpoints and other filters', 
   assert.equal(updateAgendaRange(to,'from',''),to);
   assert.equal(updateAgendaRange(to,'to','2026-02-30'),to);
 });
-test('Agenda date changes keep the range ordered and limited to 365 days', () => {
+test('Agenda date changes keep the range ordered and limited to ten years', () => {
   const range = {from:'2026-11-01',to:'2026-11-30'};
   assert.deepEqual(updateAgendaRange(range,'from','2026-12-05'),{from:'2026-12-05',to:'2026-12-05'});
   assert.deepEqual(updateAgendaRange(range,'to','2026-10-25'),{from:'2026-10-25',to:'2026-10-25'});
-  assert.deepEqual(updateAgendaRange(range,'to','2028-01-01'),{from:'2027-01-01',to:'2028-01-01'});
+  assert.deepEqual(updateAgendaRange(range,'to','2028-01-01'),{from:'2026-11-01',to:'2028-01-01'});
+  assert.deepEqual(updateAgendaRange(range,'to','2038-01-01'),{from:'2028-01-01',to:'2038-01-01'});
 });

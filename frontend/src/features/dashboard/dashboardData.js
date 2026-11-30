@@ -1,4 +1,5 @@
 import { eventDayKey, fromCalendarInput } from '../events/eventForm.js';
+import { loadCalendarEvents } from '../../services/calendarEventLoader.js';
 
 const keyOf = date => date.toISOString().slice(0, 10);
 export function weekWindow(now, timeZone, startsOn = 'monday', weekOffset = 0) {
@@ -16,21 +17,18 @@ export function weekWindow(now, timeZone, startsOn = 'monday', weekOffset = 0) {
 export async function loadDashboard(service, range) {
   const { calendars = [] } = await service.list();
   const active = calendars.filter(calendar => !calendar.isArchived);
-  async function read(calendar) {
-    const events = [];
-    for (let page = 1; page <= 100; page++) {
-      const result = await service.listEvents(calendar.id, { from: range.from, to: range.to, types: range.types || [], page, limit: 100 });
-      events.push(...(result.events || []).map(event => ({ ...event, calendarId: calendar.id, calendarName: calendar.name })));
-      if (page >= (result.pagination?.totalPages || 1)) return events;
-    }
-    throw new Error('EVENT_RANGE_TOO_LARGE');
-  }
-  const events = [];
-  let failed = 0;
-  for (let i = 0; i < active.length; i += 4) {
-    const batch = await Promise.allSettled(active.slice(i, i + 4).map(read));
-    for (const result of batch) if (result.status === 'fulfilled') events.push(...result.value); else failed++;
-  }
+  const { groups, failed } = await loadCalendarEvents(
+    service,
+    active,
+    () => ({
+      from: range.from,
+      to: range.to,
+      types: range.types || [],
+    }),
+  );
+  const events = groups.flatMap(({ calendar, events: items }) => (
+    items.map(event => ({ ...event, calendarId: calendar.id, calendarName: calendar.name }))
+  ));
   return { calendars: active, events, failed };
 }
 

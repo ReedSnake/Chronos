@@ -4,7 +4,7 @@ const calendarSchema = new Schema({
   ownerUserId: {
     type: Schema.Types.ObjectId,
     ref: 'User',
-    required: true,
+    required() { return !this.isHolidayCalendar; },
     immutable: true,
   },
   name: {
@@ -39,11 +39,6 @@ const calendarSchema = new Schema({
     match: /^[A-Z]{2}$/,
     default: null,
   },
-  timeZone: {
-    type: String,
-    trim: true,
-    default: 'UTC',
-  },
   defaultView: {
     type: String,
     enum: ['month', 'agenda'],
@@ -75,18 +70,19 @@ calendarSchema.index(
 );
 
 calendarSchema.index(
-  { ownerUserId: 1, isHolidayCalendar: 1 },
+  { countryCode: 1 },
   { unique: true, partialFilterExpression: { isHolidayCalendar: true } },
 );
 
-calendarSchema.pre('validate', function validateTimeZone() {
+calendarSchema.pre('validate', function validateCalendar() {
+  if (this.isHolidayCalendar && (this.ownerUserId || !this.countryCode || this.isMain)) {
+    this.invalidate('isHolidayCalendar', 'A holiday calendar must be a country-scoped system calendar without an owner');
+  }
+  if (!this.isHolidayCalendar && !this.ownerUserId) {
+    this.invalidate('ownerUserId', 'An ordinary calendar requires an owner');
+  }
   if (this.isMain && (this.isArchived || this.isHolidayCalendar)) {
     this.invalidate('isMain', 'The main calendar must be visible and personal');
-  }
-  try {
-    Intl.DateTimeFormat('en-US', { timeZone: this.timeZone }).format();
-  } catch {
-    this.invalidate('timeZone', 'Calendar timeZone must be a valid IANA time zone');
   }
 });
 

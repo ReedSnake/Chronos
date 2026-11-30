@@ -7,13 +7,13 @@ import { getLocalizedApiError } from '../../i18n/apiErrors';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { eventDateLabel } from './eventForm';
 
-export function EventDetails({ event, calendar, onClose, onEdit, onDelete, onQuickActions, canEdit, busy, onInvite, displayZone, timeFormat }) {
+export function EventDetails({ event, calendar, onClose, onEdit, onEditSeries, onDelete, onDeleteSeries, onQuickActions, canEdit, canDelete = false, canInvite = false, busy, onInvite, displayZone, timeFormat }) {
   const { locale, t } = useLocale();
   const {user}=useAuth();
-  const timeZone = displayZone || user?.settings?.timeZone || calendar.timeZone || 'UTC';
+  const timeZone = displayZone || user?.settings?.timeZone || 'UTC';
   const format=timeFormat||user?.settings?.timeFormat||'24h';
   const [tab,setTab]=useState('info');
-  const uk=locale==='uk';
+
   const stages=event.type==='task'?['todo','in_progress','done']:[];
   const [sending, setSending] = useState(null);
   const [message, setMessage] = useState('');
@@ -26,7 +26,7 @@ export function EventDetails({ event, calendar, onClose, onEdit, onDelete, onQui
   }
   return <section className="account-card event-details" aria-label={t('calendarView.event.details')}>
     <header className="event-surface-header"><div className="event-surface-title"><EventSymbol event={event} size={20}/><div><h2>{event.title}</h2><p>{calendar.name} · {t('calendarView.type.'+event.type)}</p></div></div><button type="button" className="event-close" onClick={onClose} disabled={busy||Boolean(sending)} aria-label={t('calendarView.event.close')}><TablerIcon name="x" size={20}/></button></header>
-    <div className="event-surface-tabs" role="group" aria-label={uk?'Розділи події':'Event sections'}>{[['info',uk?'Інформація':'Info'],['notes',uk?'Нотатки':'Notes']].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</div>
+    <div className="event-surface-tabs" role="group" aria-label={t('ui.inline.features.events.eventDetails.event-sections-f10027')}>{[['info',t('ui.inline.features.events.eventDetails.info-e1da4a')],['notes',t('ui.inline.features.events.eventDetails.notes-ed63a1')]].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</div>
     <div className="event-surface-body" hidden={tab!=='info'}>
     {stages.length>0&&<div className="event-stage-track">{stages.map((status,i)=><span key={status} className={i<=stages.indexOf(event.status)?'reached':''} aria-current={event.status===status?'step':undefined}><i>{i<stages.indexOf(event.status)?<TablerIcon name="check" size={12}/>:i+1}</i>{t('statuses.'+status)}</span>)}</div>}
     <dl>
@@ -41,9 +41,19 @@ export function EventDetails({ event, calendar, onClose, onEdit, onDelete, onQui
     </dl>
 
     <div><strong>{t('calendarView.event.attendees')}</strong>{event.attendees?.length ? <ul className="event-participants">{event.attendees.map((attendee) => <li key={attendee.email}><span className="event-participant-avatar" aria-hidden="true">{attendee.email.slice(0,1).toUpperCase()}</span><span className="event-participant-text">{attendee.email}<small>{t(`statuses.${attendee.inviteStatus || 'pending'}`)}</small></span>
-      {canEdit && onInvite && attendee.inviteStatus !== 'accepted' && attendee.inviteStatus !== 'declined' && <button type="button" disabled={busy || Boolean(sending)} onClick={() => void invite(attendee.email)}>{t(sending === attendee.email ? 'eventInvitations.sending' : attendee.invitationSentAt ? 'eventInvitations.resend' : 'eventInvitations.send')}</button>}</li>)}</ul> : <p>{t('calendarView.event.noAttendees')}</p>}</div>
+      {canInvite && onInvite && attendee.inviteStatus !== 'accepted' && attendee.inviteStatus !== 'declined' && <button type="button" disabled={busy || Boolean(sending)} onClick={() => void invite(attendee.email)}>{t(sending === attendee.email ? 'eventInvitations.sending' : attendee.invitationSentAt ? 'eventInvitations.resend' : 'eventInvitations.send')}</button>}</li>)}</ul> : <p>{t('calendarView.event.noAttendees')}</p>}</div>
     {message && <p role="status">{message}</p>}{error && <p role="alert">{error}</p>}
-    </div><div className="event-surface-body" hidden={tab!=='notes'}><p className="event-notes">{event.description||(uk?'Нотаток поки немає':'No notes yet')}</p></div>
-    {canEdit && <><div className="button-row event-surface-footer"><TaskCompletion event={event} large/>{onQuickActions&&<button type="button" disabled={busy||Boolean(sending)} onClick={onQuickActions}>{uk?'Дії':'Actions'}</button>}<button type="button" onClick={onEdit} disabled={busy}>{t('calendarView.event.edit')}</button><button type="button" className="danger-button" onClick={onDelete} disabled={busy}>{t('calendarView.event.delete')}</button></div>{event.isRecurring && <p className="field-note">{t('calendarView.event.editSeriesOnly')}</p>}</>}
+    </div><div className="event-surface-body" hidden={tab!=='notes'}><p className="event-notes">{event.description||(t('ui.inline.features.events.eventDetails.no-notes-yet-f9e4ba'))}</p></div>
+    {(canEdit || canDelete) && <div className="button-row event-surface-footer">
+      {canEdit && <><TaskCompletion event={event} large/>{onQuickActions&&<button type="button" disabled={busy||Boolean(sending)} onClick={onQuickActions}>{t('ui.inline.features.events.eventDetails.actions-2df5dc')}</button>}
+        <button type="button" onClick={onEdit} disabled={busy}>{event.isOccurrence ? t('calendarView.event.editOccurrence') : t('calendarView.event.edit')}</button>
+        {event.isOccurrence && <button type="button" onClick={onEditSeries} disabled={busy}>{t('calendarView.event.editSeries')}</button>}
+      </>}
+      {canDelete && event.isOccurrence && <>
+        <button type="button" className="danger-button" onClick={onDelete} disabled={busy}>{t('calendarView.event.deleteOccurrence')}</button>
+        <button type="button" className="danger-button" onClick={onDeleteSeries} disabled={busy}>{t('calendarView.event.deleteSeries')}</button>
+      </>}
+      {canDelete && !event.isOccurrence && <button type="button" className="danger-button" onClick={onDelete} disabled={busy}>{t('calendarView.event.delete')}</button>}
+    </div>}
   </section>;
 }

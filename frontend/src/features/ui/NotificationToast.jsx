@@ -3,12 +3,12 @@ import { useLocale } from '../../i18n/LocaleProvider';
 import { notificationText } from './notificationText';
 
 export function NotificationToast({ notification, onOpen, onDismiss, timeZone }) {
-  const { locale } = useLocale();
+  const { locale, t} = useLocale();
   if (!notification) return null;
-  const text = notificationText(notification, locale, timeZone);
-  return <aside className="notification-toast" aria-label={locale === 'uk' ? 'Нове сповіщення' : 'New notification'}>
+  const text = notificationText(notification, locale, timeZone, t);
+  return <aside className="notification-toast" aria-label={t('ui.inline.features.ui.notificationToast.new-notification-368765')}>
     <div className="notification-toast-icon"><Icon name={notification.kind === 'welcome' ? 'clock' : 'bell'} size={21}/></div>
-    <div className="notification-toast-content" role="status"><strong>{text.title}</strong><p>{text.body}</p><button type="button" onClick={onOpen}>{locale === 'uk' ? 'Переглянути сповіщення' : 'View notifications'}</button></div>
-    <button className="notification-toast-close" type="button" onClick={onDismiss} aria-label={locale === 'uk' ? 'Закрити' : 'Dismiss'}><Icon name="x" size={17}/></button>
+    <div className="notification-toast-content" role="status"><strong>{text.title}</strong><p>{text.body}</p><button type="button" onClick={onOpen}>{t('ui.inline.features.ui.notificationToast.view-notifications-e0ac9b')}</button></div>
+    <button className="notification-toast-close" type="button" onClick={onDismiss} aria-label={t('ui.inline.features.ui.notificationToast.dismiss-78d1fb')}><Icon name="x" size={17}/></button>
   </aside>;
 }
