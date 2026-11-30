@@ -2,6 +2,11 @@
 
 These are default working agreements, not absolute rules. Explicit user instructions take priority.
 
+## Canonical product documentation
+
+- `docs/chronos-api.md` is the canonical English specification for the product model, API behavior, authorization rules, and data lifecycle.
+- Do not duplicate product behavior in implementation notes or agent instructions. Keep local development and deployment commands in `docs/operations.md`.
+
 ## Language and scope
 
 - Keep source code, identifiers, code comments, logs, API messages, configuration keys, and project documentation in English.
