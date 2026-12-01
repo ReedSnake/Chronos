@@ -7,12 +7,13 @@ import { useAuth } from '../features/auth/AuthContext';
 import { formatCountryName } from '../i18n/formatters';
 import { useLocale } from '../i18n/LocaleProvider';
 import { getLocalizedApiError } from '../i18n/apiErrors';
+import { getDeviceTimeZone } from '../utils/timeZone';
 
 const users = applicationContainer.userService;
 const countries = applicationContainer.countryService;
 const timeZoneService = applicationContainer.timeZoneService;
 const DEFAULT_SETTINGS = Object.freeze({
-  timeZone: 'UTC', weekStartsOn: 'monday', timeFormat: '24h',
+  timeZone: null, weekStartsOn: 'monday', timeFormat: '24h',
 });
 
 function normalizeSettings(values) {
@@ -229,7 +230,7 @@ export function AccountPage() {
               {countriesLoading ? <small role="status">{t('account.country.loading')}</small> : countriesError ? <span className="as-retry"><small role="alert">{t('account.country.unavailable')}</small><button type="button" onClick={() => setCountryReload(v => v + 1)}>{t('common.retry')}</button></span> : <select value={country} onChange={event => setCountry(event.target.value)}><option value="">{t('account.country.select')}</option>{country && !localizedCountries.some(c => c.countryCode === country) && <option value={country}>{country}</option>}{localizedCountries.map(c => <option key={c.countryCode} value={c.countryCode}>{c.displayName}</option>)}</select>}
             </label>
             <label className="as-row"><span>{t('account.preferences.timeZone')}</span>
-              {timeZonesLoading ? <small role="status">{t('account.preferences.timeZonesLoading')}</small> : timeZonesError ? <span className="as-retry"><small role="alert">{t('account.preferences.timeZonesUnavailable')}</small><button type="button" onClick={() => setTimeZoneReload(v => v + 1)}>{t('common.retry')}</button></span> : <select value={settings.timeZone} onChange={event => setSettings(old => ({ ...old, timeZone: event.target.value }))}>{!selectedTimeZoneIsAvailable && settings.timeZone !== 'UTC' && <option value={settings.timeZone}>{settings.timeZone}</option>}<option value="UTC">UTC</option>{timeZoneGroups.map(({ region, zones }) => <optgroup key={region} label={region}>{zones.map(zone => <option key={zone} value={zone}>{zone}</option>)}</optgroup>)}</select>}
+              {timeZonesLoading ? <small role="status">{t('account.preferences.timeZonesLoading')}</small> : timeZonesError ? <span className="as-retry"><small role="alert">{t('account.preferences.timeZonesUnavailable')}</small><button type="button" onClick={() => setTimeZoneReload(v => v + 1)}>{t('common.retry')}</button></span> : <select value={settings.timeZone ?? ''} onChange={event => setSettings(old => ({ ...old, timeZone: event.target.value || null }))}><option value="">{t('account.preferences.useDeviceTimeZone', { timeZone: getDeviceTimeZone() })}</option>{!selectedTimeZoneIsAvailable && settings.timeZone && settings.timeZone !== 'UTC' && <option value={settings.timeZone}>{settings.timeZone}</option>}<option value="UTC">UTC</option>{timeZoneGroups.map(({ region, zones }) => <optgroup key={region} label={region}>{zones.map(zone => <option key={zone} value={zone}>{zone}</option>)}</optgroup>)}</select>}
             </label>
           </fieldset>
           <fieldset disabled={busy} className="as-group">

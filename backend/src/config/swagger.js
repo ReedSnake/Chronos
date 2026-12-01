@@ -108,6 +108,11 @@ const options = {
           name: { type: 'string', maxLength: 120 },
           bio: { type: 'string', maxLength: 500 },
           timeZone: { type: 'string', nullable: true, example: 'Europe/Kyiv', description: 'Display preference only; stored event data remains UTC.' },
+          settings: object({
+            timeZone: { type: 'string', nullable: true, example: 'Europe/Kyiv', description: 'Null means the client uses its device time zone.' },
+            weekStartsOn: { type: 'string', enum: ['monday', 'sunday'] },
+            timeFormat: { type: 'string', enum: ['12h', '24h'] },
+          }),
           country: { type: 'string', nullable: true, example: 'UA', description: 'Selected country used to expose a country holiday calendar.' },
           avatarUrl: { type: 'string', format: 'uri', nullable: true },
           emailVerified: { type: 'boolean' },
@@ -318,7 +323,7 @@ const options = {
         patch: {
           tags: ['Users'], summary: 'Update display-only preferences; this does not change stored UTC event times.', security: session,
           requestBody: { required: true, content: json(object({
-            timeZone: { type: 'string', example: 'Europe/Kyiv' },
+            timeZone: { type: 'string', nullable: true, example: 'Europe/Kyiv', description: 'Null clears the preference and follows the client device time zone.' },
             weekStartsOn: { type: 'string', enum: ['monday', 'sunday'] },
             timeFormat: { type: 'string', enum: ['12h', '24h'] },
           })) },

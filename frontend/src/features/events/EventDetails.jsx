@@ -6,11 +6,12 @@ import './event-surface.css';
 import { getLocalizedApiError } from '../../i18n/apiErrors';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { eventDateLabel } from './eventForm';
+import { getUserTimeZone } from '../../utils/timeZone';
 
 export function EventDetails({ event, calendar, onClose, onEdit, onEditSeries, onDelete, onDeleteSeries, onQuickActions, canEdit, canDelete = false, canInvite = false, busy, onInvite, displayZone, timeFormat }) {
   const { locale, t } = useLocale();
   const {user}=useAuth();
-  const timeZone = displayZone || user?.settings?.timeZone || 'UTC';
+  const timeZone = displayZone || getUserTimeZone(user);
   const format=timeFormat||user?.settings?.timeFormat||'24h';
   const [tab,setTab]=useState('info');
 

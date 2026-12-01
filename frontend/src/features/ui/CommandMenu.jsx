@@ -9,10 +9,11 @@ import { matchesEvent } from '../events/calendarInteractions';
 import { shiftDate } from '../tasks/taskBoardModel';
 import { EventDialog } from '../events/EventDialog';
 import { canWriteCalendar } from '../calendars/calendarPermissions';
+import { getUserTimeZone } from '../../utils/timeZone';
 
 export function CommandMenu({user,items,onClose}) {
   const {locale,localizedPath,t}=useLocale();
-  const navigate=useNavigate(),zone=user.settings?.timeZone||'UTC';
+  const navigate=useNavigate(),zone=getUserTimeZone(user);
   const today=eventDayKey({startsAt:new Date()},zone);
   const [query,setQuery]=useState('');
   const [from,setFrom]=useState(()=>shiftDate(today,-180)),[to,setTo]=useState(()=>shiftDate(today,180));

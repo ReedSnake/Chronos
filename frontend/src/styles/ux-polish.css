@@ -30,15 +30,23 @@
 .ux-toast span {overflow-wrap:anywhere}
 .ux-toast button {border:0;background:transparent;color:var(--chronos-accent);font:inherit;cursor:pointer;white-space:nowrap}
 .ux-toast button:last-child {color:white;font-size:20px;line-height:1}
-.event-dialog:has(.ux-quick-menu) {width:min(330px,calc(100vw - 28px))}
-.ux-quick-menu {display:grid;gap:12px;padding:17px;color:var(--chronos-ink);background:white;min-width:0}
-.ux-quick-menu header {display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
-.ux-quick-menu header button,.ux-menu-actions button {border:0;background:none;color:var(--chronos-ink);border-radius:7px;padding:8px;font:inherit;font-size:13px;cursor:pointer;text-align:left}
-.ux-menu-actions,.ux-quick-menu form {display:grid;gap:5px}
-.ux-menu-actions button:hover {background:var(--chronos-background)}
-.ux-menu-actions button.ux-danger {color:var(--chronos-danger)}
-.ux-quick-menu form label {display:grid;gap:5px;font-size:12px;padding:5px 0}
-.ux-quick-menu input {width:100%;min-width:0;border:1px solid #30303020;border-radius:7px;padding:8px;font:inherit;color:var(--chronos-ink)}
+.event-dialog:has(.ux-quick-menu) {width:min(360px,calc(100vw - 28px))}
+.ux-quick-menu {display:grid;gap:14px;padding:18px;color:var(--chronos-ink);background:white;min-width:0}
+.ux-quick-menu header {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.ux-quick-menu header>div {display:grid;gap:3px;min-width:0}
+.ux-quick-menu header small {color:var(--chronos-muted);font-size:11px}
+.ux-quick-menu header strong {font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.ux-quick-menu header button {display:grid;place-items:center;border:0;background:var(--chronos-background);color:var(--chronos-ink);border-radius:8px;padding:6px;font:inherit;cursor:pointer}
+.ux-menu-actions,.ux-quick-menu form {display:grid;gap:7px}
+.ux-menu-action {display:grid;grid-template-columns:20px minmax(0,1fr) 16px;align-items:center;gap:9px;width:100%;min-height:42px;border:1px solid var(--chronos-border);background:var(--chronos-surface);color:var(--chronos-ink);border-radius:9px;padding:9px 10px;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+.ux-menu-action>span {min-width:0;overflow-wrap:anywhere}
+.ux-menu-action>svg:last-child {color:var(--chronos-muted)}
+.ux-menu-action:hover:not(:disabled) {background:var(--chronos-background);border-color:var(--chronos-border-strong)}
+.ux-menu-action.ux-danger {border-color:#a32e3626;color:var(--chronos-danger);background:var(--chronos-danger-soft)}
+.ux-quick-menu form label {display:grid;gap:5px;font-size:12px;padding:2px 0;color:var(--chronos-muted)}
+.ux-quick-menu :is(input,select) {width:100%;min-width:0;border:1px solid var(--chronos-border);border-radius:8px;padding:9px;font:inherit;font-size:13px;color:var(--chronos-ink);background:var(--chronos-surface)}
+.ux-menu-form-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:5px}
+.ux-menu-form-actions button {display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--chronos-border);border-radius:8px;background:var(--chronos-surface);color:var(--chronos-ink);padding:9px 12px;font:inherit;font-size:12px;cursor:pointer}
 .ux-skeleton {display:grid;gap:8px;padding:12px;background:white;border-radius:8px}
 .ux-skeleton i {height:10px;width:85%;border-radius:5px;background:var(--chronos-background);animation:ux-skeleton 1.4s ease infinite}
 .ux-skeleton i:last-child {width:55%}

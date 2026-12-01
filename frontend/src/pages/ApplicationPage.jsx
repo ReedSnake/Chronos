@@ -19,6 +19,7 @@ import { useAuth } from '../features/auth/AuthContext';
 import { SUPPORTED_LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/LocaleProvider';
 import { getLocalizedApiError } from '../i18n/apiErrors';
+import { getUserTimeZone } from '../utils/timeZone';
 
 function getNavigationClass({ isActive }) {
   return isActive ? 'navigation-link active' : 'navigation-link';
@@ -121,7 +122,7 @@ export function ApplicationPage() {
         </WorkspaceErrorBoundary>
       </div>
       {activity&&<ActivityCenter user={user} notifications={notifications} onClose={()=>setActivity(false)}/>}
-      {!activity&&<NotificationToast timeZone={user?.settings?.timeZone || 'UTC'} notification={notifications.toast} onOpen={()=>{notifications.dismissToast();setActivity(true);}} onDismiss={notifications.dismissToast}/>}
+      {!activity&&<NotificationToast timeZone={getUserTimeZone(user)} notification={notifications.toast} onOpen={()=>{notifications.dismissToast();setActivity(true);}} onDismiss={notifications.dismissToast}/>}
       <IconTooltips/>
     </main>;
   }

@@ -204,6 +204,7 @@
     "preferences": {
       "title": "Preferences",
       "timeZone": "Time zone (IANA)",
+      "useDeviceTimeZone": "Use device time zone ({timeZone})",
       "timeZonesLoading": "Loading time zones...",
       "timeZonesUnavailable": "Unable to load time zones. Please try again later or refresh the page.",
       "savedTimeZone": "{timeZone} (saved value)",
@@ -294,6 +295,7 @@
     "updateError": "Unable to update the calendar.",
     "deleteError": "Unable to delete the calendar.",
     "confirmDelete": "Delete {name} permanently?",
+    "deleteWarning": "This action cannot be undone.",
     "signInBefore": "Please ",
     "signInAfter": " to manage calendars.",
     "editTitle": "Edit calendar settings"

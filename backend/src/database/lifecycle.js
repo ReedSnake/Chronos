@@ -17,10 +17,12 @@ const CalendarInvitation = require('../models/CalendarInvitation');
 const { seedDatabase } = require('./seeders');
 const { runHolidayCalendarMigration } = require('./migrations/holidayCalendars');
 const { runCalendarTimeZoneMigration } = require('./migrations/calendarTimeZone');
+const { runUserTimeZoneMigration } = require('./migrations/userTimeZone');
 
 async function initializeDatabase({ seed = true } = {}) {
   await connectDatabase({ retry: false });
   await runHolidayCalendarMigration();
+  await runUserTimeZoneMigration();
   await User.createIndexes();
   await AuthSession.createIndexes();
   await Avatar.createIndexes();

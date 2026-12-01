@@ -3,13 +3,14 @@ import { createPortal } from 'react-dom';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { useAuth } from '../../features/auth/AuthContext';
 import { dayKey, parseDay, makeDay, todayKey, shiftMonth, monthDays, allowedDay, monthAvailable } from './datePickerModel.js';
+import { getUserTimeZone } from '../../utils/timeZone';
 
 export function DateField({ value = '', onChange, onValueChange, min, max, required, disabled, readOnly, className = '', onClick, onKeyDown, ...props }) {
   const { locale, t} = useLocale();
   const { user } = useAuth();
 
   const sunday = user?.settings?.weekStartsOn === 'sunday';
-  const today = todayKey(user?.settings?.timeZone);
+  const today = todayKey(getUserTimeZone(user));
   const id = useId();
   const input = useRef(null);
   const panel = useRef(null);

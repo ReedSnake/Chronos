@@ -53,7 +53,8 @@ An API key is not a user account and never becomes a calendar member. It acts fo
 ### Time and localization
 
 - All API timestamps are ISO 8601 UTC instants, for example `2026-12-01T10:00:00Z`.
-- Calendar records do not have a time-zone field. A user profile may store a display preference; each user's frontend converts UTC event data for presentation. Invitation emails display event times in UTC.
+- Calendar records do not have a time-zone field. Event timestamps remain UTC. A user may select a display time zone; when unset, the frontend uses that client's device time zone. Sending `null` for the profile time-zone preference clears it. Invitation emails display event times in UTC.
+- On upgrade, legacy `UTC` profile defaults are cleared so clients can use their device time zone; users who want UTC can select it explicitly again.
 - Country is a user-profile setting used to select a holiday calendar. It is not an ordinary-calendar property.
 - API identifiers, field names, role names, scopes, statuses, and `errorCode` values are English machine-readable values.
 - An error always has a stable `errorCode`. A localized `message` may be returned when available; clients fall back to English when a translation is unavailable.
@@ -257,7 +258,7 @@ The following tables define the target request behavior. All mutation bodies are
 | `GET /api/auth/me`, `GET /api/users/me` | Session | Returns the complete current-user profile. |
 | `PATCH /api/users/me` | Session | Changes allowed own profile fields, including name and bio. |
 | `PUT /api/users/me/country` | Session | Changes or clears country and therefore holiday-calendar visibility. |
-| `PATCH /api/users/me/settings` | Session | Changes display-only preferences, including time zone and time format. It never changes stored event times. |
+| `PATCH /api/users/me/settings` | Session | Changes display-only preferences, including time zone and time format. Set `timeZone` to `null` to follow the client device time zone. This never changes stored UTC event times. |
 | `PUT` / `DELETE /api/users/me/avatar` | Session | Replaces or removes the current avatar. |
 | `DELETE /api/users/me` | Session | Applies the account-deletion cascade in section 5. |
 | `GET /api/users/:id` | Session with permitted visibility | Returns email, name, bio, display time zone, country, and avatar metadata. |

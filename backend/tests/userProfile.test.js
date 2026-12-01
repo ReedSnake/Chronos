@@ -61,6 +61,7 @@ test('country, settings and user ID validation rejects invalid values and fields
   assert.deepEqual(validateSettings({ timeZone: 'Europe/Kyiv', weekStartsOn: 'monday' }), {
     'settings.timeZone': 'Europe/Kyiv', 'settings.weekStartsOn': 'monday',
   });
+  assert.deepEqual(validateSettings({ timeZone: null }), { 'settings.timeZone': null });
   assert.throws(() => validateSettings({ language: 'uk' }));
   assert.throws(() => validateSettings({ timeZone: 'not-a-time-zone' }));
   assert.throws(() => validateSettings({ emailNotifications: true }));
@@ -79,6 +80,7 @@ test('own profile includes email/settings but limited profile never includes the
     settings: {}, createdAt: new Date('2025-01-01') };
   const own = service.ownProfile(user);
   assert.equal(own.email, 'maya@example.test');
+  assert.equal(own.settings.timeZone, null);
   assert.equal(Object.hasOwn(own.settings, 'language'), false);
   assert.equal(own.settings.weekStartsOn, 'monday');
   assert.match(own.avatarUrl, /users\/0123456789abcdef01234567\/avatar\?v=/);
@@ -142,6 +144,8 @@ test('updates whitelist $set fields, verifies countries externally, and clears a
   await service.updateCountry(user._id, validateCountry({ country: null }));
   assert.deepEqual(calls[2][1], { $unset: { country: '' } });
   assert.deepEqual(verifiedCountries, ['UA']);
+  await service.updateSettings(user._id, validateSettings({ timeZone: null }));
+  assert.deepEqual(calls[3][1], { $set: { 'settings.timeZone': null } });
   await assert.rejects(() => service.getPublicProfile('0123456789abcdef01234567'), (e) => e.statusCode === 404);
 });
 

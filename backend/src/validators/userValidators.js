@@ -43,6 +43,10 @@ function validateSettings(body) {
   const updates = {};
   for (const field of fields) {
     const value = body[field];
+    if (field === 'timeZone' && value === null) {
+      updates[`settings.${field}`] = null;
+      continue;
+    }
     if (typeof value !== 'string') invalid(`${field} must be a string`);
     if (field === 'weekStartsOn' && !['monday', 'sunday'].includes(value)) invalid('Invalid start of week');
     if (field === 'timeFormat' && !['12h', '24h'].includes(value)) invalid('Invalid time format');

@@ -40,6 +40,7 @@ import '../../styles/calendar-workspace.css';
 import '../../styles/calendar-fit.css';
 import '../../styles/calendar-polish.css';
 import { EVENT_TYPES, eventDayKey, eventDateLabel } from '../events/eventForm';
+import { getUserTimeZone } from '../../utils/timeZone';
 
 function calendarRoleLabel(t, role) {
   const key = `calendarRoles.${role}`;
@@ -117,7 +118,7 @@ export function CalendarWorkspace({
   const { status, user } = useAuth();
   const accessReady = publicView || status === 'authenticated';
   const preferenceScope = publicView ? `shared-calendar:${calendarId || 'unknown'}` : user?.id;
-  const zone=user?.settings?.timeZone||'UTC';
+  const zone=getUserTimeZone(user);
   const timeFormat=user?.settings?.timeFormat||'24h';
   const { localizedPath, locale, t } = useLocale();
   const narrow=useMediaQuery('(max-width: 700px)');
@@ -130,7 +131,7 @@ export function CalendarWorkspace({
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const [infoOpen, setInfoOpen] = useState(false);
   const { search: locationSearch } = useLocation();
-  const [day, setDay] = useState(()=>{const requested=new URLSearchParams(locationSearch).get('date');return isCalendarDay(requested)?requested:eventDayKey({startsAt:new Date()},user?.settings?.timeZone||'UTC');});
+  const [day, setDay] = useState(()=>{const requested=new URLSearchParams(locationSearch).get('date');return isCalendarDay(requested)?requested:eventDayKey({startsAt:new Date()},getUserTimeZone(user));});
   const [eventView, setEventView] = useState(() => new URLSearchParams(locationSearch).has('event')?'day':readCalendarView(preferenceScope));
   const [month, setMonth] = useState(() => new Date(Number(day.slice(0,4)), Number(day.slice(5,7))-1, 1));
   const [monthSelectionActive, setMonthSelectionActive] = useState(false);

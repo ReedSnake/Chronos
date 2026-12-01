@@ -204,6 +204,7 @@
     "preferences": {
       "title": "Налаштування",
       "timeZone": "Часовий пояс (IANA)",
+      "useDeviceTimeZone": "Часовий пояс пристрою ({timeZone})",
       "timeZonesLoading": "Завантаження часових поясів...",
       "timeZonesUnavailable": "Не вдалося завантажити часові пояси. Спробуйте пізніше або оновіть сторінку.",
       "savedTimeZone": "{timeZone} (збережене значення)",
@@ -294,6 +295,7 @@
     "updateError": "Не вдалося оновити календар.",
     "deleteError": "Не вдалося видалити календар.",
     "confirmDelete": "Видалити {name} назавжди?",
+    "deleteWarning": "Цю дію неможливо скасувати.",
     "signInBefore": "Будь ласка, ",
     "signInAfter": ", щоб керувати календарями.",
     "editTitle": "Редагувати налаштування календаря"

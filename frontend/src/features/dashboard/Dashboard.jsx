@@ -18,6 +18,7 @@ import { weekWindow, loadDashboard, summarizeDashboard } from './dashboardData';
 import { fromCalendarInput, eventDayKey } from '../events/eventForm';
 import { canDeleteCalendarEvent, canEditCalendarEvent, canWriteCalendar } from '../calendars/calendarPermissions';
 import { useOptimisticTaskStatus } from '../tasks/useOptimisticTaskStatus';
+import { getUserTimeZone } from '../../utils/timeZone';
 import {
   deleteEventRecord,
   inviteEventAttendee,
@@ -35,7 +36,7 @@ export function Dashboard({ user }) {
   const { locale,localizedPath,t } = useLocale();
   const c=t('ui.dashboard');
   const navigate=useNavigate();
-  const zone=user.settings?.timeZone||'UTC';
+  const zone=getUserTimeZone(user);
   const starts=user.settings?.weekStartsOn||'monday';
   const [now,setNow]=useState(()=>new Date());
   const [offset,setOffset]=useState(0);

@@ -9,10 +9,11 @@ import {eventDayKey,eventDateLabel,fromCalendarInput} from '../events/eventForm'
 import {shiftDate} from '../tasks/taskBoardModel';
 import {notificationText} from './notificationText';
 import {groupNotifications,upcomingReminders} from './notificationInbox';
+import { getUserTimeZone } from '../../utils/timeZone';
 
 export function ActivityCenter({user,onClose,notifications}){
   const {locale,t,localizedPath}=useLocale(),navigate=useNavigate();
-  const zone=user.settings?.timeZone||'UTC',now=new Date(),today=eventDayKey({startsAt:now},zone);
+  const zone=getUserTimeZone(user),now=new Date(),today=eventDayKey({startsAt:now},zone);
   const [filter,setFilter]=useState('all');
   const [data,setData]=useState({events:[],calendars:[],failed:0});
   const [requests,setRequests]=useState([]);

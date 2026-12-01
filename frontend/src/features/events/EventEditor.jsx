@@ -7,13 +7,14 @@ import { TablerIcon } from '../../components/layout/TablerIcon';
 import './event-surface.css';
 import { useLocale } from '../../i18n/LocaleProvider';
 import { buildEventPayload, defaultEventDraft, draftFromEvent, eventColorForType, EVENT_TYPES, RECURRENCE_INTERVALS } from './eventForm';
+import { getUserTimeZone } from '../../utils/timeZone';
 
 export function EventEditor({ event = null, calendar, saving, onSave, onCancel, initialType = 'arrangement', initialDay = null, initialMinute = null, initialDuration = null, initialStatus = 'todo', displayZone, timeFormat }) {
   const { t, locale } = useLocale();
 
   const [tab, setTab] = useState('info');
   const {user}=useAuth();
-  const timeZone = displayZone || user?.settings?.timeZone || 'UTC';
+  const timeZone = displayZone || getUserTimeZone(user);
   const format = timeFormat || user?.settings?.timeFormat || '24h';
   function makeDraft(type) {
     const value=defaultEventDraft(type,timeZone,calendar.defaultEventDurationMinutes);

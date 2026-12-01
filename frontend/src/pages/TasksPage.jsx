@@ -30,6 +30,7 @@ import {
   persistEvent,
 } from '../features/events/eventOperations';
 import '../features/tasks/task-board.css';
+import { getUserTimeZone } from '../utils/timeZone';
 
 const service = applicationContainer.calendarService;
 const emptyData = { calendars: [], events: [], failed: 0 };
@@ -38,7 +39,7 @@ const safeColor = color => /^#[0-9a-f]{6}$/i.test(color || '') ? color : '#F5BC5
 export function TasksPage() {
   const { status, user } = useAuth();
   const { locale, t, localizedPath } = useLocale();
-  const zone = user?.settings?.timeZone || 'UTC';
+  const zone = getUserTimeZone(user);
   const today = eventDayKey({ startsAt: new Date().toISOString() }, zone);
   const [boardRange, setBoardRange] = useState(() => ({ from: shiftDate(today, -30), to: shiftDate(today, 60) }));
   const [data, setData] = useState(emptyData), [loading, setLoading] = useState(true), [error, setError] = useState(''), [reload, setReload] = useState(0);

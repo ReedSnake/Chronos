@@ -11,11 +11,12 @@ import { TablerIcon as Icon } from '../components/layout/TablerIcon';
 import { canWriteCalendar } from '../features/calendars/calendarPermissions';
 import { persistEvent } from '../features/events/eventOperations';
 import { useCalendarMetadata } from '../features/calendars/useCalendarMetadata';
+import { getUserTimeZone } from '../utils/timeZone';
 
 export function CreateEventPage() {
   const { calendarId } = useParams();
   const { status,user } = useAuth();
-  const zone=user?.settings?.timeZone||'UTC';
+  const zone=getUserTimeZone(user);
   const { localizedPath, locale, t } = useLocale();
   const navigate = useNavigate();
   const { search } = useLocation();

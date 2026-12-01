@@ -6,13 +6,14 @@ import { useLocale } from '../../i18n/LocaleProvider';
 import { TablerIcon as Icon } from '../../components/layout/TablerIcon';
 import { eventDateLabel, toCalendarInput } from './eventForm';
 import './event-preview.css';
+import { getUserTimeZone } from '../../utils/timeZone';
 
 // Preserve the original button and its grid positioning. A portal avoids clipping
 // in fitted calendar grids, Kanban columns and independently scrolling panels.
 export function EventPreviewButton({ event, zone: suppliedZone, children, title: _nativeTitle, onClick, onDragStart, onContextMenu, ...props }) {
   const { locale, t } = useLocale();
   const {user}=useAuth();
-  const zone=suppliedZone||user?.settings?.timeZone||'UTC';
+  const zone=suppliedZone||getUserTimeZone(user);
   const format=user?.settings?.timeFormat||'24h';
 
   const id = useId();

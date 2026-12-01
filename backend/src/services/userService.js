@@ -18,7 +18,7 @@ const countryService = require('./countryService');
 const AppError = require('../utils/AppError');
 
 const DEFAULT_SETTINGS = Object.freeze({
-  timeZone: 'UTC', weekStartsOn: 'monday', timeFormat: '24h',
+  timeZone: null, weekStartsOn: 'monday', timeFormat: '24h',
 });
 
 function avatarUrl(user) {
@@ -37,7 +37,7 @@ function ownProfile(user) {
     avatarUrl: avatarUrl(user),
     createdAt: user.createdAt || null,
     settings: {
-      timeZone: user.settings?.timeZone || DEFAULT_SETTINGS.timeZone,
+      timeZone: user.settings?.timeZone ?? DEFAULT_SETTINGS.timeZone,
       weekStartsOn: user.settings?.weekStartsOn || DEFAULT_SETTINGS.weekStartsOn,
       timeFormat: user.settings?.timeFormat || DEFAULT_SETTINGS.timeFormat,
     },
@@ -79,7 +79,7 @@ async function getPublicProfile(id, viewerUserId) {
   const profile = limitedProfile(user);
   if (await canReadContactDetails(viewerUserId, user._id)) {
     profile.email = user.email;
-    profile.timeZone = user.settings?.timeZone || DEFAULT_SETTINGS.timeZone;
+    profile.timeZone = user.settings?.timeZone ?? DEFAULT_SETTINGS.timeZone;
   }
   return profile;
 }
