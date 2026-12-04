@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { applicationContainer } from '../../app/applicationContainer';
 
 const service = applicationContainer.notificationService;
-const EMPTY = { notifications: [], unreadCount: 0, error: false, loading: true };
+const EMPTY = { notifications: [], unreadCount: 0, error: false, errorStatus: null, loading: true };
 
 export function useNotifications(userId) {
   const [state, setState] = useState(EMPTY);
@@ -18,7 +18,7 @@ export function useNotifications(userId) {
     try {
       const result = await service.list();
       if (currentUser.current !== userId || version !== sequence.current) return;
-      setState({ ...result, error: false, loading: false });
+      setState({ ...result, error: false, errorStatus: null, loading: false });
       const fresh = result.notifications.filter(n => !n.readAt && !seen.current.has(n.id));
       if (fresh.length) {
         fresh.forEach(n => seen.current.add(n.id));
@@ -26,8 +26,8 @@ export function useNotifications(userId) {
         setToast(fresh.find(n => n.kind === 'welcome') || fresh[0]);
         try { localStorage.setItem(`chronos:notification-previews:${userId}`, JSON.stringify([...seen.current].slice(-200))); } catch { /* storage can be disabled */ }
       }
-    } catch {
-      if (currentUser.current === userId && version === sequence.current) setState(old => ({ ...old, loading: false, error: true }));
+    } catch (error) {
+      if (currentUser.current === userId && version === sequence.current) setState(old => ({ ...old, loading: false, error: true, errorStatus: error.statusCode || null }));
     }
   }, [userId]);
   useEffect(() => {

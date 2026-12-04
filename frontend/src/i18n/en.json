@@ -1088,6 +1088,9 @@
     "moreTaskOptions": "More options",
     "repeatTask": "Repeat task",
     "saveTask": "Save",
-    "taskTitleRequired": "Enter a task name."
+    "taskTitleRequired": "Enter a task name.",
+    "notificationsUnavailable": "Notifications unavailable. Check the server version.",
+    "meetingLink": "Link",
+    "backToToday": "Back to today"
   }
 }

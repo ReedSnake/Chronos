@@ -1088,6 +1088,9 @@
     "moreTaskOptions": "Ще параметри",
     "repeatTask": "Повторювати завдання",
     "saveTask": "Зберегти",
-    "taskTitleRequired": "Введіть назву завдання."
+    "taskTitleRequired": "Введіть назву завдання.",
+    "notificationsUnavailable": "Сповіщення недоступні. Перевірте версію сервера.",
+    "meetingLink": "Посилання",
+    "backToToday": "До сьогодні"
   }
 }

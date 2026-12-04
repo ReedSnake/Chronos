@@ -75,6 +75,7 @@ export function ActivityCenter({user,onClose,notifications}){
   const l=key=>t('ui.inline.features.ui.activityCenter.'+key);
   const hasInbox=notifications.notifications.length>0;
   const inboxFailed=notifications.error&&!hasInbox;
+  const errorMessage=notifications.errorStatus===404?t('chronosUx.notificationsUnavailable'):l('could-not-update-notifications-d5b613');
   return <section ref={panel} className="activity-inbox" role="dialog" aria-label={l('notifications-209a92')}>
     <header className="activity-header">
       <h2>{l('notifications-209a92')}{notifications.unreadCount>0&&<span className="activity-unread-count">{notifications.unreadCount}</span>}</h2>
@@ -89,9 +90,9 @@ export function ActivityCenter({user,onClose,notifications}){
     </div>}
     <div className="activity-body">
       {notifications.loading||refreshing?<div className="ux-skeleton activity-loading" role="status" aria-label={t('common.loading')}><i/><i/></div>:inboxFailed?
-        <div className="activity-empty activity-error" role="alert"><Icon name="bell" size={26}/><strong>{l('could-not-update-notifications-d5b613')}</strong><button type="button" onClick={()=>void refreshAll()}>{t('common.retry')}</button></div>:
+        <div className="activity-empty activity-error" role="alert"><Icon name="bell" size={26}/><strong>{errorMessage}</strong><button type="button" onClick={()=>void refreshAll()}>{t('common.retry')}</button></div>:
         <>
-          {notifications.error&&<p className="activity-inline-error" role="alert">{l('could-not-update-notifications-d5b613')}</p>}
+          {notifications.error&&<p className="activity-inline-error" role="alert">{errorMessage}</p>}
           {!groups.length?<div className="activity-empty" role="status"><Icon name="bell" size={28}/><strong>{emptyLabel}</strong>{filter==='all'&&<small>{t('chronosUx.inboxEmptyHint')}</small>}</div>:
           groups.map(group=><section key={group.key} className="activity-group" aria-label={groupLabels[group.key]}>
             <h3>{groupLabels[group.key]}</h3>

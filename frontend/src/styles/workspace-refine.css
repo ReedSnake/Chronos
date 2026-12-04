@@ -169,3 +169,7 @@
 .dashboard-home .dash-header h1,.dashboard-overview .home-week header h3 { text-transform:none; }
 .dashboard-home .dash-header h1::first-letter,.dashboard-overview .home-week header h3::first-letter { text-transform:uppercase; }
 .dashboard-overview .home-schedule .overview-empty { margin:0; }
+
+.dashboard-overview .home-week { justify-content:center; }
+.dashboard-overview .home-week-footer { justify-content:flex-end; }
+@media(min-width:1201px) and (min-height:650px){.is-dashboard-route .dashboard-overview{grid-template-rows:minmax(0,.66fr) minmax(0,.58fr) minmax(0,1.76fr);}.is-dashboard-route .home-week{justify-content:center;gap:8px;}}

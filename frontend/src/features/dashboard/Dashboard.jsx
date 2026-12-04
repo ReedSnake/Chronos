@@ -111,9 +111,6 @@ export function Dashboard({ user }) {
   const eventCanDelete=canDeleteCalendarEvent(activeCalendar);
   const incomplete=loading||error||data.failed>0;
   const fullDay=key=>new Date(key+'T12:00:00Z').toLocaleDateString(locale,{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'});
-  const dateFormat=new Intl.DateTimeFormat(locale,{month:'short',day:'numeric',timeZone:'UTC'});
-  const firstDate=new Date(range.days[0]+'T12:00:00Z'),lastDate=new Date(range.days[6]+'T12:00:00Z');
-  const dateLabel=typeof dateFormat.formatRange==='function'?dateFormat.formatRange(firstDate,lastDate):dateFormat.format(firstDate)+' – '+dateFormat.format(lastDate);
   function close(){if(!busy){setMode(null);setSelection(null);setEditing(null);setActionError('');}}
   function openCreate(type='arrangement'){setCreateType(type==='task'?'task':'arrangement');setSelection(null);setEditing(null);setActionError('');setCalendarId((editable.find(cal=>cal.isMain)||editable[0])?.id||'');setMode('create');}
   function openEvent(event){setSelection(event);setEditing(null);setActionError('');setMode('details');}
@@ -202,7 +199,7 @@ export function Dashboard({ user }) {
       <section className="overview-card home-week">
         <header><h3>{new Date(activeDay+'T12:00:00Z').toLocaleDateString(locale,{month:'long',year:'numeric',timeZone:'UTC'})}</h3><div className="home-week-arrows"><button className="overview-arrow" type="button" aria-label={c.previous} onClick={()=>setOffset(n=>n-1)}><Icon name="chevron-left" size={17}/></button><button className="overview-arrow" type="button" aria-label={c.next} onClick={()=>setOffset(n=>n+1)}><Icon name="chevron-right" size={17}/></button></div></header>
         <OverviewWeek days={range.days} day={activeDay} today={actualToday} onDaySelect={setSelected}/>
-        <div className="home-week-footer"><small className="overview-date">{dateLabel}</small>{(offset!==0||activeDay!==actualToday)&&<button type="button" className="home-completed" onClick={()=>{setOffset(0);setSelected(null)}}>{c.today}</button>}</div>
+        {(offset!==0||activeDay!==actualToday)&&<div className="home-week-footer"><button type="button" className="home-completed" onClick={()=>{setOffset(0);setSelected(null)}}>{t('chronosUx.backToToday')}</button></div>}
       </section>
       <section className="overview-card home-actions">
         <header><h3>{t('ui.inline.features.dashboard.dashboard.quick-actions-06d006')}</h3></header>
