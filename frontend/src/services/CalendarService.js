@@ -25,12 +25,13 @@ export class CalendarService {
   sendEventInvitation(id, eventId, email) { return this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/invitations`, { email }, { timeoutMs: 30000 }); }
   previewEventInvitation(token) { return this.httpClient.post('/event-invitations/preview', { token }); }
   respondEventInvitation(token, response) { return this.httpClient.post('/event-invitations/respond', { token, response }); }
-  createEvent(id, values) { return this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events`, values); }
+  createEvent(id, values) { return values.attachments?this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events`, values,{timeoutMs:30000}):this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events`,values); }
+  downloadAttachment(id,eventId,attachmentId) { return this.httpClient.download(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/attachments/${encodeURIComponent(attachmentId)}`); }
   updateEvent(id, eventId, values, applyTo, occurrenceId) {
     const body = { ...values };
     if (applyTo) body.applyTo = applyTo;
     if (occurrenceId) body.occurrenceId = occurrenceId;
-    return this.httpClient.patch(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, body);
+    return values.attachments?this.httpClient.patch(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,body,{timeoutMs:30000}):this.httpClient.patch(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,body);
   }
   deleteEvent(id, eventId, applyTo, occurrenceId) {
     const params = new URLSearchParams();

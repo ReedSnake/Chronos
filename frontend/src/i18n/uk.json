@@ -37,6 +37,8 @@
     "PAIRING_REQUEST_SENT": "Якщо адреса належить підтвердженому користувачу Chronos, лист для схвалення надіслано."
   },
   "apiErrors": {
+    "INVALID_ATTACHMENTS": "До 3 файлів, разом до 5 МБ. Підтримуються зображення, PDF, Office, TXT, CSV та ZIP.",
+    "ATTACHMENT_NOT_FOUND": "Не вдалося завантажити файл.",
     "REQUEST_FAILED": "Не вдалося виконати запит.",
     "REQUEST_TIMEOUT": "Вичерпано час очікування відповіді. Спробуйте ще раз.",
     "INTERNAL_ERROR": "Сталася помилка сервера. Спробуйте пізніше.",
@@ -1102,5 +1104,15 @@
     "registerSubtitle": "Організуйте свій час із Chronos.",
     "registerPasswordHint": "Щонайменше 10 символів.",
     "registerAlready": "Вже маєте акаунт?"
+  },
+  "eventAttachments": {
+    "title": "Файли",
+    "add": "Додати файл",
+    "download": "Завантажити",
+    "remove": "Видалити",
+    "limitError": "До 3 файлів, разом до 5 МБ. Підтримуються зображення, PDF, Office, TXT, CSV та ZIP.",
+    "readError": "Не вдалося прочитати файл.",
+    "downloadError": "Не вдалося завантажити файл.",
+    "seriesHint": "Файли повторюваної події змінюються для всієї серії."
   }
 }

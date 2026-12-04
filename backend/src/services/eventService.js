@@ -6,6 +6,7 @@ const AppError = require('../utils/AppError');
 const { notifyCalendarChange } = require('./notificationService');
 const { getUserCalendarAccess } = require('./calendarService');
 const { occurrencesForEvent, occurrenceAt, isScheduledOccurrence, MAX_OCCURRENCES } = require('./eventRecurrence');
+const { resolveAttachments } = require('./eventAttachments');
 const { hasCalendarRole } = require('../constants/calendarRoles');
 
 function attendeeResponse(attendee) {
@@ -40,6 +41,7 @@ function eventResponse(event) {
     status: event.status || null,
     attendees: (event.attendees || []).map(attendeeResponse),
     categories: event.categories || [],
+    attachments: (event.attachments || []).map(a=>({id:a.id,name:a.name,mimeType:a.mimeType,size:a.size})),
     deadline: event.deadline || null,
     subCategory: event.subCategory || null,
     remindAt: event.remindAt || null,
@@ -151,7 +153,9 @@ async function listSharedCalendarEvents(link, filters) {
   const calendar = await Calendar.findById(link.calendarId);
   if (!calendar) throw new AppError('Calendar not found', 404, 'CALENDAR_NOT_FOUND');
   if (calendar.isHolidayCalendar) throw missing();
-  return listEvents(link.calendarId, filters);
+  const result = await listEvents(link.calendarId, filters);
+  // Shared links do not grant access to private file metadata or content.
+  return {...result,events:result.events.map(event=>({...event,attachments:[]}))};
 }
 
 function missing() { return new AppError('Event not found', 404, 'EVENT_NOT_FOUND'); }
@@ -197,6 +201,7 @@ function validateRecurrenceBound(event) {
 
 async function createCalendarEvent(userId, calendarId, values) {
   const { calendar } = await getUserCalendarAccess(userId, calendarId, 'editor');
+  if (Object.hasOwn(values,'attachments')) Object.assign(values,resolveAttachments(values.attachments));
   validateRecurrenceBound(values);
   try {
     const event = await Event.create({
@@ -217,7 +222,7 @@ async function updateCalendarEvent(userId, calendarId, eventId, validateValues, 
   if (!hasCalendarRole(role, 'editor')) {
     throw new AppError('You cannot edit events in this calendar', 403, 'EVENT_EDIT_FORBIDDEN');
   }
-  const event = await Event.findOne({ _id: eventId, calendarId }).select('+attendees.inviteToken +attendees.lastInviteAttemptAt');
+  const event = await Event.findOne({ _id: eventId, calendarId }).select('+attendees.inviteToken +attendees.lastInviteAttemptAt +attachmentData');
   if (!event) throw missing();
   if (role === 'editor' && String(event.createdByUserId) !== String(userId)) {
     throw new AppError('Editors can only edit events they created', 403, 'EVENT_EDIT_FORBIDDEN');
@@ -268,6 +273,7 @@ async function updateCalendarEvent(userId, calendarId, eventId, validateValues, 
     const existing = new Map(event.attendees.map((attendee) => [attendee.email, attendee]));
     values.attendees = values.attendees.map((attendee) => existing.get(attendee.email) || attendee);
   }
+  if (Object.hasOwn(values,'attachments')) Object.assign(values,resolveAttachments(values.attachments,event.attachments,event.attachmentData));
   const previousStatus = event.status;
   event.set(values);
   const changed = event.isModified();
@@ -318,7 +324,18 @@ async function deleteCalendarEvent(userId, calendarId, eventId, occurrence = nul
   await notifyCalendarChange(calendar, userId, 'event_deleted', deleted);
 }
 
+async function getEventAttachment(userId, calendarId, eventId, attachmentId) {
+  const {calendar}=await getUserCalendarAccess(userId,calendarId,'viewer');
+  if (calendar.isHolidayCalendar) throw missing();
+  const event=await Event.findOne({_id:eventId,calendarId}).select('attachments +attachmentData');
+  const meta=event?.attachments?.find(a=>a.id===attachmentId);
+  const data=event?.attachmentData?.find(a=>a.id===attachmentId)?.data;
+  if (!meta || !data) throw new AppError('Attachment not found',404,'ATTACHMENT_NOT_FOUND');
+  return {name:meta.name,bytes:Buffer.from(data,'base64')};
+}
+
 module.exports = {
+  getEventAttachment,
   eventResponse, listCalendarEvents, listSharedCalendarEvents,
   createCalendarEvent, getCalendarEvent, updateCalendarEvent, deleteCalendarEvent,
 };

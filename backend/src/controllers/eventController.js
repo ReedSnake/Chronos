@@ -66,4 +66,11 @@ async function listShared(req, res) {
   ));
 }
 
-module.exports = { list, get, create, update, remove, listShared };
+async function downloadAttachment(req,res) {
+  const file=await eventService.getEventAttachment(await target(req,'calendar:read'),validateCalendarId(req.params.id),validateEventId(req.params.eventId),req.params.attachmentId);
+  res.set('Cache-Control','private, no-store');
+  res.set('X-Content-Type-Options','nosniff');
+  res.attachment(file.name);
+  res.type('application/octet-stream').send(file.bytes);
+}
+module.exports = { list, get, create, update, remove, listShared, downloadAttachment };

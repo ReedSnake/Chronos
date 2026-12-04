@@ -1,3 +1,4 @@
+import { EventAttachments } from './EventAttachments';
 import { DateField } from '../../components/forms/DateField';
 import { todayKey } from '../../components/forms/datePickerModel';
 import { ClockField } from './ClockField';
@@ -33,9 +34,12 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
   }
   const [draft, setDraft] = useState(() => event ? draftFromEvent(event, timeZone) : makeDraft(initialType));
   const [formError, setFormError] = useState('');
+  const [attachments,setAttachments]=useState(()=>event?.attachments||[]);
+  const [readingFiles,setReadingFiles]=useState(false);
+  const filesChanged=attachments.some(a=>a.data)||JSON.stringify(attachments.map(a=>a.id))!==JSON.stringify((event?.attachments||[]).map(a=>a.id));
   const submitting=useRef(false);
   const initial=useRef(JSON.stringify(draft));
-  const dirty=JSON.stringify(draft)!==initial.current;
+  const dirty=JSON.stringify(draft)!==initial.current||filesChanged;
   useEffect(()=>{if(!dirty)return;const before=e=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before);},[dirty]);
   function cancel(){if(!dirty||window.confirm(t('ui.inline.features.events.eventEditor.discard-unsaved-changes-3060b5')))onCancel();}
 
@@ -53,10 +57,11 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
 
   async function submit(action) {
     action.preventDefault();
-    if(saving||submitting.current)return;
+    if(saving||readingFiles||submitting.current)return;
     submitting.current=true;setFormError('');
     try {
       const payload = buildEventPayload(draft, timeZone);
+      if (!event?.isOccurrence && filesChanged) payload.attachments=attachments.map(a=>a.id?{id:a.id}:{name:a.name,data:a.data});
       if (isEditing) delete payload.type;
       if (event?.isOccurrence) {
         delete payload.isRecurring;
@@ -136,6 +141,7 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
         </div>
       </div>
     </div>}
+    <EventAttachments items={attachments} onChange={setAttachments} onReading={setReadingFiles} event={event} disabled={saving||Boolean(event?.isOccurrence)} readOnly={Boolean(event?.isOccurrence)}/>
     <details className="event-advanced" open={advancedOpen} onToggle={e=>setAdvancedOpen(e.currentTarget.open)}><summary><TablerIcon name="settings" size={16}/>{t('ui.inline.features.events.eventEditor.more-options-73a3f4')}<TablerIcon name="chevron-down" size={15}/></summary>
         <div className="event-color-field"><span>{t('calendarView.event.color')}</span><span className="event-color-options">{['#F5BC5A','#303030','#8EB1D7','#65A982','#D68B85','#A69BC8'].map(color=><button key={color} type="button" style={{background:color}} aria-label={color} aria-pressed={draft.color?.toUpperCase()===color} onClick={()=>copy('color',color)}>{draft.color?.toUpperCase()===color&&<TablerIcon name="check" size={13}/>}</button>)}<input type="color" aria-label={t('calendarView.event.color')} value={draft.color} onChange={e=>copy('color',e.target.value.toUpperCase())}/></span></div>
     <div className="event-attendee-group"><label className="event-field-label" htmlFor="event-attendee-input">{t('calendarView.event.attendees')}</label><div className="event-attendee-box"><div className="event-attendee-input"><TablerIcon name="users" size={19}/><textarea id="event-attendee-input" value={draft.attendeesText} onChange={e=>copy('attendeesText',e.target.value)} rows={2} placeholder={t('calendarView.event.attendeesHint')}/></div>{emails.length>0&&<div className="event-attendee-chips">{emails.map(email=><span className="event-email-chip" key={email}><i>{email.slice(0,1).toUpperCase()}</i><span>{email}</span><button type="button" aria-label={(t('ui.inline.features.events.eventEditor.remove-10c95f'))+email} onClick={()=>copy('attendeesText',emails.filter(item=>item!==email).join(', '))}><TablerIcon name="x" size={13}/></button></span>)}</div>}</div></div>
@@ -148,6 +154,6 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
       <p className="field-note">{t('calendarView.event.seriesNote')}</p>
     </>}
     </details></div>
-    <div className="button-row event-surface-footer"><button type="submit" disabled={saving||!draft.title.trim()}>{saving?t('common.loading'):isEditing?(task?t('chronosUx.saveTask'):t('calendarView.event.save')):task?(t('ui.inline.features.events.eventEditor.create-task-a42d32')):(t('ui.inline.features.events.eventEditor.create-event-bf5ffa'))}</button></div>
+    <div className="button-row event-surface-footer"><button type="submit" disabled={saving||readingFiles||!draft.title.trim()}>{saving?t('common.loading'):isEditing?(task?t('chronosUx.saveTask'):t('calendarView.event.save')):task?(t('ui.inline.features.events.eventEditor.create-task-a42d32')):(t('ui.inline.features.events.eventEditor.create-event-bf5ffa'))}</button></div>
   </form>;
 }

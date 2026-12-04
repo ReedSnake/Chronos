@@ -25,8 +25,12 @@ export class HttpClient {
     return this.#request('POST', path, body, { timeoutMs, headers });
   }
 
-  async patch(path, body, { headers } = {}) {
-    return this.#request('PATCH', path, body, { headers });
+  async patch(path, body, { headers, timeoutMs } = {}) {
+    return this.#request('PATCH', path, body, { headers, timeoutMs });
+  }
+
+  async download(path) {
+    return this.#request('GET',path,undefined,{timeoutMs:30000,responseType:'blob'});
   }
 
   async put(path, body) {
@@ -41,7 +45,7 @@ export class HttpClient {
     return this.#request('DELETE', path, undefined, { headers });
   }
 
-  async #request(method, path, body, { allowedStatusCodes = [], timeoutMs, headers = {} } = {}) {
+  async #request(method, path, body, { allowedStatusCodes = [], timeoutMs, headers = {}, responseType } = {}) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs || this.#timeoutMs);
 
@@ -60,6 +64,7 @@ export class HttpClient {
         ...(body === undefined ? {} : { body: binary ? body : JSON.stringify(body) }),
         signal: controller.signal,
       });
+      if (response.ok && responseType==='blob') return await response.blob();
       const payload = await this.#readPayload(response);
 
       if (!response.ok && !allowedStatusCodes.includes(response.status)) {

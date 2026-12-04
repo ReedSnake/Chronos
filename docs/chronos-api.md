@@ -341,3 +341,8 @@ This is the target contract used to update API documentation. The following impl
 - **Localized errors:** return a localized user-facing `message` while preserving stable `errorCode` values, and do not require clients to depend on a request ID; current errors return only `errorCode` and `requestId`.
 - **Linked attendee events:** create and maintain the attendee's personal-calendar copy after acceptance, and remove or update it when the source event or attendance changes.
 - **Pairing-request contract:** replace the email-based request payload with the documented `targetUserId` and optional `externalSubject` fields, and align responses and persistence with that contract.
+
+
+### Event attachments
+
+All editable event types support an optional `attachments` replacement array on create or update. It contains new files as `{ "name": "...", "data": "<base64>" }` and retained files as `{ "id": "..." }`. Omitting the field preserves existing attachments; an empty array removes all. Up to three files and 5 MiB total decoded bytes are permitted. Supported extensions: JPG/JPEG, PNG, WebP, GIF, PDF, TXT, CSV, ZIP, DOCX, XLSX and PPTX. Attachment metadata is returned with authenticated events; file bytes are never included in event JSON responses. Download through `GET /api/calendars/:id/events/:eventId/attachments/:attachmentId` with calendar read access. Files are served as downloads, not public URLs. Attachments belong to the series for recurring events; occurrence edits cannot change them. Public calendar links do not expose attachment metadata or bytes. Attachments are stored with the parent event and are removed when the event is deleted.

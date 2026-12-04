@@ -107,7 +107,7 @@ export function ApplicationPage() {
     const avatar = applicationContainer.userService.imageUrl(user?.avatarUrl);
     return <main className={"workspace"+(collapsed?" ux-sidebar-collapsed":"")}>
       <aside className="workspace-sidebar" onClickCapture={e=>{if(e.target.closest("a")&&document.querySelector('[data-unsaved="true"]')&&!window.confirm(t('workspace.discard'))){e.preventDefault();e.stopPropagation();}}}>
-        <Link className="workspace-logo" to={localizedPath('/')}><span className="workspace-logo-icon"><TablerIcon name="clock" size={25}/></span><span>chronos<span>.</span></span></Link>
+        <Link className="workspace-logo" to={localizedPath('/')}><span className="workspace-logo-icon chronos-logo-mark"><img src="/chronos-logo.png" alt="" width="44" height="44"/></span><span>chronos<span>.</span></span></Link>
         <div className="workspace-collapse-row"><button className="workspace-collapse" type="button" onClick={()=>setCollapsed(v=>!v)} aria-pressed={collapsed} title={t(collapsed?'workspace.expand':'workspace.collapse')} aria-label={t(collapsed?'workspace.expand':'workspace.collapse')}><TablerIcon name={collapsed?'chevron-right':'chevron-left'} size={18}/></button></div>
         <nav className="workspace-nav" aria-label={t('navigation.label')}>
           {items.map(([path, icon, label]) => signedIn
@@ -139,7 +139,7 @@ export function ApplicationPage() {
     <main className={isPublicHome ? "page public-home" : isAuthScreen ? "page auth-screen" : isSupportScreen ? (isSharedScreen ? "page support-screen shared-screen" : "page support-screen") : "page"}>
       <section className="application-shell">
         {!isPublicHome && <header className="application-header">
-          <Link className="brand" to={localizedPath('/')}>{isSupportScreen ? <><span className="brand-mark"><TablerIcon name="clock" size={21}/></span>chronos.</> : "Chronos"}</Link>
+          <Link className="brand" to={localizedPath('/')}><span className="brand-mark chronos-logo-mark"><img src="/chronos-logo.png" alt="" width="38" height="38"/></span><span>chronos.</span></Link>
           {!isAuthScreen && !isSupportScreen && <nav aria-label={t('navigation.label')} className="navigation">
             <NavLink className={getNavigationClass} to={localizedPath('/')} end>{t('navigation.home')}</NavLink>
             {signedIn && <NavLink className={getNavigationClass} to={localizedPath('/calendars')}>{t('navigation.calendars')}</NavLink>}

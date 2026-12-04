@@ -1,3 +1,4 @@
+import { EventAttachments } from './EventAttachments';
 import { useAuth } from '../auth/AuthContext';
 import { TaskCompletion, EventSymbol } from './CalendarEventActions';
 import { useState } from 'react';
@@ -40,6 +41,7 @@ export function EventDetails({ event, calendar, onClose, onEdit, onEditSeries, o
       {event.internationalName && <><dt>{t('calendarView.event.internationalName')}</dt><dd>{event.internationalName}</dd></>}
       {event.categories?.length > 0 && <><dt>{t('calendarView.categories')}</dt><dd>{event.categories.join(', ')}</dd></>}
     </dl>
+    {!!event.attachments?.length&&<EventAttachments items={event.attachments} event={event} readOnly/>}
 
     <div><strong>{t('calendarView.event.attendees')}</strong>{event.attendees?.length ? <ul className="event-participants">{event.attendees.map((attendee) => <li key={attendee.email}><span className="event-participant-avatar" aria-hidden="true">{attendee.email.slice(0,1).toUpperCase()}</span><span className="event-participant-text">{attendee.email}<small>{t(`statuses.${attendee.inviteStatus || 'pending'}`)}</small></span>
       {canInvite && onInvite && attendee.inviteStatus !== 'accepted' && attendee.inviteStatus !== 'declined' && <button type="button" disabled={busy || Boolean(sending)} onClick={() => void invite(attendee.email)}>{t(sending === attendee.email ? 'eventInvitations.sending' : attendee.invitationSentAt ? 'eventInvitations.resend' : 'eventInvitations.send')}</button>}</li>)}</ul> : <p>{t('calendarView.event.noAttendees')}</p>}</div>

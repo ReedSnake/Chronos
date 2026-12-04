@@ -125,7 +125,7 @@ function validateEventFilters(query, { allowTargetUserId = false } = {}) {
   };
 }
 
-const COMMON_FIELDS = ['title', 'description', 'color', 'isRecurring', 'recurrenceInterval', 'recurrenceEndDate', 'attendees', 'categories'];
+const COMMON_FIELDS = ['title', 'description', 'color', 'isRecurring', 'recurrenceInterval', 'recurrenceEndDate', 'attendees', 'categories', 'attachments'];
 const SPECIFIC_FIELDS = {
   arrangement: ['startsAt', 'endsAt', 'locationUrl', 'status'],
   task: ['deadline', 'status'],
@@ -184,6 +184,9 @@ function validateEventPayload(body, { existingType } = {}) {
       const emails = value.map((item) => typeof item === 'string' ? item.trim().toLowerCase() : '');
       if (emails.some((email) => email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) invalid('attendees must contain valid email addresses');
       values.attendees = [...new Set(emails)].map((email) => ({ email, inviteStatus: 'pending' }));
+    } else if (field === 'attachments') {
+      if (!Array.isArray(value) || value.length > 3) invalid('attachments must be an array of at most three files');
+      values.attachments = value;
     } else if (field === 'categories') {
       if (!Array.isArray(value) || value.length > 20) invalid('categories must be an array with at most 20 values');
       values.categories = value.length ? parseCategories(value) : [];
@@ -210,6 +213,7 @@ function validateEventOccurrenceUpdate(body, existingType) {
   if (['isRecurring', 'recurrenceInterval', 'recurrenceEndDate'].some((field) => Object.hasOwn(data, field))) {
     invalid('An individual occurrence cannot change recurrence settings');
   }
+  if (Object.hasOwn(data,'attachments')) invalid('Attachments belong to the recurring series');
   return validateEventUpdate(data, existingType);
 }
 

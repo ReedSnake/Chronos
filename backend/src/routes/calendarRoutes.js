@@ -23,6 +23,7 @@ router.use('/', memberManagementRouter);
 router.use('/', require('./eventInvitationRoutes').managementRouter);
 router.get('/:id/events', requireCalendarReadAccess, asyncHandler(eventController.list));
 router.post('/:id/events', authOrigin, requireCalendarWriteAccess, asyncHandler(eventController.create));
+router.get('/:id/events/:eventId/attachments/:attachmentId', requireCalendarReadAccess, asyncHandler(eventController.downloadAttachment));
 router.get('/:id/events/:eventId', requireCalendarReadAccess, asyncHandler(eventController.get));
 router.patch('/:id/events/:eventId', authOrigin, requireCalendarWriteAccess, asyncHandler(eventController.update));
 router.delete('/:id/events/:eventId', authOrigin, requireCalendarDeleteAccess, asyncHandler(eventController.remove));

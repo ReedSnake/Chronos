@@ -37,6 +37,8 @@
     "PAIRING_REQUEST_SENT": "If the address belongs to a verified Chronos user, an approval email has been sent."
   },
   "apiErrors": {
+    "INVALID_ATTACHMENTS": "Up to 3 files, 5 MB total. Images, PDF, Office, TXT, CSV and ZIP are supported.",
+    "ATTACHMENT_NOT_FOUND": "Could not download the file.",
     "REQUEST_FAILED": "The request could not be completed.",
     "REQUEST_TIMEOUT": "The request timed out. Please try again.",
     "INTERNAL_ERROR": "A server error occurred. Please try again later.",
@@ -1102,5 +1104,15 @@
     "registerSubtitle": "Make time for what matters with Chronos.",
     "registerPasswordHint": "At least 10 characters.",
     "registerAlready": "Already have an account?"
+  },
+  "eventAttachments": {
+    "title": "Attachments",
+    "add": "Add file",
+    "download": "Download",
+    "remove": "Remove",
+    "limitError": "Up to 3 files, 5 MB total. Images, PDF, Office, TXT, CSV and ZIP are supported.",
+    "readError": "Could not read the file.",
+    "downloadError": "Could not download the file.",
+    "seriesHint": "Attachments for recurring events are edited for the entire series."
   }
 }
