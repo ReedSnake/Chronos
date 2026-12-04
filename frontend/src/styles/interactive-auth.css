@@ -33,17 +33,16 @@
 
 .chronos-canvas { cursor: pointer; touch-action: pan-y; max-width: 100%; object-fit: contain; }
 
-.rabbit-playground { width: 100%; min-width: 0; }
-
-/* Keep ears visible at the top of a click-triggered jump. */
-.rabbit-art { overflow:visible; }
-
+.rabbit-playground { width:100%;min-width:0;min-height:0;display:flex;justify-content:center;align-items:center; }
+.chronos-mascot.rabbit-stage { width:min(100%,370px);height:310px;min-width:0;min-height:0;max-width:100%;aspect-ratio:auto;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;margin:0 auto;cursor:pointer; }
+.chronos-mascot.rabbit-stage[data-compact=true] { width:112px;height:95px;cursor:default; }
+.rabbit-stage > .rabbit-art { display:block;width:100%;height:100%;max-width:100%;max-height:100%;min-width:0;min-height:0;flex:0 1 auto;overflow:hidden; }
 /* Keep the normal authentication flow inside a single viewport. */
 .page.auth-screen { height:100dvh; min-height:0; padding:clamp(12px,2.5dvh,28px) clamp(16px,5vw,64px); overflow:auto; }
 .auth-screen .application-shell { min-height:100%; height:auto; }
 .auth-screen .application-header { flex:none; }
 .auth-screen .interactive-auth { gap:clamp(7px,1.35dvh,14px); padding:clamp(5px,1.2dvh,14px) 0; }
-.auth-screen .rabbit-playground .rabbit-stage { height:clamp(100px,calc(100dvh - 465px),300px) !important; }
+.auth-screen .rabbit-playground .rabbit-stage { width:min(100%,370px);height:clamp(100px,calc(100dvh - 465px),310px); }
 .auth-screen .interactive-auth h1 { font-size:clamp(21px,3.5dvh,27px); margin:0; }
 .auth-screen .interactive-auth .auth-form { gap:clamp(4px,1dvh,8px); }
 .auth-screen .interactive-auth .auth-form input { min-height:clamp(38px,6.2dvh,51px); padding:9px 15px; }
@@ -55,13 +54,15 @@
 @media (max-height:570px) and (min-width:850px) {
   .auth-screen .interactive-auth { width:min(100%,760px); grid-template-columns:minmax(0,1fr) minmax(0,350px); column-gap:34px; align-items:center; }
   .auth-screen .rabbit-playground { grid-column:1; grid-row:1 / span 7; }
-  .auth-screen .rabbit-playground .rabbit-stage { height:clamp(110px,45dvh,205px) !important; }
+  .auth-screen .rabbit-playground .rabbit-stage { width:min(100%,230px);height:clamp(110px,45dvh,205px); }
   .auth-screen .interactive-auth > :not(.rabbit-playground) { grid-column:2; }
 }
 @media (min-width:601px) and (max-width:900px) {
-  .auth-screen .rabbit-playground .rabbit-stage { height:clamp(105px,23dvh,205px) !important; }
+  .auth-screen .rabbit-playground .rabbit-stage { width:min(100%,225px);height:clamp(105px,23dvh,205px); }
 }
-@media (max-width:600px) { .auth-screen .rabbit-playground .rabbit-stage { height:clamp(78px,18dvh,145px) !important; } }
+@media (max-width:600px) { .auth-screen .rabbit-playground .rabbit-stage { width:min(100%,155px);height:clamp(82px,17dvh,145px); } }
+@media(max-width:380px){.auth-screen .rabbit-playground .rabbit-stage {width:min(100%,128px);height:clamp(74px,15dvh,120px);}}
+@media(max-height:650px) and (max-width:849px){.auth-screen .rabbit-playground .rabbit-stage {width:min(100%,145px);height:clamp(76px,16dvh,110px);}}
 
 /* Registration location preferences share one compact row. */
 .register-location-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }

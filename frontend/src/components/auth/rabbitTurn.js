@@ -1,6 +1,6 @@
 // Accumulate time only for rendered frames; a slow or hidden tab must not skip the turn.
 export function beginRabbitTurn(from, to) {
-  return { from, to, elapsed: 0, duration: Math.max(200, 1050 * Math.abs(to - from) / Math.PI) };
+  return { from, to, elapsed: 0, duration: Math.max(200, 1250 * Math.abs(to - from) / Math.PI) };
 }
 
 export function advanceRabbitTurn(turn, dt, reduced = false) {

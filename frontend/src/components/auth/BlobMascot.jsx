@@ -16,20 +16,20 @@ function RabbitArt({ pose }) {
   const cx = 180;
   // Orthographic projection of the front, profile and back silhouettes.
   const profile = Math.abs(side);
-  const hx = cx + 38 * side;
-  const bx = cx - 14 * side;
-  const hw = 66 - 12 * profile;
+  const hx = cx + 45 * side;
+  const bx = cx - 12 * side;
+  const hw = 66 - 24 * profile;
   const hy = 5 * pet;
-  const faceOpacity = smoothstep((front + .06) / .62);
-  const faceX = hx + 34 * side;
-  const faceScale = Math.max(.12, Math.abs(front));
-  const earSpread = 30 * Math.abs(front) + 7 * profile;
+  const faceOpacity = smoothstep((front + .10) / .35);
+  const faceX = hx + 27 * side;
+  const faceScale = Math.max(.08, Math.abs(front));
+  const earSpread = 30 * Math.abs(front) + 4 * profile;
   const earCenter = hx - 16 * side;
-  const tailX = bx - 63 * side;
+  const tailX = bx - 65 * side;
   const tailY = 251 - 5 * profile;
   const tailScale = .85 + .15 * Math.abs(front);
-  const tailOpacity = smoothstep((.82 - front) / .78);
-  const tailFront = smoothstep((.1 - front) / .45);
+  const tailOpacity = smoothstep((.55 - front) / .75);
+  const tailFront = smoothstep((.1 - front) / .40);
   const tail = opacity => <ellipse cx={tailX} cy={tailY} rx={23 * tailScale} ry={24} fill={paint('tail')} opacity={opacity} />;
   const earShape = 'M -22 8 C -30 -17 -37 -57 -29 -85 C -24 -106 -12 -118 3 -118 C 25 -118 35 -94 32 -66 C 29 -40 22 -10 15 8 Q -4 19 -22 8 Z';
   const body = `M ${hx} ${105 + hy}
@@ -50,7 +50,7 @@ function RabbitArt({ pose }) {
   }).sort((a,b) => Number(b.back) - Number(a.back));
   const closed = clamp((1 - eye) * 1.25, 0, 1);
   return (
-    <svg className="rabbit-art" viewBox="0 0 360 306" width="100%" height="100%" aria-hidden="true" focusable="false">
+    <svg className="rabbit-art" viewBox="0 -46 360 352" preserveAspectRatio="xMidYMid meet" width="100%" height="100%" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={id + '-body'} x1="22%" y1="100%" x2="75%" y2="4%">
           <stop offset="0" stopColor="#ffb447" />
@@ -113,7 +113,7 @@ function RabbitArt({ pose }) {
         </radialGradient>
       </defs>
       <ellipse cx={cx+x} cy="291" rx={85 - Math.abs(lift) * .6} ry="9" fill={paint('shadow')} opacity={1 - Math.min(.6, Math.abs(lift)/40)} />
-      <g transform={`translate(${cx+x} ${286+lift}) rotate(${lean}) scale(${1+squash*.45} ${1-squash}) translate(-180 -286)`}>
+      <g transform={`translate(${cx+x} ${286+lift}) rotate(${lean}) scale(${(1+squash*.45)*(1-.19*profile)} ${1-squash}) translate(-180 -286)`}>
         {tail(tailOpacity * (1-tailFront))}
         {[-1,1].map(sign => <ellipse key={sign} cx={bx + sign * (65 - 15 * profile) + side * 8} cy={251 - Math.max(0,sign * step)*7} rx={25 - 6*profile} ry={31 - 2*profile} fill={paint('foot')} opacity={1 - .22*profile*(sign*side>0?1:0)} />)}
         {ears.map(e => <g key={e.sign} transform={`translate(${e.x} ${e.y}) rotate(${e.angle}) scale(${e.scale} ${1-pet*.06})`}>
@@ -126,6 +126,7 @@ function RabbitArt({ pose }) {
         <path d={body} fill={paint('warm')} />
         <path d={body} fill={paint('rim')} />
         {tail(tailOpacity * tailFront)}
+        <path d={`M ${bx-29} 220 Q ${bx} 236 ${bx+29} 220`} fill="none" stroke="#a46c8f" strokeWidth="1.5" strokeLinecap="round" opacity={.16*smoothstep(-front)} />
         <g opacity={faceOpacity} transform={`translate(${faceX} ${151+hy}) scale(${faceScale} 1)`}>
           <ellipse cx="-35" cy="16" rx="19" ry="14" fill={paint('blush')} opacity={.85+pet*.15} />
           <ellipse cx="35" cy="16" rx="19" ry="14" fill={paint('blush')} opacity={.85+pet*.15} />
@@ -168,11 +169,11 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       if (e.pointerType === 'touch') return;
       const svg = el.querySelector('svg');
       const rect = svg.getBoundingClientRect();
-      const scale = Math.min(rect.width / 360, rect.height / 306);
+      const scale = Math.min(rect.width / 360, rect.height / 352);
       if (!scale) return;
       const now = performance.now();
       const px = (e.clientX - rect.left - (rect.width - 360*scale)/2) / scale;
-      const py = (e.clientY - rect.top - (rect.height - 306*scale)/2) / scale;
+      const py = (e.clientY - rect.top - (rect.height - 352*scale)/2) / scale - 46;
       const headX = 180 + p.x + Math.sin(p.yaw)*25;
       const headY = 115 + p.lift;
       const onHead = !compact && ((px-headX)/76)**2 + ((py-headY)/114)**2 < 1 && py < headY + 60;
@@ -278,8 +279,7 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
     };
   },[compact]);
 
-  return <div ref={stage} className="chronos-mascot rabbit-stage" data-pose={activity} aria-hidden="true"
-    style={{width:compact?112:'min(100%, 370px)',height:compact?95:'clamp(230px, 73vw, 310px)',aspectRatio:'auto',display:'grid',placeItems:'center',cursor:compact?'default':'pointer'}}>
+  return <div ref={stage} className="chronos-mascot rabbit-stage" data-pose={activity} data-yaw={pose.yaw.toFixed(3)} data-compact={compact?'true':undefined} aria-hidden="true">
     <RabbitArt pose={pose}/>
   </div>;
 }
