@@ -11,6 +11,19 @@ function luminance(hex) {
 export function calendarAccentStyle(color) {
   const accent = typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color.trim())
     ? color.trim() : DEFAULT_COLOR;
+  const channels = [1,3,5].map(index=>parseInt(accent.slice(index,index+2),16));
+  const [red,green,blue]=channels;
+  // Keep the saved calendar color; only saturated blue action surfaces need a darker shade for white text.
+  const isBlue=blue>red+18&&blue>green+8;
+  if(isBlue){
+    let action=accent;
+    let factor=1;
+    while(luminance(action)>.1833&&factor>.1){
+      factor-=.04;
+      action='#'+channels.map(c=>Math.round(c*factor).toString(16).padStart(2,'0')).join('');
+    }
+    return {'--calendar-color':accent,'--calendar-action-color':action,'--calendar-accent-ink':'#FFFFFF'};
+  }
   const light = luminance(accent);
   const ink = luminance('#303030');
   const contrast = (Math.max(light, ink) + 0.05) / (Math.min(light, ink) + 0.05);

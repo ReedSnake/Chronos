@@ -1,3 +1,4 @@
+import { TablerIcon } from '../components/layout/TablerIcon';
 import { validateAuthForm } from '../components/auth/authValidation';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -84,7 +85,7 @@ export function RegisterPage() {
   }
 
   return (
-    <InteractiveAuth variant="register" title={t('chronosUx.registerTitle')} subtitle={t('chronosUx.registerSubtitle')} error={error} submitting={submitting} success={status}>
+    <InteractiveAuth variant="register" title={t('register.title')} error={error} submitting={submitting} success={status}>
       {({ visible, setVisible, setFocus }) => <>
 
         <form className="auth-form register-auth-form" onSubmit={handleSubmit} noValidate>
@@ -98,16 +99,16 @@ export function RegisterPage() {
           <div className="register-location-fields">
             <div>
               <label htmlFor="register-country">{t('account.country.title')}</label>
-              <select id="register-country" value={country} onChange={event => setCountry(event.target.value)} required autoComplete="country" disabled={locationLoading || locationError}>
+              <div className="register-select"><TablerIcon name="world" size={17}/><select id="register-country" value={country} onChange={event => setCountry(event.target.value)} required autoComplete="country" disabled={locationLoading || locationError}>
                 <option value="">{t('account.country.select')}</option>
                 {localizedCountries.map(item => <option key={item.countryCode} value={item.countryCode}>{item.displayName}</option>)}
-              </select>
+              </select><TablerIcon name="chevron-down" size={14}/></div>
             </div>
             <div>
               <label htmlFor="register-time-zone">{t('register.timeZone')}</label>
-              <select id="register-time-zone" value={timeZone} onChange={event => setTimeZone(event.target.value)} required disabled={locationLoading || locationError}>
-                {(timeZones.length ? timeZones : [timeZone]).map(zone => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
-              </select>
+              <div className="register-select"><TablerIcon name="clock" size={17}/><select id="register-time-zone" value={timeZone} onChange={event => setTimeZone(event.target.value)} required disabled={locationLoading || locationError}>
+                {(timeZones.length ? timeZones : [timeZone]).map(zone => <option key={zone} value={zone}>{(zone==='Europe/Kiev'?'Europe/Kyiv':zone).replaceAll('_', ' ')}</option>)}
+              </select><TablerIcon name="chevron-down" size={14}/></div>
             </div>
           </div>
           {locationLoading && <small role="status">{t('register.locationLoading')}</small>}

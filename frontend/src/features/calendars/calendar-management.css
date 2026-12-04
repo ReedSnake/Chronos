@@ -196,3 +196,28 @@
 .cm-inspector .cm-modal-footer .cm-primary{flex:1;min-height:42px;border-radius:10px;font-size:14px;font-weight:600}
 .cm-create-dialog .cm-modal-footer .cm-primary{width:100%}
 @media(max-width:380px){.cm-inspector .cm-form-body,.cm-dialog .cm-modal-header,.cm-inspector .cm-modal-footer{padding-inline:14px}.cm-inspector .cm-property{font-size:12px}.cm-inspector .cm-color-row .cm-color-options{gap:5px}}
+
+/* Refine the calendar composer using the same compact controls as the task composer. */
+.event-dialog:has(.cm-create-dialog){width:min(410px,calc(100% - 24px));border-radius:18px}
+.cm-create-dialog .cm-modal-header{padding:15px 18px 10px}
+.cm-create-dialog .cm-modal-header h2{font-size:17px}
+.cm-create-dialog .cm-inspector .cm-form-body{padding:0 18px 8px;gap:7px}
+.cm-inspector .cm-structured-intro{padding:9px 11px 6px;background:#F1F5F9}
+.cm-inspector .cm-structured-intro .cm-identity-fields{display:grid;gap:2px}
+.cm-inspector .cm-structured-intro .cm-identity-fields .cm-name{font-size:15px;min-height:30px;padding:5px 2px;line-height:1.4}
+.cm-inspector .cm-structured-intro .cm-identity-fields .cm-description-input{font-size:13px;min-height:42px;padding:4px 2px;resize:vertical}
+.cm-inspector .cm-color-row{padding:9px 0 6px;gap:7px}
+.cm-inspector .cm-color-row .cm-color-options{gap:7px}
+.cm-inspector .cm-color-row .cm-color-options button{width:19px;height:19px}
+.cm-inspector .cm-color-options button[aria-pressed=true]{outline:1.5px solid #303030;outline-offset:2px}
+.cm-custom-color{position:relative;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1px dashed #30303045;color:#747b83;cursor:pointer}
+.cm-custom-color:focus-within{outline:2px solid var(--chronos-focus)}
+.cm-inspector .cm-custom-color input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0}
+.cm-inspector .cm-property{min-height:44px;padding:7px 0}
+.cm-inspector .cm-property select,.cm-inspector .cm-property input:not([type=checkbox]){background:#F1F5F9;min-height:32px}
+.cm-inspector .cm-private-note{background:#F5F8FB;border-radius:9px;padding:9px 10px;align-items:center}
+.cm-inspector .cm-private-note strong{font-size:12px}
+.cm-inspector .cm-private-note p{font-size:11px;margin-top:2px}
+.cm-create-dialog .cm-inspector .cm-modal-footer{padding:5px 18px 18px}
+.cm-create-dialog .cm-inspector .cm-modal-footer .cm-primary{min-height:40px}
+@media(max-width:380px){.cm-create-dialog .cm-inspector .cm-form-body,.cm-create-dialog .cm-modal-header,.cm-create-dialog .cm-inspector .cm-modal-footer{padding-inline:14px}.cm-inspector .cm-color-row .cm-color-options{gap:5px}}

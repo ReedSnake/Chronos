@@ -13,3 +13,10 @@ test('missing or invalid calendar colors fall back to the Chronos accent', () =>
     assert.deepEqual(calendarAccentStyle(color), {'--calendar-color':'#F5BC5A','--calendar-accent-ink':'#303030'});
   }
 });
+
+test('blue action buttons keep the original calendar color and use white text',()=>{
+  const style=calendarAccentStyle('#8EB1D7');
+  assert.equal(style['--calendar-color'],'#8EB1D7');
+  assert.equal(style['--calendar-accent-ink'],'#FFFFFF');
+  assert.match(style['--calendar-action-color'],/^#[0-9a-f]{6}$/);
+});

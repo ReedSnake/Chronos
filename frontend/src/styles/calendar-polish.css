@@ -97,7 +97,7 @@
 .chrono-calendar .overview-add,
 .chrono-calendar .day-board-bottom button,
 .chrono-calendar .ux-mobile-agenda .ux-primary {
-  background:var(--calendar-color);
+  background:var(--calendar-action-color,var(--calendar-color));
   color:var(--calendar-accent-ink);
 }
 .chrono-calendar .month-distribution i.task,
@@ -119,7 +119,7 @@
 .chrono-calendar .day-now-tag,
 .chrono-calendar .planner-day-lane .planner-now span,
 .chrono-calendar .chrono-filter summary>span {
-  background:var(--calendar-color);
+  background:var(--calendar-action-color,var(--calendar-color));
   color:var(--calendar-accent-ink);
 }
 .chrono-calendar .planner-week-head.today,

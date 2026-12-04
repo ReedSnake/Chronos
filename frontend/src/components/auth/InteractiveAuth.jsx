@@ -10,7 +10,7 @@ function focusKind(target) {
   return target.tagName === 'INPUT' ? 'reading' : '';
 }
 
-export function InteractiveAuth({ title, children, error, success, submitting, variant = 'login', subtitle }) {
+export function InteractiveAuth({ title, children, error, success, submitting, variant = 'login' }) {
   const [focus, setFocus] = useState('');
   const [visible, setVisible] = useState(false);
   const [caret, setCaret] = useState(null);
@@ -26,7 +26,8 @@ export function InteractiveAuth({ title, children, error, success, submitting, v
     <section className={'interactive-auth'+(variant==='register'?' register-auth':'')} onInput={readCaret} onSelect={readCaret} onKeyUp={readCaret} onFocusCapture={event => { setFocus(focusKind(event.target)); if (focusKind(event.target) === 'reading') readCaret(event); }}
       onBlurCapture={event => setFocus(event.currentTarget.contains(event.relatedTarget) ? focusKind(event.relatedTarget) : '')}>
       <RabbitPlayground mood={mood} caret={caret} />
-      {variant==='register'?<div className="register-auth-card"><header className="register-auth-heading"><h1>{title}</h1>{subtitle&&<p>{subtitle}</p>}</header>{children({ visible, setVisible, setFocus })}</div>:<><h1>{title}</h1>{children({ visible, setVisible, setFocus })}</>}
+      <h1>{title}</h1>
+      {children({ visible, setVisible, setFocus })}
     </section>
   );
 }

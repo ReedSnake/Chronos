@@ -187,6 +187,11 @@ export function Dashboard({ user }) {
     <div className="dashboard-overview">
       <section className="overview-card overview-schedule home-schedule" aria-busy={loading}>
         <header><h3>{t('ui.inline.features.dashboard.dashboard.daily-schedule-b60425')}</h3><button className="overview-arrow schedule-create" type="button" title={c.add} aria-label={c.add} disabled={busy||loading||!editable.length} onClick={()=>openCreate()}><Icon name="plus" size={19}/></button></header>
+      <div className="home-week home-schedule-week">
+        <header><h3>{new Date(activeDay+'T12:00:00Z').toLocaleDateString(locale,{month:'long',year:'numeric',timeZone:'UTC'})}</h3><div className="home-week-arrows"><button className="overview-arrow" type="button" aria-label={c.previous} onClick={()=>setOffset(n=>n-1)}><Icon name="chevron-left" size={17}/></button><button className="overview-arrow" type="button" aria-label={c.next} onClick={()=>setOffset(n=>n+1)}><Icon name="chevron-right" size={17}/></button></div></header>
+        <OverviewWeek days={range.days} day={activeDay} today={actualToday} onDaySelect={setSelected}/>
+        {(offset!==0||activeDay!==actualToday)&&<div className="home-week-footer"><button type="button" className="home-completed" onClick={()=>{setOffset(0);setSelected(null)}}>{t('chronosUx.backToToday')}</button></div>}
+      </div>
         <OverviewScheduleList schedule={schedule} onSelect={openEvent} loading={loading} error={error?c.error:''} timeFormat={timeFormat}/>
       </section>
       <section className="overview-card overview-tasks home-tasks" aria-busy={taskLoading}>
@@ -195,11 +200,6 @@ export function Dashboard({ user }) {
         {taskScope==='overdue'&&<p className="overview-date">{t('ui.inline.features.dashboard.dashboard.past-365-days-ec4db7')}{overdueData.partial?' · '+c.partial:''}</p>}
         <OverviewTasksTable tasks={visibleTasks} zone={zone} onSelect={openEvent} loading={taskLoading} error={taskError?c.error:''} timeFormat={timeFormat} emptyLabel={scopedTasks.length&&!visibleTasks.length?(t('ui.inline.features.dashboard.dashboard.all-tasks-completed-7141c5')):(t('ui.inline.features.dashboard.dashboard.no-tasks-in-the-selected-period-7ff624'))}/>
         {scopedDone>0&&<button className="home-completed" type="button" aria-pressed={showCompleted} onClick={()=>setShowCompleted(v=>!v)}>{showCompleted?(t('ui.inline.features.dashboard.dashboard.hide-completed-6a372e')):(t('ui.inline.features.dashboard.dashboard.show-completed-5c7f68'))} · {scopedDone}</button>}
-      </section>
-      <section className="overview-card home-week">
-        <header><h3>{new Date(activeDay+'T12:00:00Z').toLocaleDateString(locale,{month:'long',year:'numeric',timeZone:'UTC'})}</h3><div className="home-week-arrows"><button className="overview-arrow" type="button" aria-label={c.previous} onClick={()=>setOffset(n=>n-1)}><Icon name="chevron-left" size={17}/></button><button className="overview-arrow" type="button" aria-label={c.next} onClick={()=>setOffset(n=>n+1)}><Icon name="chevron-right" size={17}/></button></div></header>
-        <OverviewWeek days={range.days} day={activeDay} today={actualToday} onDaySelect={setSelected}/>
-        {(offset!==0||activeDay!==actualToday)&&<div className="home-week-footer"><button type="button" className="home-completed" onClick={()=>{setOffset(0);setSelected(null)}}>{t('chronosUx.backToToday')}</button></div>}
       </section>
       <section className="overview-card home-actions">
         <header><h3>{t('ui.inline.features.dashboard.dashboard.quick-actions-06d006')}</h3></header>
