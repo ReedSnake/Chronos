@@ -1097,6 +1097,10 @@
     "openCalendar": "Відкрити",
     "calendarViewShort": "Вигляд",
     "calendarDurationShort": "Тривалість подій",
-    "privateCalendarHint": "Доступ можна надати після створення."
+    "privateCalendarHint": "Доступ можна надати після створення.",
+    "registerTitle": "Створити акаунт",
+    "registerSubtitle": "Організуйте свій час із Chronos.",
+    "registerPasswordHint": "Щонайменше 10 символів.",
+    "registerAlready": "Вже маєте акаунт?"
   }
 }

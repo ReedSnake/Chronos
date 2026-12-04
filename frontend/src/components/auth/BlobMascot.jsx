@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { beginRabbitTurn, advanceRabbitTurn } from './rabbitTurn';
+import { beginRabbitTurn, advanceRabbitTurn, rabbitPoseWeights } from './rabbitTurn';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ease = (a, b, dt, ms) => a + (b - a) * (1 - Math.exp(-dt / ms));
@@ -10,9 +10,11 @@ const isPrivate = mood => mood === 'private' || mood === 'peek';
 function RabbitArt({ pose }) {
   const id = useId();
   const paint = name => `url(#${id}-${name})`;
-  const { yaw, x, lift, lean, squash, pet, eye, gx, gy, ear, step } = pose;
-  const side = Math.sin(yaw);
-  const front = Math.cos(yaw);
+  const { x, lift, lean, squash, pet, eye, gx, gy, ear, step } = pose;
+  // The original front drawing stays flat. Side and back are separate illustrated poses.
+  const weights = rabbitPoseWeights(pose.yaw, pose.reduced);
+  const side = 0;
+  const front = 1;
   const cx = 180;
   // Orthographic projection of the front, profile and back silhouettes.
   const profile = Math.abs(side);
@@ -113,8 +115,8 @@ function RabbitArt({ pose }) {
         </radialGradient>
       </defs>
       <ellipse cx={cx+x} cy="291" rx={85 - Math.abs(lift) * .6} ry="9" fill={paint('shadow')} opacity={1 - Math.min(.6, Math.abs(lift)/40)} />
-      <g transform={`translate(${cx+x} ${286+lift}) rotate(${lean}) scale(${(1+squash*.45)*(1-.19*profile)} ${1-squash}) translate(-180 -286)`}>
-        {tail(tailOpacity * (1-tailFront))}
+      <g transform={`translate(${cx+x} ${286+lift}) rotate(${lean}) scale(${1+squash*.45} ${1-squash}) translate(-180 -286)`}>
+        <g opacity={weights.front}>
         {[-1,1].map(sign => <ellipse key={sign} cx={bx + sign * (65 - 15 * profile) + side * 8} cy={251 - Math.max(0,sign * step)*7} rx={25 - 6*profile} ry={31 - 2*profile} fill={paint('foot')} opacity={1 - .22*profile*(sign*side>0?1:0)} />)}
         {ears.map(e => <g key={e.sign} transform={`translate(${e.x} ${e.y}) rotate(${e.angle}) scale(${e.scale} ${1-pet*.06})`}>
           <path d={earShape} fill={paint('ear')} />
@@ -125,8 +127,7 @@ function RabbitArt({ pose }) {
         <path d={body} fill={paint('blue')} />
         <path d={body} fill={paint('warm')} />
         <path d={body} fill={paint('rim')} />
-        {tail(tailOpacity * tailFront)}
-        <path d={`M ${bx-29} 220 Q ${bx} 236 ${bx+29} 220`} fill="none" stroke="#a46c8f" strokeWidth="1.5" strokeLinecap="round" opacity={.16*smoothstep(-front)} />
+
         <g opacity={faceOpacity} transform={`translate(${faceX} ${151+hy}) scale(${faceScale} 1)`}>
           <ellipse cx="-35" cy="16" rx="19" ry="14" fill={paint('blush')} opacity={.85+pet*.15} />
           <ellipse cx="35" cy="16" rx="19" ry="14" fill={paint('blush')} opacity={.85+pet*.15} />
@@ -140,6 +141,25 @@ function RabbitArt({ pose }) {
           </g>)}
           <path d="M -6 7 Q -7 3 -3.8 3 Q 0 2 3.8 3 Q 7 3 6 7 Q 4 11 0 11 Q -4 11 -6 7Z" fill={paint('nose')} />
           <path d={`M 0 11 V 14 M ${-9-pet} ${15-pet} Q ${-4-pet} ${20+pet} 0 15 Q ${4+pet} ${20+pet} ${9+pet} ${15-pet}`} stroke="#4a3156" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        </g>
+        {/* Separate hand-shaped profile: a single eye, a cheek and a small rear tail. */}
+        <g opacity={weights.side}>
+          <ellipse cx="119" cy="248" rx="23" ry="24" fill={paint('tail')}/>
+          <g transform="translate(167 126) rotate(-15) scale(.86 .94)"><path d={earShape} fill={paint('ear')}/><path d={earShape} fill={paint('earLight')}/></g>
+          <g transform="translate(193 128) rotate(10)"><path d={earShape} fill={paint('ear')}/><path d={earShape} fill={paint('earLight')}/></g>
+          <path d="M 178 105 C 222 102 248 126 246 155 C 245 166 255 167 258 176 Q 259 184 244 189 C 228 197 218 197 213 201 C 232 220 246 255 226 275 C 212 290 158 293 135 279 C 107 263 119 225 140 203 C 152 190 133 179 134 154 C 133 128 150 109 178 105Z" fill={paint('body')}/>
+          <path d="M 178 105 C 222 102 248 126 246 155 C 245 166 255 167 258 176 Q 259 184 244 189 C 228 197 218 197 213 201 C 232 220 246 255 226 275 C 212 290 158 293 135 279 C 107 263 119 225 140 203 C 152 190 133 179 134 154 C 133 128 150 109 178 105Z" fill={paint('warm')}/>
+          <ellipse cx="205" cy="164" rx="19" ry="13" fill={paint('blush')}/>
+          <ellipse cx="224" cy="151" rx="6.5" ry="9" fill={paint('iris')}/><circle cx="222" cy="148" r="1.8" fill="#fff7fc"/>
+          <path d="M 250 173 Q 256 170 258 175 Q 257 179 252 178Z" fill={paint('nose')}/>
+          <path d="M 251 180 Q 247 186 241 183" fill="none" stroke="#4a3156" strokeWidth="1.6" strokeLinecap="round"/>
+        </g>
+        {/* Rear view is a stable two-dimensional illustration, not a projection. */}
+        <g opacity={weights.back}>
+          {[-1,1].map(sign=><g key={sign} transform={`translate(${180+sign*30} 130) rotate(${sign*12})`}><path d={earShape} fill={paint('ear')}/><path d={earShape} fill={paint('earLight')}/></g>)}
+          <path d={body} fill={paint('body')}/><path d={body} fill={paint('blue')}/><path d={body} fill={paint('warm')}/><path d={body} fill={paint('rim')}/>
+          <ellipse cx="180" cy="252" rx="27" ry="25" fill={paint('tail')}/>
         </g>
       </g>
     </svg>
@@ -161,7 +181,7 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
     let raf = 0, last = performance.now(), lastPaint = 0, visible = true;
     let blinkAt = last+4200, blinkStart = -Infinity, clickAt = -Infinity;
     let mode = current.current.mood, modeAt = last, caretAt = -Infinity, oldCaret = current.current.caret;
-    let turnDirection = 1, phase = 0;
+    let phase = 0;
     let transition = null;
     let lastActivity = '';
 
@@ -174,7 +194,7 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       const now = performance.now();
       const px = (e.clientX - rect.left - (rect.width - 360*scale)/2) / scale;
       const py = (e.clientY - rect.top - (rect.height - 352*scale)/2) / scale - 46;
-      const headX = 180 + p.x + Math.sin(p.yaw)*25;
+      const headX = 180 + p.x;
       const headY = 115 + p.lift;
       const onHead = !compact && ((px-headX)/76)**2 + ((py-headY)/114)**2 < 1 && py < headY + 60;
       pointer = { x: clamp((px-180)/185,-1,1), y: clamp((py-150)/145,-1,1), at: now, onHead, since: onHead && pointer.onHead ? pointer.since : now };
@@ -195,15 +215,15 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       const dt = Math.max(0, Math.min(48, now-last));
       last=lastPaint=now;
       const reduced = motion.matches;
+      p.reduced = reduced;
       const { mood: nextMode, caret: cursor } = current.current;
       const privacy = isPrivate(nextMode);
       if (nextMode !== mode) {
         if (privacy !== isPrivate(mode)) {
           if (privacy) {
-            turnDirection = p.yaw < -.08 ? -1 : p.yaw > .08 ? 1 : pointer.x < -.2 ? -1 : 1;
             clickAt = -Infinity;
           }
-          const to = privacy ? turnDirection*Math.PI : 0;
+          const to = privacy ? Math.PI : 0;
           // A finite timeline makes the rotation visible from beginning to end.
           // Interruptions continue from the actual current angle.
           transition = beginRabbitTurn(p.yaw, to);
@@ -218,7 +238,7 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       const petting = !turning && !jumping && pointer.onHead && now-pointer.since>260;
       const reading = !turning && !petting && mode==='reading' && caretAt>pointer.at && now-caretAt<1800;
       const following = !turning && !jumping && !petting && !reading && now-pointer.at<3800 && mode!=='loading';
-      const targetX = turning ? 0 : petting || jumping ? p.x : following ? pointer.x*48 : reading ? ((cursor??.5)-.5)*23 : 0;
+      const targetX = 0;
       const distance = targetX-p.x;
       const moving = !turning && !jumping && !petting && !reduced && Math.abs(distance)>3;
       if (moving) phase+=dt/840*Math.PI*2;
@@ -238,26 +258,25 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
         p.yaw = frame.yaw;
         // Small alternating foot movements and a gentle weight shift accompany the turn.
         turningStep = Math.sin(progress*Math.PI*4)*Math.sin(progress*Math.PI);
-        turnLift = -Math.abs(turningStep)*3.5;
-        turnLean = Math.sign(transition.to-transition.from)*Math.sin(Math.PI*progress)*2.8;
+        turnLift = -Math.sin(Math.PI*progress)*10;
+        turnLean = Math.sign(transition.to-transition.from)*Math.sin(Math.PI*progress)*2;
         if (progress>=1) transition=null;
       } else {
-        const targetYaw = privacy ? turnDirection*Math.PI : petting ? 0 : following ? pointer.x*.53 : 0;
-        p.yaw=k(p.yaw,targetYaw,240);
+        p.yaw = privacy ? Math.PI : 0;
       }
       p.step=k(p.step,reduced?0:turning?turningStep:moving?Math.sin(phase)*.75:0,85);
       p.x=k(p.x,targetX,turning?250:320);
       p.lift=k(p.lift,reduced?0:turning?turnLift:-hop-celebrate-surprise,jumping?35:115);
       p.pet=k(p.pet,petting?1:0,380);
-      p.lean=k(p.lean,reduced?0:turning?turnLean:moving?clamp(distance*.085,-5,5):petting?pointer.x*3:following?pointer.x*2.5:0,230);
+      p.lean=k(p.lean,reduced?0:turning?turnLean:moving?clamp(distance*.085,-5,5):petting?pointer.x*1.2:0,230);
       p.squash=k(p.squash,p.pet*.06+jumpSquash+(reduced?0:moving?Math.cos(phase)*.015:Math.sin(now/1050)*.006),170);
       p.ear=k(p.ear,reduced||turning?0:moving?Math.sin(phase)*.8:Math.sin(now/1300)*.12,200);
       if(now>=blinkAt){blinkStart=now;blinkAt=now+3500+Math.random()*3200;}
       const blinkAge=(now-blinkStart)/300;
       const blink= !reduced&&blinkAge>=0&&blinkAge<=1 ? 1-.95*Math.sin(blinkAge*Math.PI):1;
       p.eye=k(p.eye,petting?.04:blink,petting?140:75);
-      p.gx=k(p.gx,turning?0:reading?((cursor??.5)-.5)*7:pointer.x*3.5,150);
-      p.gy=k(p.gy,turning?0:reading?3:pointer.y*2.4,150);
+      p.gx=k(p.gx,turning?0:reading?((cursor??.5)-.5)*7:following?pointer.x*3.5:0,150);
+      p.gy=k(p.gy,turning?0:reading?3:following?pointer.y*2.4:0,150);
       const nextActivity=privacy?(transition?'turning':'away'):transition?'returning':jumping?'jumping':petting?'petting':moving?'running':mode;
       if(nextActivity!==lastActivity){lastActivity=nextActivity;setActivity(nextActivity);}
       setPose({...p});

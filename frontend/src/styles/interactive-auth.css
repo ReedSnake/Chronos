@@ -76,3 +76,31 @@
 .auth-message { display:block; padding:10px 12px; border-radius:12px; text-align:left!important; line-height:1.45; font-size:12px!important; }
 .auth-message-error { background:var(--chronos-danger-soft);color:var(--chronos-danger); }
 .auth-message-success { background:#e2f3e9;color:var(--chronos-success); }
+
+/* Registration has its own compact composition; login stays unchanged. */
+.auth-screen .interactive-auth.register-auth { width:min(100%,760px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,410px);align-items:center;gap:clamp(20px,5vw,64px);padding:14px 0;margin:auto; }
+.auth-screen .register-auth .rabbit-playground { grid-column:1;grid-row:auto;align-self:center; }
+.auth-screen .register-auth .rabbit-stage { width:min(100%,295px);height:clamp(160px,38dvh,290px); }
+.auth-screen .register-auth .register-auth-card { grid-column:2;display:grid;min-width:0;gap:14px;padding:24px;background:var(--chronos-surface);border-radius:22px; }
+.auth-screen .register-auth-heading { display:grid;gap:5px;margin-bottom:2px; }
+.auth-screen .register-auth-heading h1 { text-align:left;font-size:25px;line-height:1.15; }
+.auth-screen .register-auth-heading p { text-align:left;font-size:13px;line-height:1.45;color:var(--chronos-muted); }
+.auth-screen .register-auth .register-auth-form { gap:6px; }
+.auth-screen .register-auth .auth-form label { margin-top:5px;font-size:12px;font-weight:550; }
+.auth-screen .register-auth .auth-form input,.auth-screen .register-auth .register-location-fields select { min-height:42px;border:1px solid #30303013;border-radius:11px;background:#F1F5F9;box-shadow:none;font-size:14px; }
+.auth-screen .register-auth .auth-form input:focus,.auth-screen .register-auth .register-location-fields select:focus-visible { background:white;outline:1.5px solid var(--chronos-accent);outline-offset:0; }
+.auth-screen .register-auth .register-password-hint { color:var(--chronos-muted);font-size:11px;line-height:1.4;margin:1px 0 3px; }
+.auth-screen .register-auth .register-location-fields { gap:8px; }
+.auth-screen .register-auth .register-location-fields select { padding:8px; }
+.auth-screen .register-auth .auth-form button[type=submit] { min-height:44px;border-radius:11px;margin-top:10px; }
+.auth-screen .register-auth .register-sign-in { color:var(--chronos-muted);font-size:12px;line-height:1.5; }
+.auth-screen .register-auth .register-sign-in a { color:var(--chronos-ink);font-weight:600; }
+@media(max-width:720px){
+  .auth-screen .interactive-auth.register-auth { width:min(100%,410px);grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 0; }
+  .auth-screen .register-auth .rabbit-playground,.auth-screen .register-auth .register-auth-card { grid-column:1;grid-row:auto; }
+  .auth-screen .register-auth .rabbit-stage { width:min(100%,155px);height:clamp(82px,15dvh,130px); }
+  .auth-screen .register-auth .register-auth-card { padding:18px;gap:12px;border-radius:18px; }
+  .auth-screen .register-auth-heading h1 { font-size:23px; }
+}
+@media(max-width:380px){.auth-screen .register-auth .register-location-fields{grid-template-columns:minmax(0,1fr)}.auth-screen .register-auth .register-auth-card{padding:15px}}
+@media(max-height:650px) and (min-width:721px){.auth-screen .register-auth .register-auth-card{padding:18px;gap:9px}.auth-screen .register-auth .auth-form input,.auth-screen .register-auth .register-location-fields select{min-height:38px}.auth-screen .register-auth .register-auth-form{gap:4px}}

@@ -1097,6 +1097,10 @@
     "openCalendar": "Open",
     "calendarViewShort": "View",
     "calendarDurationShort": "Event duration",
-    "privateCalendarHint": "Share access after creation."
+    "privateCalendarHint": "Share access after creation.",
+    "registerTitle": "Create your account",
+    "registerSubtitle": "Make time for what matters with Chronos.",
+    "registerPasswordHint": "At least 10 characters.",
+    "registerAlready": "Already have an account?"
   }
 }

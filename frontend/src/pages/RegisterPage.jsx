@@ -84,16 +84,17 @@ export function RegisterPage() {
   }
 
   return (
-    <InteractiveAuth title={t('register.title')} error={error} submitting={submitting} success={status}>
+    <InteractiveAuth variant="register" title={t('chronosUx.registerTitle')} subtitle={t('chronosUx.registerSubtitle')} error={error} submitting={submitting} success={status}>
       {({ visible, setVisible, setFocus }) => <>
 
-        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <form className="auth-form register-auth-form" onSubmit={handleSubmit} noValidate>
           <label htmlFor="register-name">{t('register.name')}</label>
           <input id="register-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} autoComplete="name" />
           <label htmlFor="register-email">{t('common.email')}</label>
           <input id="register-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={254} autoComplete="email" />
           <label htmlFor="register-password">{t('register.password')}</label>
-          <PasswordField id="register-password" visible={visible} setVisible={setVisible} setFocus={setFocus} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} autoComplete="new-password" />
+          <PasswordField id="register-password" visible={visible} setVisible={setVisible} setFocus={setFocus} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={10} autoComplete="new-password" aria-describedby="register-password-hint" />
+          <small className="register-password-hint" id="register-password-hint">{t('chronosUx.registerPasswordHint')}</small>
           <div className="register-location-fields">
             <div>
               <label htmlFor="register-country">{t('account.country.title')}</label>
@@ -116,7 +117,7 @@ export function RegisterPage() {
         {status && <p className="auth-message auth-message-success" role="status">{status}</p>}
         {error && <p className="auth-message auth-message-error" role="alert">{error}</p>}
         {showResend && <ResendVerificationForm initialEmail={email} />}
-        <p><Link to={localizedPath('/login')} state={location.state}>{t('register.signIn')}</Link></p>
+        <p className="register-sign-in">{t('chronosUx.registerAlready')} <Link to={localizedPath('/login')} state={location.state}>{t('common.signIn')}</Link></p>
     </>}
     </InteractiveAuth>
   );
