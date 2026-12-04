@@ -1,6 +1,12 @@
 /* Workspace chrome stays stable while only the route content fades in. */
-.workspace-main.has-topbar { --workspace-topbar-space:58px; }
-.workspace-topbar { display:flex; align-items:center; justify-content:flex-end; min-height:42px; margin:0 0 16px; }
+.workspace > div.workspace-main {
+  --workspace-edge:12px;
+  --workspace-topbar-height:44px;
+  --workspace-topbar-gap:6px;
+  --workspace-topbar-space:calc(var(--workspace-topbar-height) + var(--workspace-topbar-gap));
+  padding-block:var(--workspace-edge);
+}
+.workspace-topbar { display:flex; align-items:center; justify-content:flex-end; min-height:var(--workspace-topbar-height); margin:0 0 var(--workspace-topbar-gap); flex:none; }
 .workspace-topbar-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; min-width:0; }
 .workspace-topbar button,.workspace-collapse { display:flex; align-items:center; justify-content:center; gap:9px; border:1px solid #3030300d; border-radius:10px; background:var(--chronos-surface); color:var(--chronos-ink); font:inherit; cursor:pointer; transition:background-color var(--chronos-motion-normal) ease,box-shadow var(--chronos-motion-normal) ease; }
 .workspace-topbar button:hover,.workspace-collapse:hover { background:#f7f9fc; box-shadow:0 2px 7px #3030300a; }
@@ -8,8 +14,8 @@
 .workspace-collapse-row { display:flex; justify-content:flex-end; margin-block:-30px -26px; }
 .workspace-collapse { width:30px; height:30px; background:transparent; border:0; }
 .workspace.ux-sidebar-collapsed .workspace-collapse-row { justify-content:center; margin-block:-14px -12px; }
-.workspace-main.has-topbar>.tb-page { height:calc(100dvh - 48px - var(--workspace-topbar-space)); }
-.workspace-main.has-topbar>.chrono-calendar { height:calc(100dvh - 60px - var(--workspace-topbar-space)); }
+.workspace-main.has-topbar>.tb-page { height:max(360px,calc(100dvh - 2 * var(--workspace-edge) - var(--workspace-topbar-space))); }
+.workspace-main.has-topbar>.chrono-calendar { height:max(440px,calc(100dvh - 2 * var(--workspace-edge) - var(--workspace-topbar-space))); }
 .workspace .workspace-nav-link { transition:background-color var(--chronos-motion-normal) var(--chronos-motion-ease),color var(--chronos-motion-normal) var(--chronos-motion-ease); }
 .workspace .dash-focused { max-width:1280px; gap:16px; }
 .dash-focused .dash-header { padding:2px 0 7px; }
@@ -44,7 +50,7 @@
 @media(max-width:1100px) { .dash-focus-grid { grid-template-columns:minmax(0,1.55fr) minmax(210px,1fr); gap:12px; } .dash-focused .dash-card { padding:14px; } }
 @media(max-width:850px) { .workspace-collapse-row { display:none; } .dash-focus-grid { grid-template-columns:minmax(0,1fr); } .dash-focus-main,.dash-focus-side { gap:12px; } .dash-focused .dash-side-widgets { grid-template-columns:minmax(0,1fr); } .workspace-main.has-topbar>.tb-page { height:auto; min-height:0; } }
 @media(max-width:700px) { .workspace-main.has-topbar>.chrono-calendar { height:auto; min-height:0; } }
-@media(max-width:540px) { .workspace-main.has-topbar { display:flex; flex-direction:column; } .workspace-main.has-topbar>.workspace-mobile-actions { order:0; } .workspace-main.has-topbar>.workspace-topbar { order:-1; } .workspace-topbar { margin-bottom:12px; } .workspace-topbar-actions { width:100%; } .dash-focused .dash-side-widgets { grid-template-columns:minmax(0,1fr); } .dash-focused .dash-event-list,.dash-focused .dash-task-list { max-height:none; } }
+@media(max-width:540px) { .workspace-main.has-topbar { display:flex; flex-direction:column; } .workspace-main.has-topbar>.workspace-mobile-actions { order:0; } .workspace-main.has-topbar>.workspace-topbar { order:-1; } .workspace-topbar { margin-bottom:var(--workspace-topbar-gap); } .workspace-topbar-actions { width:100%; } .dash-focused .dash-side-widgets { grid-template-columns:minmax(0,1fr); } .dash-focused .dash-event-list,.dash-focused .dash-task-list { max-height:none; } }
 @media(prefers-reduced-motion:reduce) { .workspace .workspace-nav-link,.workspace-topbar button,.workspace-collapse { transition:none; } }
 
 .dash-task-header-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
@@ -67,8 +73,8 @@
 .workspace .dashboard-home{width:100%;max-width:1280px;grid-template-columns:minmax(0,1fr);gap:14px;container-type:inline-size;align-items:start}
 .dashboard-home>.dash-calendar-disclosure{grid-column:1;grid-row:auto}
 .dashboard-home>.dash-header,.dashboard-home>.dashboard-overview{grid-column:1;min-width:0}
-.dashboard-home .dash-header{padding:2px 0 6px}
-.dashboard-home .dash-header h1{font-size:clamp(26px,2.6vw,36px);text-transform:capitalize}
+.dashboard-home .dash-header{padding:0 0 2px}
+.dashboard-home .dash-header h1{margin-top:4px;font-size:clamp(26px,2.6vw,36px);text-transform:capitalize}
 .dashboard-overview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(128px,auto) minmax(112px,auto) minmax(230px,1fr);grid-template-areas:"schedule tasks week" "schedule tasks actions" "schedule upcoming completion";gap:10px;min-height:540px}
 .dashboard-overview button{font:inherit;font-size:12px;color:inherit;border:0;background:none;cursor:pointer;padding:0;border-radius:7px}
 .dashboard-overview button:disabled{cursor:not-allowed;opacity:.5}
@@ -127,3 +133,19 @@
 .workspace-sidebar .workspace-language { min-width:0; }
 .workspace-sidebar .workspace-language select { min-width:0; max-width:100%; box-sizing:border-box; }
 .workspace-sidebar .workspace-language-compact select { width:100%; padding:8px 3px; font-size:12px; gap:2px; cursor:pointer; }
+
+/* Fit the desktop dashboard to the viewport, while retaining normal page scrolling
+   when the available space or content calls for it. Long lists scroll inside cards. */
+@media(min-width:1201px){
+  .workspace-main:has(>.dashboard-home){display:flex;flex-direction:column}
+  .workspace .dashboard-home{display:flex;flex:1 0 auto;flex-direction:column;align-items:stretch;margin-block:0;gap:10px}
+  .dashboard-home>.dashboard-overview{flex:1 0 480px;min-height:480px;grid-template-rows:auto auto minmax(0,1fr)}
+  .dashboard-overview .overview-card{padding:15px;gap:8px}
+  .dashboard-overview .overview-schedule-list,.dashboard-overview .overview-table,.dashboard-overview .overview-meeting-list{max-height:none;min-height:0;overflow:auto}
+  .dashboard-overview .overview-table,.dashboard-overview .overview-meeting-list{flex:0 1 auto}
+  .dashboard-overview .home-completion .overview-ring{width:min(100px,100%)}
+  .dashboard-overview .home-completed,.dashboard-overview .overview-add{flex-shrink:0}
+}
+@media(max-width:540px){
+  .workspace > div.workspace-main{--workspace-edge:10px}
+}

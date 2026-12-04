@@ -1,6 +1,6 @@
 /* Account settings: one continuous surface, a full-width cover and a narrow inspector. */
 .workspace-main:has(>.as-page){padding:24px clamp(16px,2vw,30px)}
-.as-page{min-height:calc(100dvh - 48px);background:#fff;border:1px solid #3030300a;border-radius:21px;color:#303030;overflow:hidden;box-shadow:0 4px 16px #30303005}
+.as-page{min-height:calc(100dvh - 2 * var(--workspace-edge, 12px));background:#fff;border:1px solid #3030300a;border-radius:21px;color:#303030;overflow:hidden;box-shadow:0 4px 16px #30303005}
 .as-page *{box-sizing:border-box}
 .as-page h1,.as-page h2,.as-page p{margin:0}
 .as-page button{cursor:pointer}

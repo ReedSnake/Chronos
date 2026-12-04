@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { applicationContainer } from '../app/applicationContainer';
 import { ResendVerificationForm } from '../components/auth/ResendVerificationForm';
 import { InteractiveAuth, PasswordField } from '../components/auth/InteractiveAuth';
@@ -9,6 +9,7 @@ import { formatCountryName } from '../i18n/formatters';
 import { getDeviceTimeZone } from '../utils/timeZone';
 
 export function RegisterPage() {
+  const location = useLocation();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -112,7 +113,7 @@ export function RegisterPage() {
         {status && <p role="status">{status}</p>}
         {error && <p role="alert">{error}</p>}
         {showResend && <ResendVerificationForm initialEmail={email} />}
-        <p><Link to={localizedPath('/login')}>{t('register.signIn')}</Link></p>
+        <p><Link to={localizedPath('/login')} state={location.state}>{t('register.signIn')}</Link></p>
     </>}
     </InteractiveAuth>
   );

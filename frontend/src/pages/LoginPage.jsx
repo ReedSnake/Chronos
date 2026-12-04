@@ -48,7 +48,7 @@ export function LoginPage() {
         </form>
         {error && <p role="alert">{error}</p>}
         <details><summary>{t('resendVerification.title')}</summary><ResendVerificationForm initialEmail={email} /></details>
-        <p><Link to={localizedPath('/register')}>{t('login.createAccount')}</Link></p>
+        <p><Link to={localizedPath('/register')} state={location.state}>{t('login.createAccount')}</Link></p>
     </>}
     </InteractiveAuth>
   );

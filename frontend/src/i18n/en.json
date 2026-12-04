@@ -420,6 +420,10 @@
     }
   },
   "calendarShare": {
+    "guestTitle": "Create your Chronos account",
+    "guestDescription": "You can browse this shared calendar without an account. Sign up to create your own calendars, manage tasks and use all Chronos features.",
+    "guestRegister": "Create an account",
+    "guestContinue": "Continue browsing",
     "invalid": "This calendar link is invalid, expired, or has been revoked.",
     "saveError": "Unable to update the calendar.",
     "deleteError": "Unable to delete the calendar.",
@@ -503,6 +507,8 @@
     "back": "Return to home"
   },
   "calendarBasics": {
+    "hideHolidays": "Hide",
+    "activateHolidays": "Activate",
     "main": "Main",
     "holidays": "National holidays",
     "holidayNote": "Public holidays for your profile country (read-only)",

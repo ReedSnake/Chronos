@@ -125,14 +125,18 @@ test('legacy personal holiday calendars are merged by country and made ownerless
 
 test('main calendar cannot be demoted, archived or deleted', async () => {
   let writes = 0;
+  const preferences = new Map();
   const calendar = { _id: 'main', ownerUserId: 'owner', isMain: true };
   const service = loadWithMocks('../src/services/calendarService.js', {
-    '../models/Calendar': { findById: async () => calendar, findByIdAndUpdate: async () => { writes += 1; return calendar; } },
-    '../models/CalendarMember': { findOne: async () => ({ role: 'admin' }) },
-    '../models/User': { findById: (userId) => ({ select: () => ({ lean: async () => ({ country: userId === 'owner' ? 'UA' : 'DE' }) }) }) },
+    '../models/Calendar': { find: () => ({ sort: async () => [] }), findById: async () => calendar, findByIdAndUpdate: async () => { writes += 1; return calendar; } },
+    '../models/CalendarMember': { find: () => ({ select: () => ({ lean: async () => [] }) }), findOne: async () => ({ role: 'admin' }) },
+    '../models/User': {
+      findById: (userId) => ({ select: () => ({ lean: async () => ({ country: userId === 'stranger' ? 'DE' : 'UA', holidayCalendarHidden: preferences.get(userId) }) }) }),
+      findOneAndUpdate: async (filter, update) => { preferences.set(filter._id, update.$set.holidayCalendarHidden); return { holidayCalendarHidden: preferences.get(filter._id) }; },
+    },
     '../models/CalendarShareLink': {}, '../models/CalendarInvitation': {}, '../models/Event': {},
     '../models/Notification': {}, './notificationService': { notifyCalendarChange: async () => {} },
-    './personalCalendarService': {},
+    './personalCalendarService': { ensurePersonalCalendars: async () => calendar },
   });
   for (const task of [
     () => service.createCalendar('owner', { isMain: true }),
@@ -152,7 +156,16 @@ test('main calendar cannot be demoted, archived or deleted', async () => {
   await assert.rejects(() => service.getUserCalendarAccess('owner', 'main', 'editor'), { code: 'HOLIDAY_CALENDAR_READ_ONLY' });
   await assert.rejects(() => service.getUserCalendarAccess('stranger', 'main'), { code: 'CALENDAR_NOT_FOUND' });
   await assert.rejects(() => service.updateCalendarForUser('owner', 'main', { name: 'Changed' }), { code: 'HOLIDAY_CALENDAR_READ_ONLY' });
-  await assert.rejects(() => service.updateCalendarForUser('owner', 'main', { isArchived: true }), { code: 'HOLIDAY_CALENDAR_READ_ONLY' });
+  await assert.rejects(() => service.updateCalendarForUser('owner', 'main', { isArchived: true, name: 'Changed' }), { code: 'HOLIDAY_CALENDAR_READ_ONLY' });
+  assert.equal((await service.updateCalendarForUser('owner', 'main', { isArchived: true })).isArchived, true);
+  assert.equal((await service.getCalendarForUser('owner', 'main')).isArchived, true);
+  assert.equal((await service.getCalendarForUser('admin', 'main')).isArchived, false);
+  assert.equal((await service.listCalendars('owner'))[0].isArchived, true);
+  assert.equal((await service.listCalendars('admin'))[0].isArchived, false);
+  assert.equal((await service.updateCalendarForUser('owner', 'main', { isArchived: false })).isArchived, false);
+  assert.equal((await service.listCalendars('owner'))[0].isArchived, false);
+  await assert.rejects(() => service.deleteCalendarForUser('owner', 'main'), { code: 'HOLIDAY_CALENDAR_READ_ONLY' });
+  await assert.rejects(() => service.updateCalendarForUser('stranger', 'main', { isArchived: true }), { code: 'CALENDAR_NOT_FOUND' });
   assert.equal(writes, 1);
 });
 

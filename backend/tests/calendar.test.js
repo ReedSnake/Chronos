@@ -160,6 +160,7 @@ test('calendar listing exposes the selected country holiday calendar as read-onl
   };
   const service = loadWithMocks('../src/services/calendarService.js', {
     './personalCalendarService': { ensurePersonalCalendars: async () => holidayCalendar },
+    '../models/User': { findById: id => ({ select: () => ({ lean: async () => ({ holidayCalendarHidden: id === 'hidden-user' }) }) }) },
     '../models/Calendar': {
       find: () => ({ sort: async () => [] }),
     },
@@ -173,6 +174,10 @@ test('calendar listing exposes the selected country holiday calendar as read-onl
   assert.equal(calendar.role, 'viewer');
   assert.equal(calendar.isOwner, false);
   assert.equal(calendar.isHolidayCalendar, true);
+  assert.equal(calendar.isArchived, false);
+  const [hidden] = await service.listCalendars('hidden-user');
+  assert.equal(hidden.isArchived, true);
+  assert.equal((await service.listCalendars('user-id'))[0].isArchived, false);
 });
 
 test('accepting an old invitation does not change a direct member role', async () => {

@@ -67,7 +67,7 @@ export function CalendarsPage() {
   }
   async function save(event) {
     event.preventDefault();
-    if (lock.current || (!createMode && (!selected || !canEdit(selected)))) return;
+    if (lock.current || confirmingDelete || (!createMode && (!selected || !canEdit(selected)))) return;
     lock.current = true; setBusy(true); setModalError('');
     const values = { ...draft, name: draft.name.trim() };
     if (!values.name) { lock.current = false; setBusy(false); return; }
@@ -86,10 +86,23 @@ export function CalendarsPage() {
     } catch (err) { setModalError(getLocalizedApiError(err, t, createMode ? 'calendars.createError' : 'calendars.updateError')); }
     finally { lock.current = false; setBusy(false); }
   }
+  async function toggleHolidayCalendar(calendar) {
+    if (lock.current || !calendar.isHolidayCalendar) return;
+    lock.current = true; setBusy(true); setError('');
+    try {
+      const result = await service.update(calendar.id, { isArchived: !calendar.isArchived });
+      setCalendars(old => old.map(c => c.id === calendar.id ? result.calendar : c));
+    } catch (err) { setError(getLocalizedApiError(err, t, 'calendars.updateError')); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  function cancelDelete() {
+    if (lock.current) return;
+    setConfirmingDelete(false); setModalError('');
+  }
   async function removeCalendar(calendar) {
     if (lock.current || !confirmingDelete || !canDeleteCalendar(calendar)) return;
     lock.current = true; setBusy(true); setModalError('');
-    try { await service.remove(calendar.id); setCalendars(old => old.filter(c => c.id !== calendar.id)); setModal(null); }
+    try { await service.remove(calendar.id); setCalendars(old => old.filter(c => c.id !== calendar.id)); setConfirmingDelete(false); setModal(null); }
     catch (err) { setModalError(getLocalizedApiError(err, t, 'calendars.deleteError')); }
     finally { lock.current = false; setBusy(false); }
   }
@@ -118,7 +131,8 @@ export function CalendarsPage() {
         {calendar.description && <p className="cm-description">{calendar.description}</p>}
         {calendar.isHolidayCalendar && <p className="cm-description">{t('calendarBasics.holidayNote')} · {calendar.countryCode}</p>}
         <div className="cm-card-meta">{calendar.countryCode && <span>{calendar.countryCode}</span>}</div>
-        <div className="cm-card-actions"><Link className="cm-open" to={localizedPath('/calendars/view/' + calendar.id)}>{t('calendars.view')}<Icon name="arrow-up-right" size={16}/></Link>
+        <div className="cm-card-actions">{!(calendar.isHolidayCalendar && calendar.isArchived) && <Link className="cm-open" to={localizedPath('/calendars/view/' + calendar.id)}>{t('calendars.view')}<Icon name="arrow-up-right" size={16}/></Link>}
+          {calendar.isHolidayCalendar && <button type="button" className={calendar.isArchived ? 'cm-secondary cm-holiday-activate' : 'cm-secondary'} disabled={busy} onClick={() => toggleHolidayCalendar(calendar)}><Icon name={calendar.isArchived ? 'eye' : 'eye-off'} size={16}/>{t(calendar.isArchived ? 'calendarBasics.activateHolidays' : 'calendarBasics.hideHolidays')}</button>}
           {canManage(calendar) && <button type="button" className="cm-secondary" onClick={() => openManage(calendar, 'members')}><Icon name="users" size={16}/>{t('ui.inline.pages.calendarsPage.access-aa7d67')}</button>}
         </div>
       </article>)}
@@ -128,17 +142,18 @@ export function CalendarsPage() {
       <div className="cm-dialog" style={{ '--calendar-color': safeColor(createMode ? draft.color : selected.color) }}>
         <header className="cm-modal-header"><div><h2>{createMode ? (t('ui.inline.pages.calendarsPage.new-calendar-be64b9')) : (t('ui.inline.pages.calendarsPage.manage-calendar-174a92'))}</h2>{!createMode && <p>{calendarRoleLabel(t, selected.role)}</p>}</div><button type="button" className="cm-icon-button" disabled={busy} onClick={close} aria-label={t('calendarView.event.cancel')}><Icon name="x" size={20}/></button></header>
         {!createMode && <nav className="cm-tabs" aria-label={t('ui.inline.pages.calendarsPage.calendar-management-618ce8')}>{tabs.map(([id,icon,label]) => <button key={id} type="button" aria-pressed={modal.section === id} disabled={busy} onClick={() => switchSection(id)}><Icon name={icon} size={15}/>{label}</button>)}</nav>}
-        {modalError && <p className="cm-error" role="alert">{modalError}</p>}
-        {confirmingDelete ? <section className="cm-delete-confirm" aria-labelledby="calendar-delete-title">
-          <span className="cm-delete-icon" aria-hidden="true"><Icon name="trash" size={20}/></span>
-          <div><h3 id="calendar-delete-title">{t('calendars.confirmDelete', { name: nameOf(selected) })}</h3><p>{t('calendars.deleteWarning')}</p></div>
-          <div className="cm-delete-actions"><button type="button" disabled={busy} onClick={() => setConfirmingDelete(false)}>{t('calendarView.event.cancel')}</button><button type="button" className="cm-delete-confirm-button" disabled={busy} onClick={() => void removeCalendar(selected)}><Icon name="trash" size={16}/>{t('calendars.delete')}</button></div>
-        </section> : <>
-          {(createMode || modal.section === 'settings'&&!selected.isHolidayCalendar) && <CalendarForm draft={draft} setDraft={setDraft} calendar={selected} busy={busy} onSave={save} onClose={close}/>}
-          {!createMode && canManage(selected) && <div className="cm-collaboration" hidden={modal.section === 'settings'}><CalendarCollaborationPanel key={selected.id} calendar={selected} section={modal.section}/></div>}
-          {!createMode && modal.section === 'settings' && canDeleteCalendar(selected) && <div className="cm-danger"><button type="button" disabled={busy} onClick={() => setConfirmingDelete(true)}><Icon name="trash" size={15}/>{t('calendars.delete')}</button></div>}
-        </>}
+        {modalError && !confirmingDelete && <p className="cm-error" role="alert">{modalError}</p>}
+        {(createMode || modal.section === 'settings' && !selected.isHolidayCalendar) && <CalendarForm draft={draft} setDraft={setDraft} calendar={selected} busy={busy} onSave={save} onClose={close} onDelete={!createMode && canDeleteCalendar(selected) ? () => { setModalError(''); setConfirmingDelete(true); } : undefined}/>}
+        {!createMode && canManage(selected) && <div className="cm-collaboration" hidden={modal.section === 'settings'}><CalendarCollaborationPanel key={selected.id} calendar={selected} section={modal.section}/></div>}
       </div>
+    </EventDialog>}
+    {modal && selected && confirmingDelete && canDeleteCalendar(selected) && <EventDialog className="event-dialog cm-delete-dialog" label={t('calendars.confirmDelete', { name: nameOf(selected) })} onClose={cancelDelete} busy={busy}>
+      <section className="cm-delete-confirm" aria-labelledby="calendar-delete-title">
+        <span className="cm-delete-icon" aria-hidden="true"><Icon name="trash" size={20}/></span>
+        <div><h3 id="calendar-delete-title">{t('calendars.confirmDelete', { name: nameOf(selected) })}</h3><p>{t('calendars.deleteWarning')}</p></div>
+        {modalError && <p className="cm-error" role="alert">{modalError}</p>}
+        <div className="cm-delete-actions"><button type="button" autoFocus disabled={busy} onClick={cancelDelete}>{t('calendarView.event.cancel')}</button><button type="button" className="cm-delete-confirm-button" disabled={busy} onClick={() => void removeCalendar(selected)}>{t('calendarView.event.delete')}</button></div>
+      </section>
     </EventDialog>}
   </section>;
 }

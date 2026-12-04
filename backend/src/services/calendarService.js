@@ -11,7 +11,7 @@ const { ensurePersonalCalendars } = require('./personalCalendarService');
 const AppError = require('../utils/AppError');
 const { hasCalendarRole } = require('../constants/calendarRoles');
 
-function calendarResponse(calendar, role) {
+function calendarResponse(calendar, role, holidayHidden = false) {
   return {
     id: String(calendar._id),
     name: calendar.name,
@@ -21,7 +21,7 @@ function calendarResponse(calendar, role) {
     isHolidayCalendar: Boolean(calendar.isHolidayCalendar),
     countryCode: calendar.countryCode || null,
     defaultView: calendar.defaultView || 'month',
-    isArchived: Boolean(calendar.isArchived),
+    isArchived: calendar.isHolidayCalendar ? Boolean(holidayHidden) : Boolean(calendar.isArchived),
     defaultEventDurationMinutes: calendar.defaultEventDurationMinutes || 60,
     role,
     isOwner: role === 'owner',
@@ -45,9 +45,10 @@ async function createCalendar(ownerUserId, values) {
 
 async function listCalendars(userId) {
   const holidayCalendar = await ensurePersonalCalendars(userId);
-  const [ownedCalendars, memberships] = await Promise.all([
+  const [ownedCalendars, memberships, holidayUser] = await Promise.all([
     Calendar.find({ ownerUserId: userId }).sort({ updatedAt: -1, _id: -1 }),
     CalendarMember.find({ userId }).select('calendarId role').lean(),
+    holidayCalendar ? User.findById(userId).select('holidayCalendarHidden').lean() : null,
   ]);
 
   const memberRoleByCalendarId = new Map(
@@ -66,7 +67,7 @@ async function listCalendars(userId) {
       calendar,
       memberRoleByCalendarId.get(String(calendar._id)),
     )),
-    ...(holidayCalendar ? [calendarResponse(holidayCalendar, 'viewer')] : []),
+    ...(holidayCalendar ? [calendarResponse(holidayCalendar, 'viewer', holidayUser?.holidayCalendarHidden)] : []),
   ];
 }
 
@@ -78,12 +79,12 @@ async function getUserCalendarAccess(userId, calendarId, requiredRole = 'viewer'
   const calendar = await Calendar.findById(calendarId);
   if (!calendar) throw calendarNotFound();
   if (calendar.isHolidayCalendar) {
-    const user = await User.findById(userId).select('country').lean();
+    const user = await User.findById(userId).select('country holidayCalendarHidden').lean();
     if (!user || user.country !== calendar.countryCode) throw calendarNotFound();
     if (requiredRole !== 'viewer') {
       throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
     }
-    return { calendar, role: 'viewer' };
+    return { calendar, role: 'viewer', holidayHidden: Boolean(user.holidayCalendarHidden) };
   }
   if (String(calendar.ownerUserId) === String(userId)) {
     return { calendar, role: 'owner' };
@@ -94,14 +95,24 @@ async function getUserCalendarAccess(userId, calendarId, requiredRole = 'viewer'
 }
 
 async function getCalendarForUser(userId, calendarId) {
-  const { calendar, role } = await getUserCalendarAccess(userId, calendarId);
-  return calendarResponse(calendar, role);
+  const { calendar, role, holidayHidden } = await getUserCalendarAccess(userId, calendarId);
+  return calendarResponse(calendar, role, holidayHidden);
 }
 
 async function updateCalendarForUser(userId, calendarId, values) {
   const { calendar: existing, role } = await getUserCalendarAccess(userId, calendarId);
   if (existing.isHolidayCalendar) {
-    throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
+    // The shared country calendar is immutable; archive is a personal visibility preference.
+    if (Object.keys(values).length !== 1 || typeof values.isArchived !== 'boolean') {
+      throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
+    }
+    const user = await User.findOneAndUpdate(
+      { _id: userId, country: existing.countryCode },
+      { $set: { holidayCalendarHidden: values.isArchived } },
+      { new: true, runValidators: true },
+    );
+    if (!user) throw calendarNotFound();
+    return calendarResponse(existing, role, user.holidayCalendarHidden);
   } else if (!hasCalendarRole(role, 'editor')) {
     throw calendarNotFound();
   }
