@@ -48,3 +48,10 @@ export function updateAgendaRange(current, field, value) {
   }
   return next.from === current.from && next.to === current.to ? current : next;
 }
+
+// Match a literal fragment of the event title, independent of case.
+export function matchesEvent(event, query) {
+  const text = String(event.title ?? '').toLowerCase();
+  const term = String(query ?? '').trim().toLowerCase();
+  return Boolean(term) && text.includes(term);
+}

@@ -524,6 +524,7 @@
     "series": "Відповідь стосується всієї серії подій"
   },
   "workspace": {
+    "searchEvents": "Пошук за назвою…",
     "dashboard": "Огляд",
     "schedule": "Розклад",
     "tasks": "Завдання",
@@ -950,7 +951,7 @@
             "search-events-across-active-calend-9e7e45": "Шукати події у всіх активних календарях",
             "from-1a1695": "Від",
             "to-bb70fa": "До",
-            "could-not-load-data-check-the-date-e8912c": "Не вдалося завантажити дані. Перевірте діапазон (до 10 років).",
+            "could-not-load-data-check-the-date-e8912c": "Не вдалося знайти події. Спробуйте ще раз.",
             "some-calendars-could-not-be-search-250dc8": "Результати неповні",
             "results-d397a3": "Результати",
             "no-results-d7c5f8": "Нічого не знайдено"

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isoWeek, weekRowNumber, isCalendarDay, slotMinute, seedEventTime, updateAgendaRange } from './calendarInteractions.js';
+import { isoWeek, weekRowNumber, isCalendarDay, slotMinute, seedEventTime, updateAgendaRange, matchesEvent } from './calendarInteractions.js';
 
 test('ISO weeks handle year boundaries', () => {
   assert.equal(isoWeek('2021-01-01'), 53);
@@ -46,4 +46,16 @@ test('Agenda date changes keep the range ordered and limited to ten years', () =
   assert.deepEqual(updateAgendaRange(range,'to','2026-10-25'),{from:'2026-10-25',to:'2026-10-25'});
   assert.deepEqual(updateAgendaRange(range,'to','2028-01-01'),{from:'2026-11-01',to:'2028-01-01'});
   assert.deepEqual(updateAgendaRange(range,'to','2038-01-01'),{from:'2028-01-01',to:'2038-01-01'});
+});
+
+test('event search matches only the title, ignoring case and surrounding whitespace', () => {
+  const event = {title:'Зустріч команди', description:'Discuss roadmap', categories:['work'], calendarName:'Personal'};
+  assert.equal(matchesEvent(event,'  ЗУСТРІЧ  '),true);
+  assert.equal(matchesEvent(event,'work'),false);
+  assert.equal(matchesEvent(event,'missing'),false);
+  assert.equal(matchesEvent(event,'roadmap'),false);
+  assert.equal(matchesEvent(event,'personal'),false);
+  assert.equal(matchesEvent(event,' '),false);
+  assert.equal(matchesEvent({title:'Reminder'},'remind'),true);
+  assert.equal(matchesEvent({},'anything'),false);
 });

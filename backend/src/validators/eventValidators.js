@@ -99,15 +99,25 @@ function parsePositiveInteger(value, field, defaultValue, maximum) {
 
 function validateEventFilters(query, { allowTargetUserId = false } = {}) {
   const data = query && typeof query === 'object' ? query : {};
-  const allowed = ['from', 'to', 'types', 'categories', 'page', 'limit', ...(allowTargetUserId ? ['targetUserId'] : [])];
+  const allowed = ['from', 'to', 'types', 'categories', 'page', 'limit', ...(allowTargetUserId ? ['targetUserId', 'title', 'searchTypes'] : [])];
   if (Object.keys(data).some((field) => !allowed.includes(field))) invalid(`Allowed filters: ${allowed.join(', ')}`);
   const from = data.from === undefined ? null : parseDate(data.from, 'from');
   const to = data.to === undefined ? null : parseDate(data.to, 'to', true);
   if (from && to && from > to) invalid('from must be before or equal to to');
   // Range-bounded recurrence expansion keeps list requests predictable.
   if (from && to && to - from > 3653 * 86400000) invalid('The event range cannot exceed 3653 days');
+  let title;
+  if (data.title !== undefined) {
+    if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 200) invalid('title must be a non-empty string up to 200 characters');
+    if (from || to) invalid('Title search does not accept a date range');
+    title = data.title.trim();
+  }
+  const searchTypes = data.searchTypes === undefined ? [] : parseTypes(data.searchTypes);
+  if (searchTypes.length && !title) invalid('searchTypes requires title search');
   return {
     from, to,
+    ...(title ? { title } : {}),
+    ...(searchTypes.length ? { searchTypes } : {}),
     types: data.types === undefined ? [] : parseTypes(data.types),
     categories: data.categories === undefined ? [] : parseCategories(data.categories),
     page: parsePositiveInteger(data.page, 'page', 1, 100000),

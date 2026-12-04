@@ -524,6 +524,7 @@
     "series": "Your response applies to the entire event series"
   },
   "workspace": {
+    "searchEvents": "Search by name…",
     "dashboard": "Dashboard",
     "schedule": "Schedule",
     "tasks": "Tasks",
@@ -950,7 +951,7 @@
             "search-events-across-active-calend-9e7e45": "Search events across active calendars",
             "from-1a1695": "From",
             "to-bb70fa": "To",
-            "could-not-load-data-check-the-date-e8912c": "Could not load data. Check the date range (up to 10 years).",
+            "could-not-load-data-check-the-date-e8912c": "Could not search events. Try again.",
             "some-calendars-could-not-be-search-250dc8": "Some calendars could not be searched",
             "results-d397a3": "Results",
             "no-results-d7c5f8": "No results"

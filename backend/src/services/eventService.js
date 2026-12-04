@@ -127,6 +127,22 @@ async function listEvents(calendarId, filters, timeZone = 'UTC', holidayCalendar
 
 async function listCalendarEvents(userId, calendarId, filters) {
   const { calendar } = await getUserCalendarAccess(userId, calendarId, 'viewer');
+  if (filters.title) {
+    // Search saved records by literal title fragment or recognized event type, without date limits.
+    const escaped = filters.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const titleMatch = { title: { $regex: escaped, $options: 'i' } };
+    const query = {
+      calendarId,
+      ...(filters.searchTypes?.length ? { $or: [titleMatch, { type: { $in: filters.searchTypes } }] } : titleMatch),
+      ...(filters.types.length ? { type: { $in: filters.types } } : {}),
+      ...(filters.categories.length ? { categories: { $in: filters.categories } } : {}),
+    };
+    const [records, total] = await Promise.all([
+      Event.find(query).sort({ startsAt: -1, _id: 1 }).skip((filters.page - 1) * filters.limit).limit(filters.limit).lean(),
+      Event.countDocuments(query),
+    ]);
+    return { events: records.map(record => eventResponse(calendar?.isHolidayCalendar ? { ...record, color: calendar.color } : record)), pagination: { page: filters.page, limit: filters.limit, total, totalPages: Math.max(1, Math.ceil(total / filters.limit)) } };
+  }
   return listEvents(calendarId, filters, 'UTC', calendar?.isHolidayCalendar ? calendar : null);
 }
 

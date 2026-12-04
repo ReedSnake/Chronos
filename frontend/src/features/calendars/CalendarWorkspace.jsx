@@ -131,7 +131,7 @@ export function CalendarWorkspace({
   const [clock,setClock]=useState(()=>Date.now());
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),60000);return()=>clearInterval(timer);},[]);
   const [infoOpen, setInfoOpen] = useState(false);
-  const { search: locationSearch } = useLocation();
+  const { search: locationSearch, key: locationKey } = useLocation();
   const [day, setDay] = useState(()=>{const requested=new URLSearchParams(locationSearch).get('date');return isCalendarDay(requested)?requested:eventDayKey({startsAt:new Date()},getUserTimeZone(user));});
   const [eventView, setEventView] = useState(() => new URLSearchParams(locationSearch).has('event')?'day':readCalendarView(preferenceScope));
   const [month, setMonth] = useState(() => new Date(Number(day.slice(0,4)), Number(day.slice(5,7))-1, 1));
@@ -221,18 +221,25 @@ export function CalendarWorkspace({
   useEffect(()=>{
     const params=new URLSearchParams(locationSearch),date=params.get('date'),id=params.get('event');
     if(!calendar||calendar.id!==calendarId||!isCalendarDay(date))return;
-    const key=calendarId+locationSearch;if(consumedSearch.current===key)return;
+    const key=calendarId+locationKey+locationSearch;if(consumedSearch.current===key)return;
     if(date!==day||(id&&eventView!=='day')){
       if(id){setCategoryInput('');setFilters(old=>({...old,types:[],categories:[]}));switchView('day',date);}
       else setPlannerDate(date);
       return;
     }
     if(id){
-      const item=allEvents.find(e=>e.calendarId===calendarId&&(e.occurrenceId||e.id)===id);
+      const item=allEvents.find(e=>e.calendarId===calendarId&&((e.occurrenceId||e.id)===id||e.id===id));
       if(item){consumedSearch.current=key;selectEvent(item);}
       else if(filters.types.length||filters.categories.length){setCategoryInput('');setFilters(old=>({...old,types:[],categories:[]}));}
+      else if(!eventsLoading && params.has('searchResult') && !publicView && !id.includes('@')) {
+        let active=true;
+        calendarService.getEvent(calendarId,id).then(({event})=>{
+          if(active){consumedSearch.current=key;selectEvent({...event,calendarId,calendarName:calendar.name});}
+        }).catch(()=>{if(active){consumedSearch.current=key;setEventsError(t('calendarView.eventsError'));}});
+        return ()=>{active=false;};
+      }
     }else consumedSearch.current=key;
-  },[calendar,calendarId,locationSearch,day,eventView,allEvents,additionalCalendars,filters.types,filters.categories]);
+  },[calendar,calendarId,locationSearch,locationKey,day,eventView,allEvents,additionalCalendars,filters.types,filters.categories,eventsLoading,publicView,calendarService,t]);
   const days = useMemo(() => daysForMonth(month,startsOn), [month,startsOn]);
   const weekdayKeys=startsOn==='sunday'?['sun','mon','tue','wed','thu','fri','sat']:['mon','tue','wed','thu','fri','sat','sun'];
   const canEdit = !publicView && canWriteCalendar(calendar);

@@ -1,6 +1,7 @@
 import { WorkspaceErrorBoundary } from '../components/layout/WorkspaceErrorBoundary';
 import { IconTooltips } from '../features/ui/IconTooltips';
 import '../styles/ux-final.css';
+import { CommandMenu } from '../features/ui/CommandMenu';
 import { ActivityCenter } from '../features/ui/ActivityCenter';
 import { useNotifications } from '../features/ui/useNotifications';
 import { NotificationToast } from '../features/ui/NotificationToast';
@@ -48,6 +49,7 @@ export function ApplicationPage() {
   const isSharedScreen = workspaceRoute === '/calendar-share';
   const inWorkspace = isSharedScreen || (signedIn && (workspaceRoute === '' || /^\/(account|calendars|integrations|users|tasks)(\/|$)/.test(workspaceRoute)) && workspaceRoute !== '/integrations/approve');
   const showTopbar=inWorkspace&&!/^\/account(?:\/|$)/.test(workspaceRoute);
+  const canSearch=signedIn&&showTopbar&&!isSharedScreen;
   const mainRef=useRef(null);
   useLayoutEffect(()=>{
     if(!inWorkspace||!mainRef.current||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -114,7 +116,7 @@ export function ApplicationPage() {
         </div>
       </aside>
       <div ref={mainRef} className={'workspace-main'+(showTopbar?' has-topbar':'')}>
-        {showTopbar&&<header className="workspace-topbar"><div className="workspace-topbar-actions">{signedIn ? <button className="workspace-notifications" type="button" onClick={()=>{notifications.dismissToast();setActivity(true);}} title={t('workspace.activity')} aria-label={`${t('workspace.activity')}${notifications.unreadCount ? ` (${notifications.unreadCount})` : ''}`}><TablerIcon name="bell" size={21}/>{notifications.unreadCount>0&&<span className="notification-count" aria-hidden="true">{notifications.unreadCount>99?'99+':notifications.unreadCount}</span>}</button> : <Link className="workspace-sign-out" to={signInTarget} state={signInState}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></Link>}</div></header>}
+        {showTopbar&&<header className="workspace-topbar"><div className="workspace-topbar-actions">{canSearch&&<CommandMenu key={pathname+search+user.id} user={user}/>}{signedIn ? <button className="workspace-notifications" type="button" onClick={()=>{notifications.dismissToast();setActivity(true);}} title={t('workspace.activity')} aria-label={`${t('workspace.activity')}${notifications.unreadCount ? ` (${notifications.unreadCount})` : ''}`}><TablerIcon name="bell" size={21}/>{notifications.unreadCount>0&&<span className="notification-count" aria-hidden="true">{notifications.unreadCount>99?'99+':notifications.unreadCount}</span>}</button> : <Link className="workspace-sign-out" to={signInTarget} state={signInState}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></Link>}</div></header>}
         <div className="workspace-mobile-actions"><label className="workspace-language workspace-mobile-language"><span className="visually-hidden">{t('languageSwitcher.label')}</span><select value={locale} aria-label={t('languageSwitcher.label')} onChange={event=>navigate(locationForLocale(event.target.value),{replace:true})}>{SUPPORTED_LOCALES.map(lang=><option key={lang} value={lang}>{t(`languageSwitcher.${lang}`)}</option>)}</select></label>{signedIn ? signOutButton : <Link className="workspace-sign-out" to={signInTarget} state={signInState}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></Link>}</div>
         {signOutError && <p className="workspace-sign-out-error" role="alert">{signOutError}</p>}
         <WorkspaceErrorBoundary key={pathname} title={t('workspace.pageError')} description={t('workspace.pageErrorDescription')} retry={t('common.retry')}>

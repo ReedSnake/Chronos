@@ -5,8 +5,10 @@ export class CalendarService {
 
   list() { return this.httpClient.get('/calendars'); }
   get(id) { return this.httpClient.get(`/calendars/${encodeURIComponent(id)}`); }
-  listEvents(id, { from, to, types = [], categories = [], page, limit } = {}) {
+  listEvents(id, { from, to, types = [], categories = [], page, limit, title, searchTypes = [] } = {}) {
     const query = new URLSearchParams();
+    if (title) query.set('title', title);
+    if (searchTypes.length) query.set('searchTypes', searchTypes.join(','));
     if (from) query.set('from', from);
     if (to) query.set('to', to);
     if (types.length) query.set('types', types.join(','));
