@@ -9,7 +9,7 @@ import { useLocale } from '../../i18n/LocaleProvider';
 import { buildEventPayload, defaultEventDraft, draftFromEvent, eventColorForType, EVENT_TYPES, RECURRENCE_INTERVALS } from './eventForm';
 import { getUserTimeZone } from '../../utils/timeZone';
 
-export function EventEditor({ event = null, calendar, saving, onSave, onCancel, initialType = 'arrangement', initialDay = null, initialMinute = null, initialDuration = null, initialStatus = 'todo', displayZone, timeFormat }) {
+export function EventEditor({ event = null, calendar, saving, onSave, onCancel, initialType = 'arrangement', initialDay = null, initialMinute = null, initialDuration = null, initialStatus = 'todo', displayZone, timeFormat, calendarSelector = null }) {
   const { t, locale } = useLocale();
 
   const [tab, setTab] = useState('info');
@@ -81,16 +81,16 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
     const [date='',time='']=draft[field].split('T');
     return <div className="event-date-group"><span className="event-field-label">{label}</span><div className="event-date-controls"><label className="event-icon-field"><TablerIcon name="calendar" size={19}/><DateField aria-label={label+' '+(t('ui.inline.features.events.eventEditor.date-afd6c6'))} value={date} onChange={e=>datePart(field,'date',e.target.value)} required/></label><label className="event-icon-field"><TablerIcon name="clock" size={19}/><ClockField label={label} value={time} timeFormat={format} disabled={saving} onChange={value=>datePart(field,'time',value)}/></label></div></div>;
   }
-  return <form className="account-card account-form event-editor event-editor-refined" data-unsaved={dirty?'true':'false'} onSubmit={submit} onInvalidCapture={()=>setTab('info')} aria-label={t('calendarView.event.editorTitle')}>
+  return <form className={"account-card account-form event-editor event-editor-refined"+(task?" event-task-editor":"")} data-unsaved={dirty?'true':'false'} onSubmit={submit} onInvalidCapture={()=>setTab('info')} aria-label={t('calendarView.event.editorTitle')}>
     <header className="event-surface-header"><h2>{title}</h2><button type="button" className="event-close" onClick={cancel} disabled={saving} aria-label={t('calendarView.event.close')}><TablerIcon name="x" size={18}/></button></header>
     <div className="event-identity" style={{'--event-color':draft.color}}>
       <span className="event-surface-symbol"><TablerIcon name={draft.type==='task'?'checkbox':draft.type==='reminder'?'bell':'calendar-event'} size={27}/></span>
-      <div className="event-identity-fields"><input className="event-title-input" aria-label={t('calendarView.event.title')} value={draft.title} onChange={e=>copy('title',e.target.value)} placeholder={task?(t('ui.inline.features.events.eventEditor.task-name-2f1592')):(t('ui.inline.features.events.eventEditor.event-name-70a413'))} maxLength={200} required/><p>{calendar.name} · {timeZone}</p></div>
+      <div className="event-identity-fields"><input className="event-title-input" aria-label={t('calendarView.event.title')} value={draft.title} onChange={e=>copy('title',e.target.value)} placeholder={task?(t('ui.inline.features.events.eventEditor.task-name-2f1592')):(t('ui.inline.features.events.eventEditor.event-name-70a413'))} maxLength={200} required/><div className="event-calendar-inline">{calendarSelector||<span>{calendar.name}</span>}{!task&&<small>{timeZone}</small>}</div></div>
     </div>
-    <div className="event-surface-tabs" role="group" aria-label={t('ui.inline.features.events.eventEditor.event-sections-f10027')}>{[['info',t('ui.inline.features.events.eventEditor.info-e1da4a')],['notes',t('ui.inline.features.events.eventEditor.notes-ed63a1')]].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</div>
+    {!task&&<div className="event-surface-tabs" role="group" aria-label={t('ui.inline.features.events.eventEditor.event-sections-f10027')}>{[['info',t('ui.inline.features.events.eventEditor.info-e1da4a')],['notes',t('ui.inline.features.events.eventEditor.notes-ed63a1')]].map(([key,label])=><button key={key} type="button" aria-pressed={tab===key} onClick={()=>setTab(key)}>{label}</button>)}</div>}
     {event?.isOccurrence && <p>{t('calendarView.event.editOccurrenceOnly')}</p>}
     {formError && <p role="alert">{formError}</p>}
-    <div className="event-surface-body" hidden={tab!=='info'}>{!isEditing&&initialType!=='task'&&<label className="event-property"><span>{t('calendarView.event.type')}</span>
+    <div className="event-surface-body" hidden={!task&&tab!=='info'}>{!isEditing&&initialType!=='task'&&<label className="event-property"><span>{t('calendarView.event.type')}</span>
       <select value={draft.type} disabled={isEditing || saving || initialType==='task'} onChange={(e) => changeType(e.target.value)}>
         {typeOptions.map(({ type, label }) => <option value={type} key={type}>{label}</option>)}
       </select>
@@ -110,10 +110,11 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
       <label className="event-property"><span>{t('calendarView.event.date')}</span><DateField value={draft.date} onChange={(e) => copy('date', e.target.value)} required /></label>
       <label className="event-property"><span>{t('calendarView.event.internationalName')}</span><input value={draft.internationalName} onChange={(e) => copy('internationalName', e.target.value)} maxLength={200} required /></label>
     </>}
-    <div className="event-color-field"><span>{t('calendarView.event.color')}</span><span className="event-color-options">{['#F5BC5A','#303030','#8EB1D7','#65A982','#D68B85','#A69BC8'].map(color=><button key={color} type="button" style={{background:color}} aria-label={color} aria-pressed={draft.color?.toUpperCase()===color} onClick={()=>copy('color',color)}>{draft.color?.toUpperCase()===color&&<TablerIcon name="check" size={13}/>}</button>)}<input type="color" aria-label={t('calendarView.event.color')} value={draft.color} onChange={e=>copy('color',e.target.value.toUpperCase())}/></span></div>
+    <details className="event-advanced" open={draft.isRecurring||undefined}><summary>{t('ui.inline.features.events.eventEditor.more-options-73a3f4')}</summary>
+        <div className="event-color-field"><span>{t('calendarView.event.color')}</span><span className="event-color-options">{['#F5BC5A','#303030','#8EB1D7','#65A982','#D68B85','#A69BC8'].map(color=><button key={color} type="button" style={{background:color}} aria-label={color} aria-pressed={draft.color?.toUpperCase()===color} onClick={()=>copy('color',color)}>{draft.color?.toUpperCase()===color&&<TablerIcon name="check" size={13}/>}</button>)}<input type="color" aria-label={t('calendarView.event.color')} value={draft.color} onChange={e=>copy('color',e.target.value.toUpperCase())}/></span></div>
     <div className="event-attendee-group"><label className="event-field-label" htmlFor="event-attendee-input">{t('calendarView.event.attendees')}</label><div className="event-attendee-box"><div className="event-attendee-input"><TablerIcon name="users" size={19}/><textarea id="event-attendee-input" value={draft.attendeesText} onChange={e=>copy('attendeesText',e.target.value)} rows={2} placeholder={t('calendarView.event.attendeesHint')}/></div>{emails.length>0&&<div className="event-attendee-chips">{emails.map(email=><span className="event-email-chip" key={email}><i>{email.slice(0,1).toUpperCase()}</i><span>{email}</span><button type="button" aria-label={(t('ui.inline.features.events.eventEditor.remove-10c95f'))+email} onClick={()=>copy('attendeesText',emails.filter(item=>item!==email).join(', '))}><TablerIcon name="x" size={13}/></button></span>)}</div>}</div></div>
     <p className="field-note">{t('calendarView.event.attendeesNote')}</p>
-    <details className="event-advanced" open={draft.isRecurring||undefined}><summary>{t('ui.inline.features.events.eventEditor.more-options-73a3f4')}</summary>
+    {task&&<label className="event-task-notes">{t('calendarView.event.description')}<textarea value={draft.description} onChange={e=>copy('description',e.target.value)} maxLength={4000} rows={3} placeholder={t('ui.inline.features.events.eventEditor.add-details-04e8cd')}/></label>}
     <label className="event-property"><span>{t('calendarView.categories')}</span><input value={draft.categoriesText} onChange={(e) => copy('categoriesText', e.target.value)} placeholder={t('calendarView.categoriesPlaceholder')} /></label>
     <label className="event-checkbox"><input type="checkbox" checked={draft.isRecurring} onChange={(e) => copy('isRecurring', e.target.checked)} />{t('calendarView.event.isRecurring')}</label>
     {draft.isRecurring && <>
@@ -122,7 +123,7 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
       <p className="field-note">{t('calendarView.event.seriesNote')}</p>
     </>}
     </details></div>
-    <div className="event-surface-body" hidden={tab!=='notes'}><label>{t('calendarView.event.description')}<textarea value={draft.description} onChange={(e) => copy('description', e.target.value)} maxLength={4000} rows={7} placeholder={t('ui.inline.features.events.eventEditor.add-details-04e8cd')}/></label></div>
-    <div className="button-row event-surface-footer"><button type="button" onClick={cancel} disabled={saving}>{t('calendarView.event.cancel')}</button><button type="submit" disabled={saving}>{saving?t('common.loading'):isEditing?t('calendarView.event.save'):task?(t('ui.inline.features.events.eventEditor.create-task-a42d32')):(t('ui.inline.features.events.eventEditor.create-event-bf5ffa'))}</button></div>
+    {!task&&<div className="event-surface-body" hidden={tab!=='notes'}><label>{t('calendarView.event.description')}<textarea value={draft.description} onChange={(e) => copy('description', e.target.value)} maxLength={4000} rows={7} placeholder={t('ui.inline.features.events.eventEditor.add-details-04e8cd')}/></label></div>}
+    <div className="button-row event-surface-footer"><button type="submit" disabled={saving}>{saving?t('common.loading'):isEditing?t('calendarView.event.save'):task?(t('ui.inline.features.events.eventEditor.create-task-a42d32')):(t('ui.inline.features.events.eventEditor.create-event-bf5ffa'))}</button></div>
   </form>;
 }

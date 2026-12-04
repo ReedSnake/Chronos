@@ -1,3 +1,4 @@
+import { validateAuthForm } from './authValidation';
 import { useEffect, useState } from 'react';
 import { applicationContainer } from '../../app/applicationContainer';
 import { useLocale } from '../../i18n/LocaleProvider';
@@ -14,6 +15,8 @@ export function ResendVerificationForm({ initialEmail = '' }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    const validation = validateAuthForm(event.currentTarget, t);
+    if (validation) { setError(validation); setStatus(''); return; }
     setSubmitting(true);
     setStatus('');
     setError('');
@@ -28,14 +31,14 @@ export function ResendVerificationForm({ initialEmail = '' }) {
   }
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit}>
+    <form className="auth-form" onSubmit={handleSubmit} noValidate>
       <h2>{t('resendVerification.title')}</h2>
       <label htmlFor="resend-email">{t('common.email')}</label>
       <input id="resend-email" type="email" value={email} autoComplete="email" required
         onChange={(event) => setEmail(event.target.value)} />
       <button type="submit" disabled={submitting}>{submitting ? t('resendVerification.submitting') : t('resendVerification.submit')}</button>
-      {status && <p role="status">{status}</p>}
-      {error && <p role="alert">{error}</p>}
+      {status && <p className="auth-message auth-message-success" role="status">{status}</p>}
+      {error && <p className="auth-message auth-message-error" role="alert">{error}</p>}
     </form>
   );
 }

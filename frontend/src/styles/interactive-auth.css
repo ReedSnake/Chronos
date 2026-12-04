@@ -71,3 +71,7 @@
 .register-location-error { display:flex; align-items:center; gap:8px; }
 .register-location-error button { flex:none; }
 @media (max-width:360px) { .register-location-fields { grid-template-columns:1fr; } }
+
+.auth-message { display:block; padding:10px 12px; border-radius:12px; text-align:left!important; line-height:1.45; font-size:12px!important; }
+.auth-message-error { background:var(--chronos-danger-soft);color:var(--chronos-danger); }
+.auth-message-success { background:#e2f3e9;color:var(--chronos-success); }

@@ -4,6 +4,7 @@ import './event-surface.css';
 
 export function EventDialog({ children, onClose, label, busy, className = 'event-dialog' }) {
   const ref = useRef(null);
+  const backdropPress = useRef(false);
   const { locale, t} = useLocale();
 
   useEffect(() => {
@@ -25,7 +26,7 @@ export function EventDialog({ children, onClose, label, busy, className = 'event
   }
 
   return (
-    <dialog ref={ref} className={className} aria-label={label} onCancel={cancel}>
+    <dialog ref={ref} className={className} aria-label={label} onCancel={cancel} onPointerDown={event=>{const r=event.currentTarget.getBoundingClientRect();backdropPress.current=event.target===event.currentTarget&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom);}} onClick={event=>{const r=event.currentTarget.getBoundingClientRect();if(backdropPress.current&&event.target===event.currentTarget&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))requestClose();backdropPress.current=false;}}>
       {typeof children === 'function' ? children({ requestClose }) : children}
     </dialog>
   );

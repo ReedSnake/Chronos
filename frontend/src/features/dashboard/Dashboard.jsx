@@ -189,10 +189,9 @@ export function Dashboard({ user }) {
     {quickError&&<p role="alert" className="dash-error">{quickError}</p>}
     <div className="dashboard-overview">
       <section className="overview-card overview-schedule home-schedule" aria-busy={loading}>
-        <header><h3>{t('ui.inline.features.dashboard.dashboard.daily-schedule-b60425')}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.open-schedule-9a4275'),openSchedule)}</header>
+        <header><h3>{t('ui.inline.features.dashboard.dashboard.daily-schedule-b60425')}</h3><button className="overview-arrow schedule-create" type="button" title={c.add} aria-label={c.add} disabled={busy||loading||!editable.length} onClick={()=>openCreate()}><Icon name="plus" size={19}/></button></header>
         <p className="overview-date">{fullDay(activeDay)} · {incomplete?'—':schedule.length} {t('ui.inline.features.dashboard.dashboard.events-00d6ba')}</p>
         <OverviewScheduleList schedule={schedule} onSelect={openEvent} loading={loading} error={error?c.error:''} timeFormat={timeFormat}/>
-        {editable.length>0&&<button className="overview-add" type="button" disabled={busy||loading} onClick={()=>openCreate()}><Icon name="plus" size={16}/>{c.add}</button>}
       </section>
       <section className="overview-card overview-tasks home-tasks" aria-busy={taskLoading}>
         <header><h3>{taskScope==='overdue'?(t('ui.inline.features.dashboard.dashboard.overdue-tasks-106bfc')):taskScope==='week'?c.weekTasks:(t('ui.inline.features.dashboard.dashboard.tasks-for-the-day-3e0514'))}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.all-tasks-aadf5d'),()=>navigate(localizedPath('/tasks')))}</header>
@@ -223,12 +222,11 @@ export function Dashboard({ user }) {
         <p className="overview-date home-completion-meta">{incomplete?'—':model.meetings.length} {t('ui.inline.features.dashboard.dashboard.meetings-ed34f0')} · {incomplete?'—':model.reminders.length} {t('ui.inline.features.dashboard.dashboard.reminders-484624')}</p>
       </section>
     </div>
-    {mode&&activeCalendar&&<EventDialog className="dash-modal dashboard-event-modal" label={mode==='create'?c.add:t('calendarView.event.details')} onClose={close} busy={busy}>
+    {mode&&activeCalendar&&<EventDialog className="dash-modal dashboard-event-modal" label={mode==='create'?(createType==='task'?t('ui.inline.features.dashboard.dashboard.new-task-4ef11e'):c.add):t('calendarView.event.details')} onClose={close} busy={busy}>
       {({requestClose})=><>
       {actionError&&<p role="alert" className="dash-error">{actionError}</p>}
       {mode==='details'&&selection?<EventDetails key={eventKey(selection)} event={selection} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} busy={busy} canEdit={eventCanEdit} canDelete={eventCanDelete} canInvite={eventCanEdit} onClose={close} onEdit={startEdit} onEditSeries={()=>startEdit(false)} onDelete={remove} onDeleteSeries={()=>remove(false)} onInvite={invite}/>:<>
-        <div className="dash-modal-top">{mode==='create'?<label>{c.selectCalendar}<select value={activeCalendar.id} disabled={busy} onChange={e=>setCalendarId(e.target.value)}>{editable.map(cal=><option value={cal.id} key={cal.id}>{cal.name}</option>)}</select></label>:<strong>{activeCalendar.name}</strong>}<button type="button" disabled={busy} onClick={requestClose}>{c.close}</button></div>
-        <EventEditor key={mode+':'+activeCalendar.id} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} event={editing} initialType={createType} initialDay={activeDay} saving={busy} onSave={save} onCancel={close}/>
+        <EventEditor key={mode+':'+activeCalendar.id} calendarSelector={mode==='create'?<select aria-label={c.selectCalendar} value={activeCalendar.id} disabled={busy} onChange={e=>setCalendarId(e.target.value)}>{editable.map(cal=><option value={cal.id} key={cal.id}>{cal.name}</option>)}</select>:null} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} event={editing} initialType={createType} initialDay={activeDay} saving={busy} onSave={save} onCancel={close}/>
       </>}
       </>}
     </EventDialog>}

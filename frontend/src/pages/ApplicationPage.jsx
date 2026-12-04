@@ -2,6 +2,7 @@ import { WorkspaceErrorBoundary } from '../components/layout/WorkspaceErrorBound
 import { IconTooltips } from '../features/ui/IconTooltips';
 import '../styles/ux-final.css';
 import { CommandMenu } from '../features/ui/CommandMenu';
+import { LanguagePicker } from '../components/layout/LanguagePicker';
 import { ActivityCenter } from '../features/ui/ActivityCenter';
 import { useNotifications } from '../features/ui/useNotifications';
 import { NotificationToast } from '../features/ui/NotificationToast';
@@ -18,7 +19,6 @@ import '../styles/workspace.css';
 import '../styles/secondary-surfaces.css';
 import '../styles/workspace-refine.css';
 import { useAuth } from '../features/auth/AuthContext';
-import { SUPPORTED_LOCALES } from '../i18n/locales';
 import { useLocale } from '../i18n/LocaleProvider';
 import { getLocalizedApiError } from '../i18n/apiErrors';
 import { getUserTimeZone } from '../utils/timeZone';
@@ -32,7 +32,7 @@ export function ApplicationPage() {
   const { pathname, search, hash } = useLocation();
   const isAuthScreen = /\/(login|register)\/?$/.test(pathname);
   const { status, user, setAnonymous } = useAuth();
-  const { locale, t, localizedPath, locationForLocale } = useLocale();
+  const { locale, t, localizedPath } = useLocale();
   const [signOutPending, setSignOutPending] = useState(false);
   const [signOutError, setSignOutError] = useState('');
   const [accountExitState, setAccountExitState] = useState({ dirty: false, busy: false });
@@ -41,6 +41,7 @@ export function ApplicationPage() {
   const compactSidebar = useMediaQuery('(max-width: 850px)');
   const shortLanguageLabels = collapsed || compactSidebar;
   const [activity,setActivity]=useState(false);
+  useEffect(()=>setActivity(false),[pathname]);
   const [guestPrompt,setGuestPrompt]=useState(false);
   useEffect(()=>{if(status!=='authenticated')setActivity(false);},[status]);
   const signedIn = status === 'authenticated';
@@ -115,20 +116,20 @@ export function ApplicationPage() {
           {signedIn ? <NavLink aria-label={profileLabel} title={profileLabel} to={localizedPath('/account')} className={({isActive})=>'workspace-nav-link workspace-mobile-profile'+(isActive?' active':'')}><TablerIcon name="user" size={21}/><span>{profileLabel}</span></NavLink> : <button type="button" className="workspace-nav-link workspace-mobile-profile workspace-guest-action" aria-label={signInLabel} title={signInLabel} aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="user" size={21}/><span>{signInLabel}</span></button>}
         </nav>
         <div className="workspace-side-bottom">
-          <label className={"workspace-language"+(shortLanguageLabels?" workspace-language-compact":"")}><span className="visually-hidden">{t('languageSwitcher.label')}</span><select value={locale} aria-label={t('languageSwitcher.label')} onChange={event=>navigate(locationForLocale(event.target.value),{replace:true})}>{SUPPORTED_LOCALES.map(lang=><option key={lang} value={lang} aria-label={t(`languageSwitcher.${lang}`)}>{shortLanguageLabels?(lang==='uk'?'UA':'EN'):t(`languageSwitcher.${lang}`)}</option>)}</select></label>
+          <LanguagePicker className="workspace-language" compact={shortLanguageLabels}/>
           {signedIn ? <Link className="workspace-user" aria-label={profileLabel} title={profileLabel} to={localizedPath('/account')}><span className="workspace-avatar">{avatar?<img src={avatar} alt=""/>:String(user?.name||'?').trim().slice(0,1).toUpperCase()}</span><span className="workspace-user-name"><strong>{user?.name}</strong><small>{profileLabel}</small></span><TablerIcon name="chevron-right" size={16}/></Link> : <button type="button" className="workspace-user workspace-guest-action" aria-label={signInLabel} title={signInLabel} aria-haspopup="dialog" onClick={openGuestPrompt}><span className="workspace-avatar"><TablerIcon name="user" size={20}/></span><span className="workspace-user-name"><strong>{signInLabel}</strong><small>{t('calendarShare.guestTitle')}</small></span><TablerIcon name="chevron-right" size={16}/></button>}
           {signedIn && signOutButton}
         </div>
       </aside>
-      <div ref={mainRef} className={'workspace-main'+(showTopbar?' has-topbar':'')}>
-        {showTopbar&&<header className="workspace-topbar"><div className="workspace-topbar-actions">{canSearch&&<CommandMenu key={pathname+search+user.id} user={user}/>}{signedIn ? <button className="workspace-notifications" type="button" onClick={()=>{notifications.dismissToast();setActivity(true);}} title={t('workspace.activity')} aria-label={`${t('workspace.activity')}${notifications.unreadCount ? ` (${notifications.unreadCount})` : ''}`}><TablerIcon name="bell" size={21}/>{notifications.unreadCount>0&&<span className="notification-count" aria-hidden="true">{notifications.unreadCount>99?'99+':notifications.unreadCount}</span>}</button> : <button type="button" className="workspace-sign-out" aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></button>}</div></header>}
-        <div className="workspace-mobile-actions"><label className="workspace-language workspace-mobile-language"><span className="visually-hidden">{t('languageSwitcher.label')}</span><select value={locale} aria-label={t('languageSwitcher.label')} onChange={event=>navigate(locationForLocale(event.target.value),{replace:true})}>{SUPPORTED_LOCALES.map(lang=><option key={lang} value={lang}>{t(`languageSwitcher.${lang}`)}</option>)}</select></label>{signedIn ? signOutButton : <button type="button" className="workspace-sign-out" aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></button>}</div>
+      <div ref={mainRef} className={'workspace-main'+(showTopbar?' has-topbar':'')+(workspaceRoute===''?' is-dashboard-route':'')}>
+        {showTopbar&&<header className="workspace-topbar"><div className="workspace-topbar-actions">{canSearch&&<CommandMenu key={pathname+search+user.id} user={user}/>}{signedIn ? <div className="notification-anchor"><button className="workspace-notifications" aria-expanded={activity} aria-haspopup="dialog" type="button" onClick={()=>{notifications.dismissToast();setActivity(v=>!v);}} title={t('workspace.activity')} aria-label={`${t('workspace.activity')}${notifications.unreadCount ? ` (${notifications.unreadCount})` : ''}`}><TablerIcon name="bell" size={21}/>{notifications.unreadCount>0&&<span className="notification-count" aria-hidden="true">{notifications.unreadCount>99?'99+':notifications.unreadCount}</span>}</button>{activity&&<ActivityCenter user={user} notifications={notifications} onClose={()=>setActivity(false)}/>}</div> : <button type="button" className="workspace-sign-out" aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></button>}</div></header>}
+        <div className="workspace-mobile-actions"><LanguagePicker className="workspace-language workspace-mobile-language"/>{signedIn ? signOutButton : <button type="button" className="workspace-sign-out" aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></button>}</div>
         {signOutError && <p className="workspace-sign-out-error" role="alert">{signOutError}</p>}
         <WorkspaceErrorBoundary key={pathname} title={t('workspace.pageError')} description={t('workspace.pageErrorDescription')} retry={t('common.retry')}>
           <Outlet context={{ setAccountExitState, signOutPending }}/>
         </WorkspaceErrorBoundary>
       </div>
-      {activity&&<ActivityCenter user={user} notifications={notifications} onClose={()=>setActivity(false)}/>}
+      {activity&&!showTopbar&&<div className="notification-anchor notification-anchor-fallback"><ActivityCenter user={user} notifications={notifications} onClose={()=>setActivity(false)}/></div>}
       {!activity&&<NotificationToast timeZone={getUserTimeZone(user)} timeFormat={user?.settings?.timeFormat} notification={notifications.toast} onOpen={()=>{notifications.dismissToast();setActivity(true);}} onDismiss={notifications.dismissToast}/>}
       {guestPrompt&&isSharedScreen&&!signedIn&&<GuestAccountPrompt returnTo={signInState.returnTo} onClose={()=>setGuestPrompt(false)}/>}
       <IconTooltips/>
@@ -147,15 +148,7 @@ export function ApplicationPage() {
             {authResolved && !signedIn && <NavLink className={getNavigationClass} to={localizedPath('/login')}>{t('navigation.login')}</NavLink>}
             <NavLink className={getNavigationClass} to={localizedPath('/account')}>{t('navigation.account')}</NavLink>
           </nav>}
-          <label className="locale-switcher">
-            <span className="visually-hidden">{t('languageSwitcher.label')}</span>
-            <select value={locale} aria-label={t('languageSwitcher.label')}
-              onChange={(event) => navigate(locationForLocale(event.target.value), { replace: true })}>
-              {SUPPORTED_LOCALES.map((supportedLocale) => (
-                <option key={supportedLocale} value={supportedLocale}>{t(`languageSwitcher.${supportedLocale}`)}</option>
-              ))}
-            </select>
-          </label>
+          <LanguagePicker className="locale-switcher"/>
         </header>}
         <Outlet />
       </section>

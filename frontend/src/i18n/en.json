@@ -1073,5 +1073,12 @@
         }
       }
     }
+  },
+  "authValidation": {
+    "required": "Fill in this field.",
+    "email": "Enter a valid email address.",
+    "passwordShort": "Use at least 10 characters.",
+    "tooLong": "This value is too long.",
+    "invalid": "Check the value in this field."
   }
 }

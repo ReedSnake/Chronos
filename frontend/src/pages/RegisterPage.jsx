@@ -1,3 +1,4 @@
+import { validateAuthForm } from '../components/auth/authValidation';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { applicationContainer } from '../app/applicationContainer';
@@ -55,6 +56,8 @@ export function RegisterPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    const validation = validateAuthForm(event.currentTarget, t);
+    if (validation) { setError(validation); setStatus(''); return; }
     if (!name.trim() || !/^\S+@\S+\.\S+$/.test(email.trim()) ||
         password.length < 10 || new TextEncoder().encode(password).length > 72) {
       setError(t('register.validationError'));
@@ -84,7 +87,7 @@ export function RegisterPage() {
     <InteractiveAuth title={t('register.title')} error={error} submitting={submitting} success={status}>
       {({ visible, setVisible, setFocus }) => <>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
           <label htmlFor="register-name">{t('register.name')}</label>
           <input id="register-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} autoComplete="name" />
           <label htmlFor="register-email">{t('common.email')}</label>
@@ -110,8 +113,8 @@ export function RegisterPage() {
           {locationError && <div className="register-location-error"><small role="alert">{t('register.locationUnavailable')}</small><button type="button" onClick={() => setLocationReload(value => value + 1)}>{t('common.retry')}</button></div>}
           <button type="submit" disabled={submitting || locationLoading || locationError}>{submitting ? t('register.submitting') : t('register.submit')}</button>
         </form>
-        {status && <p role="status">{status}</p>}
-        {error && <p role="alert">{error}</p>}
+        {status && <p className="auth-message auth-message-success" role="status">{status}</p>}
+        {error && <p className="auth-message auth-message-error" role="alert">{error}</p>}
         {showResend && <ResendVerificationForm initialEmail={email} />}
         <p><Link to={localizedPath('/login')} state={location.state}>{t('register.signIn')}</Link></p>
     </>}

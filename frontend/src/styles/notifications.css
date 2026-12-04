@@ -32,3 +32,13 @@
 .notification-date-group { display:grid; gap:6px; min-width:0; }
 .notification-date-group h4 { margin:6px 0 2px; font-size:11px; font-weight:600; color:var(--chronos-muted,#696969); }
 .notification-date-group + .notification-date-group { margin-top:6px; }
+
+.notification-anchor { position:relative;flex:none; }
+.workspace-topbar { position:relative;z-index:20; }
+.notification-anchor .ux-activity-popover { position:absolute;top:calc(100% + 10px);right:0;width:min(370px,calc(100vw - 24px));max-height:min(65dvh,560px);overflow:auto;overscroll-behavior:contain;z-index:45;gap:9px;padding:16px;border-radius:18px;background:var(--chronos-surface);box-shadow:0 12px 44px #30303026;border:1px solid #3030300d; }
+.notification-anchor .ux-activity-popover h3 { margin-top:5px; }
+.notification-anchor .ux-activity-popover header button { width:28px;height:28px;padding:0;display:grid;place-items:center;border:0;background:transparent; }
+.workspace-topbar .workspace-notifications[aria-expanded=true] { background:#F5BC5A55; }
+.notification-anchor-fallback { position:fixed;top:16px;right:16px;z-index:50; }
+.notification-anchor-fallback .ux-activity-popover { top:0; }
+@media(max-width:540px){ .notification-anchor .ux-activity-popover { max-height:65dvh; } }
