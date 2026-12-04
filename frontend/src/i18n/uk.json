@@ -687,10 +687,6 @@
           "interactiveAuth": {
             "hidePassword": "Приховати пароль",
             "showPassword": "Показати пароль"
-          },
-          "rabbitPlayground": {
-            "feedCarrot": "Дати кролику моркву",
-            "rabbitEatingCarrot": "Кролик їсть моркву"
           }
         },
         "forms": {

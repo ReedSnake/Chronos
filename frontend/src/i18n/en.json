@@ -687,10 +687,6 @@
           "interactiveAuth": {
             "hidePassword": "Hide password",
             "showPassword": "Show password"
-          },
-          "rabbitPlayground": {
-            "feedCarrot": "Feed the rabbit a carrot",
-            "rabbitEatingCarrot": "The rabbit is eating a carrot"
           }
         },
         "forms": {
