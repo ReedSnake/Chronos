@@ -5,9 +5,9 @@ import {applicationContainer} from '../../app/applicationContainer';
 import {EventDialog} from '../events/EventDialog';
 import {TablerIcon as Icon} from '../../components/layout/TablerIcon';
 import {loadDashboard} from '../dashboard/dashboardData';
-import {eventDayKey,eventDateLabel,fromCalendarInput} from '../events/eventForm';
+import {eventDayKey,fromCalendarInput} from '../events/eventForm';
 import {shiftDate} from '../tasks/taskBoardModel';
-import {notificationText} from './notificationText';
+import {formatNotificationDate,notificationText} from './notificationText';
 import {groupNotifications,upcomingReminders} from './notificationInbox';
 import { getUserTimeZone } from '../../utils/timeZone';
 
@@ -55,8 +55,8 @@ export function ActivityCenter({user,onClose,notifications}){
       {notifications.error&&<p role="alert">{t('ui.inline.features.ui.activityCenter.could-not-update-notifications-d5b613')} <button type="button" onClick={notifications.refresh}>{t('common.retry')}</button></p>}
       <div className="notification-filters" role="group" aria-label={t('ui.inline.features.ui.activityCenter.read-status-b36529')}>{Object.entries(filters).map(([key,label])=><button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}{key==='unread'&&notifications.unreadCount>0&&<span> {notifications.unreadCount}</span>}</button>)}</div>
       {notifications.loading?<div className="ux-skeleton" role="status" aria-label={t('common.loading')}><i/><i/></div>:!groups.length?<p role="status">{emptyLabel}</p>:<div className="notification-inbox-list">{groups.map(group=><section key={group.key} className="notification-date-group" aria-label={groupLabels[group.key]}><h4>{groupLabels[group.key]}</h4>{group.items.map(n=>{
-        const text=notificationText(n,locale,zone,t);
-        return <button key={n.id} type="button" className={'ux-activity-row notification-inbox-item'+(!n.readAt?' is-unread':'')} onClick={()=>void openNotification(n)}><Icon name={n.kind==='welcome'?'clock':'bell'} size={19}/><span><strong>{text.title}</strong><small>{text.body}</small><small>{new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short',timeZone:zone,...(user.settings?.timeFormat?{hour12:user.settings.timeFormat==='12h'}:{})}).format(new Date(n.dueAt))}</small></span>{!n.readAt&&<i className="notification-unread-dot" aria-label={t('ui.inline.features.ui.activityCenter.unread-86f772')}/>}</button>;
+        const text=notificationText(n,locale,zone,t,user.settings?.timeFormat);
+        return <button key={n.id} type="button" className={'ux-activity-row notification-inbox-item'+(!n.readAt?' is-unread':'')} onClick={()=>void openNotification(n)}><Icon name={n.kind==='welcome'?'clock':'bell'} size={19}/><span><strong>{text.title}</strong><small>{text.body}</small><small>{formatNotificationDate(n.dueAt,locale,zone,user.settings?.timeFormat)}</small></span>{!n.readAt&&<i className="notification-unread-dot" aria-label={t('ui.inline.features.ui.activityCenter.unread-86f772')}/>}</button>;
       })}</section>)}</div>}
 
 
@@ -67,7 +67,7 @@ export function ActivityCenter({user,onClose,notifications}){
         <h3>{t('ui.inline.features.ui.activityCenter.upcoming-reminders-next-7-days-e5cd2d')}</h3>
         {!sorted.length?<p>{errors.includes('reminders')?'—':t('ui.inline.features.ui.activityCenter.no-reminders-scheduled-20c6af')}</p>:sorted.map(e=>{
           const eventZone=zone,day=eventDayKey(e,eventZone);
-          return <button type="button" className="ux-activity-row" key={e.calendarId+':'+(e.occurrenceId||e.id)} onClick={()=>go(localizedPath('/calendars/view/'+encodeURIComponent(e.calendarId))+'?date='+encodeURIComponent(day)+'&event='+encodeURIComponent(e.occurrenceId||e.id))}><Icon name="bell" size={18}/><span><strong>{e.title}</strong><small>{eventDateLabel(e,locale,eventZone,user.settings?.timeFormat||'24h')} · {e.calendarName}</small></span><Icon name="chevron-right" size={15}/></button>;
+          return <button type="button" className="ux-activity-row" key={e.calendarId+':'+(e.occurrenceId||e.id)} onClick={()=>go(localizedPath('/calendars/view/'+encodeURIComponent(e.calendarId))+'?date='+encodeURIComponent(day)+'&event='+encodeURIComponent(e.occurrenceId||e.id))}><Icon name="bell" size={18}/><span><strong>{e.title}</strong><small>{formatNotificationDate(e.remindAt||e.startsAt,locale,eventZone,user.settings?.timeFormat)} · {e.calendarName}</small></span><Icon name="chevron-right" size={15}/></button>;
         })}
       </>}
       <footer><button type="button" onClick={()=>{setRefresh(n=>n+1);void notifications.refresh();}} disabled={loading}><Icon name="refresh" size={15}/>{t('ui.inline.features.ui.activityCenter.refresh-74c25c')}</button></footer>

@@ -124,7 +124,7 @@ export function ApplicationPage() {
         </WorkspaceErrorBoundary>
       </div>
       {activity&&<ActivityCenter user={user} notifications={notifications} onClose={()=>setActivity(false)}/>}
-      {!activity&&<NotificationToast timeZone={getUserTimeZone(user)} notification={notifications.toast} onOpen={()=>{notifications.dismissToast();setActivity(true);}} onDismiss={notifications.dismissToast}/>}
+      {!activity&&<NotificationToast timeZone={getUserTimeZone(user)} timeFormat={user?.settings?.timeFormat} notification={notifications.toast} onOpen={()=>{notifications.dismissToast();setActivity(true);}} onDismiss={notifications.dismissToast}/>}
       <IconTooltips/>
     </main>;
   }

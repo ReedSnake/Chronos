@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { notificationText } from './notificationText.js';
+import { notificationText, formatNotificationDate } from './notificationText.js';
 
 const messages = Object.fromEntries(['en', 'uk'].map((locale) => [
   locale,
@@ -38,4 +38,25 @@ test('shared calendar activity is localized and identifies its calendar', () => 
     assert.notEqual(text(n, 'uk').title, 'Час нагадування');
     assert.equal(text(n, 'en').body, 'Meeting · Team');
   }
+});
+
+
+test('notification dates and deadline text follow the profile clock format in either language', () => {
+  const eventAt = '2026-12-04T15:30:00Z';
+  for (const locale of ['en', 'uk']) {
+    const data = { kind: 'task_deadline', title: 'Study', eventAt };
+    assert.match(formatNotificationDate(eventAt, locale, 'Europe/Kyiv', '24h'), /17:30/);
+    assert.match(notificationText(data, locale, 'Europe/Kyiv', translate(locale), '24h').body, /17:30/);
+    assert.match(formatNotificationDate(eventAt, locale, 'Europe/Kyiv', '12h'), /5:30/);
+    assert.match(notificationText(data, locale, 'Europe/Kyiv', translate(locale), '12h').body, /5:30/);
+  }
+  assert.match(formatNotificationDate(eventAt, 'en', 'America/New_York', '24h'), /10:30/);
+  assert.match(formatNotificationDate('2026-07-04T15:30:00Z', 'en', 'Europe/Kyiv', '24h'), /18:30/);
+});
+
+test('midnight is displayed as 00:00 on the correct local date; invalid timestamps are safe', () => {
+  assert.match(formatNotificationDate('2026-12-04T22:00:00Z', 'en', 'Europe/Kyiv', '24h'), /Dec 5, 2026.*00:00/);
+  assert.match(formatNotificationDate('2026-12-04T22:00:00Z', 'en', 'Europe/Kyiv', '12h'), /Dec 5, 2026.*12:00.*AM/);
+  assert.equal(formatNotificationDate(null, 'en'), '');
+  assert.equal(formatNotificationDate('invalid', 'en'), '');
 });
