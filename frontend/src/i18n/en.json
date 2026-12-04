@@ -129,6 +129,10 @@
     "error": "Sign in failed."
   },
   "register": {
+    "timeZone": "Time zone",
+    "locationRequired": "Select a country and a valid time zone.",
+    "locationLoading": "Loading countries and time zones...",
+    "locationUnavailable": "Unable to load location options. Please try again.",
     "title": "Register",
     "name": "Name",
     "password": "Password",

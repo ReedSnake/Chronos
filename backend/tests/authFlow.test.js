@@ -37,6 +37,7 @@ test('registration stores verification hash, bcrypt hash and only reports succes
     sendVerificationEmail: async (email, token) => { sent = { email, token }; },
   };
   const service = loadWithMocks('../src/services/authService.js', {
+    './calendarInvitationService': { claimPendingCalendarInvitation: async () => {} },
     './personalCalendarService': { ensureMainCalendar: async () => {} },
     bcryptjs: { hash: async () => 'bcrypt-hash' },
     '../models/User': User,
@@ -60,6 +61,7 @@ test('registration stores verification hash, bcrypt hash and only reports succes
 
 test('SMTP failures surface HTTP 503 and never pretend delivery succeeded', async () => {
   const service = loadWithMocks('../src/services/authService.js', {
+    './calendarInvitationService': { claimPendingCalendarInvitation: async () => {} },
     './personalCalendarService': { ensureMainCalendar: async () => {} },
     bcryptjs: { hash: async () => 'bcrypt-hash' },
     '../models/User': { exists: async () => false, create: async () => {} },
@@ -78,6 +80,7 @@ test('verification consumes a hashed token and creates a session only after atom
   const seen = [];
   const verifiedUser = { _id: 'sampleid', name: 'Jane', email: 'jane@example.com', country: 'XX', emailVerifiedAt: new Date() };
   const service = loadWithMocks('../src/services/authService.js', {
+    './calendarInvitationService': { claimPendingCalendarInvitation: async () => {} },
     './personalCalendarService': { ensureMainCalendar: async () => {} },
     bcryptjs: {},
     '../models/User': { findOneAndUpdate: async (...args) => { seen.push(args); return verifiedUser; } },
@@ -175,6 +178,7 @@ test('Gmail SMTP uses TLS 465 and sends a fragment-based one-time link', async (
 test('login refuses unverified users and does not create a session', async () => {
   let sessions = 0;
   const service = loadWithMocks('../src/services/authService.js', {
+    './calendarInvitationService': { claimPendingCalendarInvitation: async () => {} },
     './personalCalendarService': { ensureMainCalendar: async () => {} },
     bcryptjs: { compare: async () => true },
     '../models/User': { findOne: () => ({ select: async () => ({ passwordHash: 'bcrypt-hash', emailVerifiedAt: null }) }) },
@@ -190,6 +194,7 @@ test('login refuses unverified users and does not create a session', async () =>
 test('expired or already consumed verification link never creates a session', async () => {
   let sessions = 0;
   const service = loadWithMocks('../src/services/authService.js', {
+    './calendarInvitationService': { claimPendingCalendarInvitation: async () => {} },
     './personalCalendarService': { ensureMainCalendar: async () => {} },
     bcryptjs: {},
     '../models/User': { findOneAndUpdate: async () => null },
@@ -203,4 +208,39 @@ test('expired or already consumed verification link never creates a session', as
   await assert.rejects(() => service.verifyEmail({ token: 'cd'.repeat(32) }, {}, {}),
     (error) => error.statusCode === 400);
   assert.equal(sessions, 0);
+});
+
+test('registration stores selected country and time zone before provisioning and email verification', async () => {
+  const calls = [];
+  const service = loadWithMocks('../src/services/authService.js', {
+    './calendarInvitationService': { claimPendingCalendarInvitation: async () => {} },
+    './countryService': { ensureCountryIsAvailable: async country => { calls.push(country); } },
+    './personalCalendarService': { ensureMainCalendar: async user => { calls.push(user); } },
+    bcryptjs: { hash: async () => 'bcrypt-hash' },
+    '../models/User': { exists: async () => false, create: async body => { calls.push(body); return body; } },
+    '../config/logger': { warn: () => {} },
+    '../config/mail': { ensureMailConfigured: () => {}, sendVerificationEmail: async () => {} },
+    './sessionService': { hashToken: v => createHash('sha256').update(v).digest('hex') },
+  });
+  await service.register({ name: 'Jane', email: 'jane@example.com', password: 'long-password', country: 'UA', timeZone: 'Europe/Kyiv' });
+  assert.equal(calls[0], 'UA');
+  assert.equal(calls[1].country, 'UA');
+  assert.equal(calls[1].settings.timeZone, 'Europe/Kyiv');
+  assert.equal(calls[2], calls[1]);
+  assert.equal(service.publicUser({ ...calls[1], _id: 'user-id' }).settings.timeZone, 'Europe/Kyiv');
+});
+
+test('unsupported registration country is rejected before creating a user', async () => {
+  const invalid = Object.assign(new Error('Country is not supported'), { statusCode: 400 });
+  const service = loadWithMocks('../src/services/authService.js', {
+    './countryService': { ensureCountryIsAvailable: async () => { throw invalid; } },
+    './calendarInvitationService': {},
+    './personalCalendarService': {},
+    bcryptjs: { hash: async () => assert.fail('Password must not be hashed for rejected country') },
+    '../models/User': { exists: async () => false, create: async () => assert.fail('User must not be created') },
+    '../config/logger': {},
+    '../config/mail': { ensureMailConfigured: () => {} },
+    './sessionService': {},
+  });
+  await assert.rejects(() => service.register({ name: 'Jane', email: 'jane@example.com', password: 'long-password', country: 'XX', timeZone: 'UTC' }), { statusCode: 400 });
 });

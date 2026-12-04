@@ -6,6 +6,7 @@ const logger = require('../config/logger');
 const { ensureMailConfigured, sendVerificationEmail } = require('../config/mail');
 const { ensureMainCalendar } = require('./personalCalendarService');
 const sessionService = require('./sessionService');
+const { ensureCountryIsAvailable } = require('./countryService');
 const { claimPendingCalendarInvitation } = require('./calendarInvitationService');
 
 const VERIFICATION_DURATION_MS = 30 * 60 * 1000;
@@ -17,6 +18,11 @@ function publicUser(user) {
     name: user.name,
     email: user.email,
     country: user.country,
+    settings: {
+      timeZone: user.settings?.timeZone ?? null,
+      weekStartsOn: user.settings?.weekStartsOn || 'monday',
+      timeFormat: user.settings?.timeFormat || '24h',
+    },
     emailVerified: Boolean(user.emailVerifiedAt),
   };
 }
@@ -41,11 +47,12 @@ async function deliverEmail(email, token, locale) {
   }
 }
 
-async function register({ name, email, password }, locale = 'en') {
+async function register({ name, email, password, country, timeZone }, locale = 'en') {
   ensureMailConfigured();
   const existing = await User.exists({ email });
   if (existing) throw new AppError('An account with this email already exists', 409, 'EMAIL_EXISTS');
 
+  if (country) await ensureCountryIsAvailable(country);
   const verification = createVerification();
   const passwordHash = await bcrypt.hash(password, 12);
   let user;
@@ -54,6 +61,8 @@ async function register({ name, email, password }, locale = 'en') {
       name,
       email,
       passwordHash,
+      ...(country ? { country } : {}),
+      ...(timeZone ? { settings: { timeZone } } : {}),
       emailVerifiedAt: null,
       welcomeNotificationEnabled: true,
       emailVerification: {

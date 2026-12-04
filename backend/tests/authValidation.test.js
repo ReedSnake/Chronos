@@ -35,3 +35,12 @@ test('verification tokens must be cryptographically sized hex strings', () => {
   assert.throws(() => validateVerification({ token: 'short' }), { statusCode: 400 });
   assert.throws(() => validateVerification({ token: null }), { statusCode: 400 });
 });
+
+test('registration validates and normalizes country and time zone preferences', () => {
+  const valid = { name: 'Jane', email: 'jane@example.com', password: 'long-password' };
+  assert.deepEqual(validateRegistration({ ...valid, country: ' ua ', timeZone: 'Europe/Kyiv' }),
+    { ...valid, country: 'UA', timeZone: 'Europe/Kyiv' });
+  for (const preferences of [{ country: 'Ukraine' }, { country: null }, { timeZone: 'Not/AZone' }, { timeZone: null }, { timeZone: '' }]) {
+    assert.throws(() => validateRegistration({ ...valid, ...preferences }), { statusCode: 400 });
+  }
+});

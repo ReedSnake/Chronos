@@ -267,8 +267,10 @@ const options = {
             name: { type: 'string', maxLength: 120 },
             email: { type: 'string', format: 'email' },
             password: { type: 'string', format: 'password' },
+            country: { type: 'string', pattern: '^[A-Za-z]{2}$', example: 'UA', description: 'Supported national holiday country.' },
+            timeZone: { type: 'string', example: 'Europe/Kyiv', description: 'IANA time zone for user preferences.' },
           }, ['name', 'email', 'password'])) },
-          responses: { 201: response('Verification email accepted.'), 400: error('Invalid registration.'), 409: error('Email already exists.'), 503: error('Email delivery unavailable.') },
+          responses: { 201: response('Verification email accepted.'), 400: error('Invalid registration.'), 409: error('Email already exists.'), 503: error('Email delivery or country service unavailable.') },
         },
       },
       '/api/auth/resend-verification': {

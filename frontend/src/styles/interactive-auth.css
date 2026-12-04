@@ -81,3 +81,12 @@
   .auth-screen .interactive-auth > :not(.rabbit-playground) { grid-column:2; }
 }
 @media (max-width:600px) { .auth-screen .rabbit-playground .rabbit-stage { height:clamp(90px,calc(100dvh - 465px),230px) !important; } }
+
+/* Registration location preferences share one compact row. */
+.register-location-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.register-location-fields > div { display:grid; gap:5px; min-width:0; }
+.interactive-auth .register-location-fields select { font:inherit; width:100%; min-width:0; min-height:clamp(38px,6.2dvh,51px); padding:9px 10px; border:1px solid var(--chronos-border); border-radius:15px; background:var(--chronos-surface); color:var(--chronos-ink); box-shadow:0 2px 3px #30303008; }
+.interactive-auth .register-location-fields select:focus-visible { outline:2px solid var(--chronos-accent); outline-offset:1px; }
+.register-location-error { display:flex; align-items:center; gap:8px; }
+.register-location-error button { flex:none; }
+@media (max-width:360px) { .register-location-fields { grid-template-columns:1fr; } }
