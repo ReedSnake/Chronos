@@ -5,7 +5,7 @@ import { useAuth } from '../../features/auth/AuthContext';
 import { dayKey, parseDay, makeDay, todayKey, shiftMonth, monthDays, allowedDay, monthAvailable } from './datePickerModel.js';
 import { getUserTimeZone } from '../../utils/timeZone';
 
-export function DateField({ value = '', onChange, onValueChange, min, max, required, disabled, readOnly, className = '', onClick, onKeyDown, ...props }) {
+export function DateField({ value = '', onChange, onValueChange, min, max, required, disabled, readOnly, displayText, className = '', onClick, onKeyDown, ...props }) {
   const { locale, t} = useLocale();
   const { user } = useAuth();
 
@@ -109,7 +109,8 @@ export function DateField({ value = '', onChange, onValueChange, min, max, requi
     }
   }
   return <>
-    <input {...props} ref={input} type="date" value={value} onChange={event => { if (onValueChange) onValueChange(event.currentTarget.value); else onChange?.(event); }} min={min} max={max} required={required} disabled={disabled} readOnly={readOnly} className={`chronos-date-field ${className}`} aria-haspopup="dialog" aria-expanded={!!host} aria-controls={host ? id : undefined} onKeyDown={keyboard} onClick={event => { onClick?.(event); if (!event.defaultPrevented) { event.preventDefault(); open(); } }}/>
+    {displayText!==undefined?<button {...props} ref={input} type="button" disabled={disabled||readOnly} className={`chronos-date-trigger ${className}`} aria-haspopup="dialog" aria-expanded={!!host} aria-controls={host?id:undefined} onKeyDown={keyboard} onClick={event=>{onClick?.(event);if(!event.defaultPrevented)open();}}>{displayText}</button>:
+    <input {...props} ref={input} type="date" value={value} onChange={event => { if (onValueChange) onValueChange(event.currentTarget.value); else onChange?.(event); }} min={min} max={max} required={required} disabled={disabled} readOnly={readOnly} className={`chronos-date-field ${className}`} aria-haspopup="dialog" aria-expanded={!!host} aria-controls={host ? id : undefined} onKeyDown={keyboard} onClick={event => { onClick?.(event); if (!event.defaultPrevented) { event.preventDefault(); open(); } }}/>}
     {host && createPortal(<div ref={panel} id={id} className="chronos-date-popup" popover="manual" role="dialog" aria-label={label} style={position} onClick={event => event.stopPropagation()} onKeyDown={event => { event.stopPropagation(); navigateDays(event); }}>
       <div className="chronos-date-heading">
         <button type="button" aria-label={t('ui.inline.components.forms.dateField.previous-month-ea0ace')} disabled={!monthAvailable(previous, min, max)} onClick={() => setMonth(previous)}>‹</button>

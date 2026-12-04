@@ -1091,6 +1091,8 @@
     "taskTitleRequired": "Enter a task name.",
     "notificationsUnavailable": "Notifications unavailable. Check the server version.",
     "meetingLink": "Link",
-    "backToToday": "Back to today"
+    "backToToday": "Back to today",
+    "optionalDescription": "Description (optional)",
+    "chooseDeadline": "Choose date"
   }
 }

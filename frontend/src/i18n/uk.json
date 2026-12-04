@@ -1091,6 +1091,8 @@
     "taskTitleRequired": "Введіть назву завдання.",
     "notificationsUnavailable": "Сповіщення недоступні. Перевірте версію сервера.",
     "meetingLink": "Посилання",
-    "backToToday": "До сьогодні"
+    "backToToday": "До сьогодні",
+    "optionalDescription": "Опис (необов’язково)",
+    "chooseDeadline": "Обрати дату"
   }
 }
