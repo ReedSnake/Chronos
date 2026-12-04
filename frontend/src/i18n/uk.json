@@ -1080,5 +1080,14 @@
     "passwordShort": "Пароль має містити щонайменше 10 символів.",
     "tooLong": "Забагато символів. Скоротіть текст.",
     "invalid": "Перевірте значення поля."
+  },
+  "chronosUx": {
+    "inboxEmptyHint": "Нові сповіщення з’являться тут.",
+    "upcomingReminders": "Нагадування на 7 днів",
+    "taskDescription": "Додати опис…",
+    "moreTaskOptions": "Ще параметри",
+    "repeatTask": "Повторювати завдання",
+    "saveTask": "Зберегти",
+    "taskTitleRequired": "Введіть назву завдання."
   }
 }

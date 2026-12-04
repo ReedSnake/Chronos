@@ -1080,5 +1080,14 @@
     "passwordShort": "Use at least 10 characters.",
     "tooLong": "This value is too long.",
     "invalid": "Check the value in this field."
+  },
+  "chronosUx": {
+    "inboxEmptyHint": "New notifications will appear here.",
+    "upcomingReminders": "Reminders for the next 7 days",
+    "taskDescription": "Add a description…",
+    "moreTaskOptions": "More options",
+    "repeatTask": "Repeat task",
+    "saveTask": "Save",
+    "taskTitleRequired": "Enter a task name."
   }
 }

@@ -190,7 +190,6 @@ export function Dashboard({ user }) {
     <div className="dashboard-overview">
       <section className="overview-card overview-schedule home-schedule" aria-busy={loading}>
         <header><h3>{t('ui.inline.features.dashboard.dashboard.daily-schedule-b60425')}</h3><button className="overview-arrow schedule-create" type="button" title={c.add} aria-label={c.add} disabled={busy||loading||!editable.length} onClick={()=>openCreate()}><Icon name="plus" size={19}/></button></header>
-        <p className="overview-date">{fullDay(activeDay)} · {incomplete?'—':schedule.length} {t('ui.inline.features.dashboard.dashboard.events-00d6ba')}</p>
         <OverviewScheduleList schedule={schedule} onSelect={openEvent} loading={loading} error={error?c.error:''} timeFormat={timeFormat}/>
       </section>
       <section className="overview-card overview-tasks home-tasks" aria-busy={taskLoading}>
@@ -226,7 +225,7 @@ export function Dashboard({ user }) {
       {({requestClose})=><>
       {actionError&&<p role="alert" className="dash-error">{actionError}</p>}
       {mode==='details'&&selection?<EventDetails key={eventKey(selection)} event={selection} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} busy={busy} canEdit={eventCanEdit} canDelete={eventCanDelete} canInvite={eventCanEdit} onClose={close} onEdit={startEdit} onEditSeries={()=>startEdit(false)} onDelete={remove} onDeleteSeries={()=>remove(false)} onInvite={invite}/>:<>
-        <EventEditor key={mode+':'+activeCalendar.id} calendarSelector={mode==='create'?<select aria-label={c.selectCalendar} value={activeCalendar.id} disabled={busy} onChange={e=>setCalendarId(e.target.value)}>{editable.map(cal=><option value={cal.id} key={cal.id}>{cal.name}</option>)}</select>:null} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} event={editing} initialType={createType} initialDay={activeDay} saving={busy} onSave={save} onCancel={close}/>
+        <EventEditor key={mode==='create'?'create:'+createType:'edit:'+activeCalendar.id} calendarSelector={mode==='create'?<select aria-label={c.selectCalendar} value={activeCalendar.id} disabled={busy} onChange={e=>setCalendarId(e.target.value)}>{editable.map(cal=><option value={cal.id} key={cal.id}>{cal.name}</option>)}</select>:null} calendar={activeCalendar} displayZone={zone} timeFormat={timeFormat} event={editing} initialType={createType} initialDay={activeDay} saving={busy} onSave={save} onCancel={close}/>
       </>}
       </>}
     </EventDialog>}

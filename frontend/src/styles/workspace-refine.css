@@ -164,3 +164,8 @@
   .is-dashboard-route .home-week { gap:6px; }
   .is-dashboard-route .home-completion .overview-ring { width:clamp(64px,12dvh,110px); }
 }
+
+/* Use natural casing for localized dates; don't capitalize every Ukrainian word. */
+.dashboard-home .dash-header h1,.dashboard-overview .home-week header h3 { text-transform:none; }
+.dashboard-home .dash-header h1::first-letter,.dashboard-overview .home-week header h3::first-letter { text-transform:uppercase; }
+.dashboard-overview .home-schedule .overview-empty { margin:0; }
