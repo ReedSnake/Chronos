@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekDates, monthDates, taskRange, apiRange, filterTasks, groupTasks, taskTime, canWriteTask, taskKey } from './taskBoardModel.js';
+import { weekDates, monthDates, taskRange, apiRange, filterTasks, groupTasks, taskTime, canWriteTask, taskKey, boardDateRange, countBoardFilters, sortBoardTasks } from './taskBoardModel.js';
 
 const day = '2026-11-24';
 const tasks = [
@@ -47,4 +47,25 @@ test('calendar permissions and occurrence keys', () => {
   assert.equal(canWriteTask({role:'editor',isArchived:true}),false);
   assert.equal(canWriteTask({role:'owner',isHolidayCalendar:true}),false);
   assert.equal(taskKey({...tasks[0],occurrenceId:'occ'}),'a:occ');
+});
+
+test('quick deadline ranges honor local week start and year boundaries', () => {
+  assert.deepEqual(boardDateRange('today','2026-12-31'),{from:'2026-12-31',to:'2026-12-31'});
+  assert.deepEqual(boardDateRange('tomorrow','2026-12-31'),{from:'2027-01-01',to:'2027-01-01'});
+  assert.deepEqual(boardDateRange('week',day,'monday'),{from:'2026-11-23',to:'2026-11-29'});
+  assert.deepEqual(boardDateRange('week',day,'sunday'),{from:'2026-11-22',to:'2026-11-28'});
+  assert.deepEqual(boardDateRange('overdue',day),{from:'2025-11-24',to:day});
+});
+test('filter counter counts groups, not individual calendars or duplicate date conditions', () => {
+  const defaultRange=boardDateRange('default',day);
+  assert.equal(countBoardFilters({range:defaultRange,defaultRange}),0);
+  assert.equal(countBoardFilters({hidden:['a','b'],category:'work',status:'todo',overdue:true,range:boardDateRange('overdue',day),defaultRange}),4);
+  assert.equal(countBoardFilters({range:boardDateRange('today',day),defaultRange}),1);
+});
+test('board sorting retains completed tasks and does not mutate the input', () => {
+  const items=filterTasks(tasks).map(e=>({...e,createdAt:e.id==='1'?'2026-11-24':'2026-11-23'}));
+  assert.deepEqual(sortBoardTasks(items,'title','en').map(e=>e.id),['1','2']);
+  assert.deepEqual(sortBoardTasks(items,'latest','en').map(e=>e.id),['1','2']);
+  assert.deepEqual(sortBoardTasks(items,'due','en').map(e=>e.id),['2','1']);
+  assert.deepEqual(items.map(e=>e.id),['2','1']);
 });

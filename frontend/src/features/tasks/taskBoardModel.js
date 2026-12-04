@@ -51,3 +51,19 @@ export function groupTasks(tasks, zone) {
 }
 export function taskTime(task, zone) { return toCalendarInput(task.deadline, zone).slice(11, 16); }
 export const canWriteTask = canWriteCalendar;
+
+export function boardDateRange(preset, today, startsOn) {
+  if (preset === 'today') return { from: today, to: today };
+  if (preset === 'tomorrow') { const day = shiftDate(today, 1); return { from: day, to: day }; }
+  if (preset === 'week') { const days = weekDates(today, startsOn); return { from: days[0], to: days[6] }; }
+  if (preset === 'overdue') return { from: shiftDate(today, -365), to: today };
+  return { from: shiftDate(today, -30), to: shiftDate(today, 60) };
+}
+export function countBoardFilters({ hidden = [], category, status, overdue, range, defaultRange }) {
+  return Number(hidden.length > 0) + Number(Boolean(category)) + Number(Boolean(status)) + Number(Boolean(overdue || range.from !== defaultRange.from || range.to !== defaultRange.to));
+}
+export function sortBoardTasks(items, sort, locale) {
+  if (sort === 'latest') return [...items].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(a.title).localeCompare(String(b.title),locale));
+  if (sort === 'title') return [...items].sort((a,b)=>String(a.title).localeCompare(String(b.title),locale));
+  return items; // filterTasks already orders by deadline.
+}

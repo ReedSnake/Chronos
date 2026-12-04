@@ -72,3 +72,30 @@
 @media(max-width:1200px){.workspace-main:has(>.tb-page){padding:20px 16px}.tb-page{height:calc(100dvh - 40px)}.tb-column>header{padding:13px 10px 10px}.tb-column-body{padding:4px 10px 12px}.tb-card{padding:10px 8px;gap:9px}.tb-card-icon{width:29px;height:29px}.tb-card-open{gap:7px!important}}
 @media(max-width:850px){.tb-page{height:auto;min-height:calc(100dvh - 40px)}.tb-board{min-height:420px}.tb-column-body{max-height:65dvh}.tb-toolbar{padding:10px}.tb-period-label{margin-left:0}.tb-card-main{flex-wrap:nowrap}}
 @media(max-width:600px){.tb-heading h1{font-size:26px}.tb-board{grid-template-columns:1fr;overflow:visible}.tb-column{border-right:0;border-bottom:1px solid #30303010}.tb-column-body{max-height:52dvh}.tb-filter-pop{left:auto;right:0}.tb-card-icon{width:34px;height:34px}.tb-main{flex:none}.tb-page{gap:12px}}
+
+/* Compact task toolbar: one filter disclosure, separate sort and selection tools. */
+.tb-toolbar .tb-tool{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;background:#fff;color:#303030;border:1px solid #30303014;border-radius:8px;font:inherit;font-size:12px;white-space:nowrap}
+.tb-toolbar .tb-tool:hover{background:#f4f7fa}
+.tb-toolbar .tb-tool[aria-expanded=true],.tb-toolbar .tb-tool[aria-pressed=true]{background:#E8EFF6;border-color:#416b9a35}
+.tb-toolbar .tb-icon-tool{width:36px;padding:0}
+.tb-toolbar-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
+.tb-toolbar .tb-period-label{margin-left:0}
+.tb-filter-count{font-size:11px;font-weight:600;min-width:18px;height:18px;padding:0 4px;display:grid;place-items:center;border-radius:6px;background:#d4e3f0;color:#375b7e}
+.tb-filter-panel{width:min(320px,calc(100vw - 40px));max-width:none;max-height:65dvh;gap:0;left:0;right:auto}
+.tb-filter-pop fieldset{border:0;min-width:0;margin:0;padding:10px 0;display:grid;gap:8px}
+.tb-filter-pop legend{font-size:12px;font-weight:600;color:#303030;padding:0;margin-bottom:2px}
+.tb-filter-panel .tb-text-action{justify-self:start;background:transparent;color:#416b9a;padding:0;text-align:left}
+.tb-date-presets{display:flex;flex-wrap:wrap;gap:5px}
+.tb-page .tb-date-presets button{background:#f4f6f8;padding:7px 9px}
+.tb-page .tb-date-presets button[aria-pressed=true]{background:#E8EFF6;color:#365b82;box-shadow:inset 0 0 0 1px #416b9a45}
+.tb-date-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tb-filter-footer{display:flex;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid #3030300d}
+.tb-page .tb-filter-footer button{padding:8px 12px}
+.tb-page .tb-filter-footer .tb-filter-done{background:#F5BC5A;color:#303030;font-weight:600}
+.tb-sort-panel{width:170px;left:auto;right:0;gap:0}
+.tb-sort-panel fieldset{padding:0;gap:3px}
+.tb-page .tb-sort-option{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;background:transparent}
+.tb-page .tb-sort-option:hover,.tb-page .tb-sort-option[aria-pressed=true]{background:#E8EFF6}
+.tb-page .tb-bulk-delete{color:#a13b3b;display:grid;place-items:center}
+.tb-page .tb-bulk-cancel{margin-left:auto;background:transparent}
+@media(max-width:600px){.tb-toolbar .tb-period-label{order:3;flex-basis:100%;font-size:11px}.tb-filter-panel{left:0;right:auto;width:min(320px,calc(100vw - 48px))}.tb-toolbar .tb-tool{height:40px}.tb-toolbar .tb-icon-tool{width:40px}}

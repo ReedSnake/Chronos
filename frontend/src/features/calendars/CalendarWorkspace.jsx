@@ -33,6 +33,7 @@ import { PlannerGrid, shiftDay, weekDays } from '../events/PlannerGrid';
 import { TablerIcon as Icon } from '../../components/layout/TablerIcon';
 import { canDeleteCalendarEvent, canEditCalendarEvent, canWriteCalendar } from './calendarPermissions';
 import { useCalendarSources } from './useCalendarSources';
+import { calendarAccentStyle } from './calendarAccentStyle';
 import { useCalendarEvents } from './useCalendarEvents';
 import { createCalendarEventActions } from './calendarWorkspaceActions';
 import { useOptimisticTaskStatus } from '../tasks/useOptimisticTaskStatus';
@@ -373,7 +374,7 @@ export function CalendarWorkspace({
   const mobileList=narrow&&mobileLayout==='list'&&['overview','day','week'].includes(eventView);
   const horizontal=eventView==='day'||eventView==='week'&&!weekGrid;
   const rangeLabel = eventView==='week'||eventView==='overview' ? (t('ui.calendarWorkspace.week')+' ')+weekRowNumber(plannerDays[0],startsOn) : null;
-  return <CalendarEventActionsProvider value={{canChange:canChangeTask,toggle:toggleTask,busy:busy||eventsLoading,zone:zone,timeFormat,canEditEvent,context:setQuickMenu,dragging,startDrag,endDrag,drop:dropEvent,resizeEnabled:horizontal||eventView==='week'}}><section style={{ '--calendar-color': calendar?.color || 'var(--chronos-accent)' }} className={'chrono-calendar chrono-mode-'+eventView+(horizontal?' chrono-mode-horizontal':'')+(dragging?' ux-dragging':'')+(narrow?' ux-narrow-calendar':'')}>
+  return <CalendarEventActionsProvider value={{canChange:canChangeTask,toggle:toggleTask,busy:busy||eventsLoading,zone:zone,timeFormat,canEditEvent,context:setQuickMenu,dragging,startDrag,endDrag,drop:dropEvent,resizeEnabled:horizontal||eventView==='week'}}><section style={calendarAccentStyle(calendar?.color)} className={'chrono-calendar chrono-mode-'+eventView+(horizontal?' chrono-mode-horizontal':'')+(dragging?' ux-dragging':'')+(narrow?' ux-narrow-calendar':'')}>
     <header className="chrono-heading">
       <div><h1>{t('ui.calendarWorkspace.calendar')}</h1><p>{calendar?.name?calendar.name+' · ':''}{zone}</p></div>
       <div className="chrono-heading-actions">

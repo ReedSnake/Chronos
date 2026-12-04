@@ -91,20 +91,57 @@
 
 @media (min-width:851px) and (max-height:680px) { .year-months { grid-template-rows:repeat(3,minmax(120px,1fr)); } }
 
-/* Calendar and event colors stay soft on the light workspace background. */
-.chrono-calendar .planner-viewport,
-.chrono-calendar .month-main,
-.chrono-calendar .day-planner-board {
-  background:color-mix(in srgb, var(--calendar-color) 7%, white);
+/* Calendar identity is an accent, not a tint over the entire schedule. */
+.chrono-calendar .chrono-primary,
+.chrono-calendar .month-create,
+.chrono-calendar .overview-add,
+.chrono-calendar .day-board-bottom button,
+.chrono-calendar .ux-mobile-agenda .ux-primary {
+  background:var(--calendar-color);
+  color:var(--calendar-accent-ink);
 }
-.chrono-calendar .planner-day-lane,
-.chrono-calendar .planner-lane,
-.chrono-calendar .day-row-lane {
-  background-color:color-mix(in srgb, var(--calendar-color) 5%, white);
+.chrono-calendar .month-distribution i.task,
+.chrono-calendar .month-stat-track i.task {
+  background:var(--calendar-color);
 }
-.chrono-calendar .month-tile:not(.selected):not(.outside) {
-  background:color-mix(in srgb, var(--calendar-color) 9%, white);
+.chrono-calendar .month-day-cover {
+  background:radial-gradient(ellipse at 85% 0,color-mix(in srgb,var(--calendar-color) 40%,transparent),transparent 70%),#E8EFF6;
 }
+.chrono-calendar .month-tile.selected {
+  background:color-mix(in srgb,var(--calendar-color) 28%,#E8EFF6);
+}
+.chrono-calendar .month-tile.today:not(.selected),
+.chrono-calendar .chrono-mini-grid button.today {
+  box-shadow:inset 0 0 0 1px var(--calendar-color);
+}
+.chrono-calendar .year-day.today,
+.chrono-calendar .planner-week-head.today strong,
+.chrono-calendar .day-now-tag,
+.chrono-calendar .planner-day-lane .planner-now span,
+.chrono-calendar .chrono-filter summary>span {
+  background:var(--calendar-color);
+  color:var(--calendar-accent-ink);
+}
+.chrono-calendar .planner-week-head.today,
+.chrono-calendar .day-row-name.selected {
+  background:color-mix(in srgb,var(--calendar-color) 16%,white);
+}
+.chrono-calendar .planner-day-lane.selected {
+  background-color:color-mix(in srgb,var(--calendar-color) 5%,white);
+}
+.chrono-calendar .chrono-day-strip i,
+.chrono-calendar .overview-week i,
+.chrono-calendar .overview-bars button[aria-pressed=true] i,
+.chrono-calendar .overview-ring-labels span:first-child i {
+  background:var(--calendar-color);
+}
+.chrono-calendar .overview-ring {
+  background:conic-gradient(var(--calendar-color) var(--done),#e8eff6 0);
+}
+.workspace-main:has(.chrono-mode-overview) {
+  background:var(--chronos-background);
+}
+/* Event colors remain independent of the calendar's UI accent. */
 .chrono-calendar .planner-block,
 .chrono-calendar .planner-block.point,
 .chrono-calendar .day-event,
@@ -134,4 +171,11 @@
 }
 .chrono-calendar .fitted-agenda-list .calendar-event-wrap > .calendar-event-open {
   background:transparent;
+}
+
+/* Agenda symbols use the same event color as the calendar tiles. The glyph
+   and status badge keep their existing meaning; darken the glyph for contrast. */
+.chrono-calendar :is(.month-day-list, .day-event-list, .fitted-agenda-list, .ux-mobile-events) .calendar-event-symbol {
+  background:color-mix(in srgb, var(--event-color, var(--chronos-accent)) 22%, white);
+  color:color-mix(in srgb, var(--event-color, var(--chronos-accent)) 55%, black);
 }

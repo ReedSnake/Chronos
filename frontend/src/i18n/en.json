@@ -855,7 +855,12 @@
             "all-day-764727": "All day"
           },
           "monthPlanner": {
-            "labels": ["Meetings", "Tasks", "Reminders", "Holidays"],
+            "labels": [
+              "Meetings",
+              "Tasks",
+              "Reminders",
+              "Holidays"
+            ],
             "events-this-month-5a6dce": "events this month",
             "more-ea0be7": "more",
             "daily-agenda-4dc976": "Daily agenda",
@@ -1027,7 +1032,6 @@
           "reset-filters-23b4fc": "Reset filters",
           "overdue-133ee6": "Overdue",
           "move-visible-to-today-f1a351": "Move visible to today",
-          "hide-completed-6a372e": "Hide completed",
           "sort-0637e2": "Sort",
           "due-date-a42ba8": "Due date",
           "newest-a4d188": "Newest",
@@ -1047,7 +1051,18 @@
           "add-56b548": "Add",
           "add-task-725e36": "Add task",
           "dismiss-78d1fb": "Dismiss",
-          "calendar-625b8d": "Calendar"
+          "calendar-625b8d": "Calendar",
+          "datePreset": {
+            "default": "Default period",
+            "today": "Today",
+            "tomorrow": "Tomorrow",
+            "week": "This week",
+            "overdue": "Overdue"
+          },
+          "closeFilters": "Done",
+          "bulkDeletePrompt": "Delete {count} selected tasks? This cannot be undone.",
+          "deletedCount": "Deleted: ",
+          "deleteSelected": "Delete selected tasks"
         }
       }
     }

@@ -19,7 +19,7 @@ import { CalendarEventActionsProvider } from '../features/events/CalendarEventAc
 import { eventDayKey, fromCalendarInput } from '../features/events/eventForm';
 import { getLocalizedApiError } from '../i18n/apiErrors';
 import { TablerIcon as Icon } from '../components/layout/TablerIcon';
-import { TASK_STATES, taskKey, shiftDate, apiRange, filterTasks, canWriteTask } from '../features/tasks/taskBoardModel';
+import { TASK_STATES, taskKey, shiftDate, apiRange, filterTasks, canWriteTask, boardDateRange, sortBoardTasks, countBoardFilters } from '../features/tasks/taskBoardModel';
 import { canDeleteCalendarEvent, canEditCalendarEvent } from '../features/calendars/calendarPermissions';
 import { useOptimisticTaskStatus } from '../features/tasks/useOptimisticTaskStatus';
 import {
@@ -47,8 +47,18 @@ export function TasksPage() {
   const [category,setCategory]=useLocalPreference(user?.id?'task-category:'+user.id:null,'');
   const [statusFilter,setStatusFilter]=useLocalPreference(user?.id?'task-status:'+user.id:null,'');
   const [sort,setSort]=useLocalPreference(user?.id?'task-sort:'+user.id:null,'due');
-  const [overdue,setOverdue]=useState(false),[hideDone,setHideDone]=useLocalPreference(user?.id?'task-hide-done:'+user.id:null,false);
+  const [overdue,setOverdue]=useState(false);
+  const [menu,setMenu]=useState(null);
+  const toolbarRef=useRef(null);
+  useEffect(()=>{
+    if(!menu)return;
+    function outside(e){if(!toolbarRef.current?.contains(e.target)&&!e.target.closest?.('.chronos-date-popup'))setMenu(null);}
+    function escape(e){if(e.key==='Escape'&&!e.defaultPrevented){toolbarRef.current?.querySelector('[aria-expanded="true"]')?.focus();setMenu(null);}}
+    document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
+    return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
+  },[menu]);
   const [bulk,setBulk]=useState(false),[picked,setPicked]=useState([]),[bulkStatus,setBulkStatus]=useState('done'),[bulkDate,setBulkDate]=useState('');
+  useEffect(()=>{setPicked(old=>old.length?[]:old);},[hidden,category,statusFilter,overdue,boardRange]);
   const [quickTitle,setQuickTitle]=useState('');
   const [notice,notify,dismissNotice]=useNotice();
   const [mode, setMode] = useState(null), [selected, setSelected] = useState(null), [edit, setEdit] = useState(null), [calId, setCalId] = useState(''), [createStatus, setCreateStatus] = useState('todo');
@@ -76,9 +86,9 @@ export function TasksPage() {
     return () => { alive = false; };
   }, [status, zone, from, to, reload, t]);
   const tasks = useMemo(() => {
-    const items=filterTasks(data.events,{hidden,category,status:statusFilter}).filter(e=>(!overdue||(e.status!=='done'&&Date.parse(e.deadline)<Date.now()))&&(!hideDone||e.status!=='done'));
-    return sort==='latest'?items.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))||String(a.title).localeCompare(String(b.title))):sort==='title'?items.sort((a,b)=>a.title.localeCompare(b.title,locale)):items;
-  },[data.events,hidden,category,statusFilter,overdue,hideDone,sort,locale]);
+    const items=filterTasks(data.events,{hidden,category,status:statusFilter}).filter(e=>(!overdue||(e.status!=='done'&&Date.parse(e.deadline)<Date.now())));
+    return sortBoardTasks(items,sort,locale);
+  },[data.events,hidden,category,statusFilter,overdue,sort,locale]);
   const categories = [...new Set(data.events.flatMap(e => e.categories || []))].sort();
   const editable = data.calendars.filter(canWriteTask);
   const calendar = data.calendars.find(c => c.id === (mode === 'create' ? calId : selected?.calendarId));
@@ -130,7 +140,7 @@ export function TasksPage() {
         const savedDay = eventDayKey({ type: 'task', deadline: values.deadline }, zone);
         if (savedDay && (savedDay < from || savedDay > to)) setBoardRange({ from: shiftDate(savedDay,-30), to: shiftDate(savedDay,60) });
         if (mode === 'create') { setHidden(old => old.filter(id => id !== calendar.id));  setCategory(''); setStatusFilter(''); }
-        setOverdue(false); if (mode === 'create') setHideDone(false);
+        setOverdue(false);
         setMode(null); setSelected(null); setEdit(null); setReload(n => n + 1);notify(t('ui.inline.pages.tasksPage.task-saved-38c908'));
       });
     } catch (err) { throw Error(getLocalizedApiError(err, t, 'calendarView.event.saveError')); }
@@ -150,11 +160,16 @@ export function TasksPage() {
         : current);
     });
   }
-  function toggleOverdue(){
-    if(!overdue){setBoardRange({from:shiftDate(today,-365),to:today});setStatusFilter('');}
-    else setBoardRange({from:shiftDate(today,-30),to:shiftDate(today,60)});
-    setOverdue(v=>!v);
+  const defaultRange=boardDateRange('default',today);
+  const filterCount=countBoardFilters({hidden:hidden.filter(id=>data.calendars.some(c=>c.id===id)),category,status:statusFilter,overdue,range:boardRange,defaultRange});
+  function setDatePreset(preset){
+    setOverdue(preset==='overdue');
+    if(preset==='overdue')setStatusFilter('');
+    setBoardRange(boardDateRange(preset,today,user?.settings?.weekStartsOn));
   }
+  function resetFilters(){setCategory('');setHidden([]);setStatusFilter('');setDatePreset('default');}
+  function toggleBulk(){if(busy)return;setMenu(null);setBulk(v=>!v);setPicked([]);}
+  const tr=(key,values)=>t('ui.inline.pages.tasksPage.'+key,values);
   const quickCalendar=editable.find(c=>c.isMain&&!hidden.includes(c.id))||editable.find(c=>!hidden.includes(c.id));
   async function quickAdd(e){
     e.preventDefault();if(!quickTitle.trim()||!quickCalendar||lock.current||loading)return;
@@ -162,6 +177,7 @@ export function TasksPage() {
     catch(err){setError(getLocalizedApiError(err,t,'calendarView.event.saveError'));}
   }
   const selectedTasks=tasks.filter(e=>picked.includes(taskKey(e))&&canChange(e)&&!e.isRecurring);
+  const canDeleteSelected=selectedTasks.length>0&&selectedTasks.every(e=>canDeleteCalendarEvent(data.calendars.find(c=>c.id===e.calendarId)));
   async function moveOverdueToToday(){
     const items=overdueTasks(tasks,Date.now()).filter(e=>canChange(e)&&!e.isRecurring);
     if(lock.current||loading||data.failed||!items.length||!window.confirm(t('ui.inline.pages.tasksPage.moveOverduePrompt',{count:items.length})))return;
@@ -173,36 +189,59 @@ export function TasksPage() {
   }
   async function applyBulk(kind){
     if(lock.current||loading||!selectedTasks.length||(kind==='date'&&!bulkDate))return;
+    if(kind==='delete'&&(!canDeleteSelected||!window.confirm(tr('bulkDeletePrompt',{count:selectedTasks.length}))))return;
     await mutate(async()=>{
       let count=0,failed=0;
       for(const task of selectedTasks){
-        try{const patch=kind==='date'?moveEventPatch(task,bulkDate,null,zone):{status:bulkStatus};await service.updateEvent(task.calendarId,task.id,patch);count++;setData(old=>({...old,events:old.events.map(e=>taskKey(e)===taskKey(task)?{...e,...patch}:e)}));}
+        try{
+          if(kind==='delete'){await deleteEventRecord(service,task.calendarId,task.id,null,null);setData(old=>({...old,events:old.events.filter(e=>taskKey(e)!==taskKey(task))}));}
+          else{const patch=kind==='date'?moveEventPatch(task,bulkDate,null,zone):{status:bulkStatus};await service.updateEvent(task.calendarId,task.id,patch);setData(old=>({...old,events:old.events.map(e=>taskKey(e)===taskKey(task)?{...e,...patch}:e)}));}
+          count++;
+        }
         catch{failed++;}
       }
       setPicked([]);setBulk(false);setReload(n=>n+1);
-      notify((t('ui.inline.pages.tasksPage.updated-c6cd50'))+count+(failed?(t('ui.inline.pages.tasksPage.failed-128e81'))+failed:''));
+      notify((kind==='delete'?tr('deletedCount'):t('ui.inline.pages.tasksPage.updated-c6cd50'))+count+(failed?(t('ui.inline.pages.tasksPage.failed-128e81'))+failed:''));
     });
   }
   if (status !== 'authenticated') return <p>{status === 'loading' ? t('common.loading') : <Link to={localizedPath('/login')}>{t('common.signIn')}</Link>}</p>;
-  const card = e => <TaskCard bulk={bulk} picked={picked.includes(taskKey(e))} onPick={()=>setPicked(old=>old.includes(taskKey(e))?old.filter(k=>k!==taskKey(e)):[...old,taskKey(e)])} key={taskKey(e)} task={e} calendar={data.calendars.find(c => c.id === e.calendarId)} zone={zone} busy={busy || loading} onOpen={open} onChange={change} onDragStart={ev => { setDrag(e); ev.dataTransfer.setData('text/plain', taskKey(e)); ev.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}/>;
+  const card = e => <TaskCard bulk={bulk} canPick={canChange(e)&&!e.isRecurring} picked={picked.includes(taskKey(e))} onPick={()=>setPicked(old=>old.includes(taskKey(e))?old.filter(k=>k!==taskKey(e)):[...old,taskKey(e)])} key={taskKey(e)} task={e} calendar={data.calendars.find(c => c.id === e.calendarId)} zone={zone} busy={busy || loading} onOpen={open} onChange={change} onDragStart={ev => { setDrag(e); ev.dataTransfer.setData('text/plain', taskKey(e)); ev.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDrag(null)}/>;
   const stateIcon = { todo: 'checkbox', in_progress: 'clock', done: 'check' };
   return <CalendarEventActionsProvider value={{ canChange, busy: busy || loading, toggle: e => change(e, e.status === 'done' ? 'todo' : 'done') }}>
     <section className="tb-page">
       <header className="tb-heading"><div><h1>{t('ui.inline.pages.tasksPage.tasks-cbae4f')}</h1><p>{displayCount(tasks.length)} {t('ui.inline.pages.tasksPage.tasks-206218')} · {displayCount(done)} {t('ui.inline.pages.tasksPage.done-c6312e')}</p></div><button type="button" className="tb-primary" disabled={!editable.length || loading || busy} onClick={() => create()}><Icon name="plus" size={17}/>{t('ui.inline.pages.tasksPage.new-task-4ef11e')}</button></header>
       <div className="tb-main" aria-busy={loading}>
-        <div className="tb-toolbar">
-          <details className="tb-filter"><summary>{t('ui.inline.pages.tasksPage.calendars-e5ecf1')}<Icon name="chevron-down" size={15}/></summary><div className="tb-filter-pop">{data.calendars.map(c => <label className="tb-source" key={c.id}><input type="checkbox" checked={!hidden.includes(c.id)} onChange={() => setHidden(old => old.includes(c.id) ? old.filter(id => id !== c.id) : [...old, c.id])}/><i style={{ background: safeColor(c.color) }}/><span>{c.name}</span></label>)}<button type="button" onClick={() => setHidden([])}>{t('ui.inline.pages.tasksPage.all-calendars-0fae4d')}</button></div></details>
-          <details className="tb-filter"><summary>{t('ui.inline.pages.tasksPage.filters-d084b9')}<Icon name="chevron-down" size={15}/></summary><div className="tb-filter-pop">
-            <label>{t('ui.inline.pages.tasksPage.category-d5f97f')}<select value={category} onChange={e => setCategory(e.target.value)}><option value="">{t('ui.inline.pages.tasksPage.all-484217')}</option>{[...new Set([...categories, ...(category ? [category] : [])])].map(c => <option key={c} value={c}>{c}</option>)}</select></label>
-            <label>{t('calendarView.event.status')}<select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="">{t('ui.inline.pages.tasksPage.all-484217')}</option>{TASK_STATES.map(s => <option key={s} value={s}>{t('statuses.' + s)}</option>)}</select></label>
-            <label>{t('ui.inline.pages.tasksPage.from-1a1695')}<DateField value={from} max={to} onChange={e => { if (e.target.value && e.target.value <= to) setBoardRange(r => ({ ...r, from: e.target.value, to: r.to>shiftDate(e.target.value,365)?shiftDate(e.target.value,365):r.to })); }}/></label>
-            <label>{t('ui.inline.pages.tasksPage.to-bb70fa')}<DateField value={to} min={from} onChange={e => { if (e.target.value && e.target.value >= from) setBoardRange(r => ({ ...r, to: e.target.value, from: r.from<shiftDate(e.target.value,-365)?shiftDate(e.target.value,-365):r.from })); }}/></label>
-            <button type="button" onClick={() => {  setCategory(''); setHidden([]); setStatusFilter(''); setOverdue(false); setHideDone(false); setBoardRange({ from: shiftDate(today, -30), to: shiftDate(today, 60) }); }}>{t('ui.inline.pages.tasksPage.reset-filters-23b4fc')}</button>
-          </div></details>
-          <div className="ux-task-tools"><button type="button" aria-pressed={overdue} onClick={toggleOverdue}>{t('ui.inline.pages.tasksPage.overdue-133ee6')}</button>{overdue&&<button type="button" disabled={busy||loading||!!data.failed||!overdueTasks(tasks,Date.now()).some(e=>canChange(e)&&!e.isRecurring)} onClick={()=>void moveOverdueToToday()}>{t('ui.inline.pages.tasksPage.move-visible-to-today-f1a351')}</button>}<button type="button" aria-pressed={hideDone} onClick={()=>setHideDone(v=>!v)}>{t('ui.inline.pages.tasksPage.hide-completed-6a372e')}</button><select aria-label={t('ui.inline.pages.tasksPage.sort-0637e2')} value={sort} onChange={e=>setSort(e.target.value)}><option value="due">{t('ui.inline.pages.tasksPage.due-date-a42ba8')}</option><option value="latest">{t('ui.inline.pages.tasksPage.newest-a4d188')}</option><option value="title">{t('ui.inline.pages.tasksPage.name-478045')}</option></select><button type="button" aria-pressed={bulk} onClick={()=>{setBulk(v=>!v);setPicked([]);}}>{t('ui.inline.pages.tasksPage.select-0c5ab6')}</button></div>
-          <span className="tb-period-label">{format(from, { day: 'numeric', month: 'short' })} – {format(to, { day: 'numeric', month: 'short' })}</span>
+        <div className="tb-toolbar" ref={toolbarRef}>
+          <div className="tb-filter">
+            <button type="button" className="tb-tool tb-filter-trigger" aria-expanded={menu==='filters'} aria-controls="tb-filter-panel" aria-pressed={filterCount>0} onClick={()=>setMenu(m=>m==='filters'?null:'filters')}><Icon name="filter" size={17}/>{tr('filters-d084b9')}{filterCount>0&&<span className="tb-filter-count">{filterCount}</span>}<Icon name="chevron-down" size={14}/></button>
+            {menu==='filters'&&<div className="tb-filter-pop tb-filter-panel" id="tb-filter-panel">
+              <fieldset><legend>{tr('calendars-e5ecf1')}</legend>
+                {data.calendars.map(c=><label className="tb-source" key={c.id}><input type="checkbox" checked={!hidden.includes(c.id)} onChange={()=>setHidden(old=>old.includes(c.id)?old.filter(id=>id!==c.id):[...old,c.id])}/><i style={{background:safeColor(c.color)}}/><span>{c.name}</span></label>)}
+                {hidden.length>0&&<button type="button" className="tb-text-action" onClick={()=>setHidden([])}>{tr('all-calendars-0fae4d')}</button>}
+              </fieldset>
+              <fieldset><legend>{tr('category-d5f97f')}</legend><select aria-label={tr('category-d5f97f')} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{tr('all-484217')}</option>{[...new Set([...categories,...(category?[category]:[])])].map(c=><option key={c} value={c}>{c}</option>)}</select></fieldset>
+              <fieldset><legend>{t('calendarView.event.status')}</legend><select aria-label={t('calendarView.event.status')} value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">{tr('all-484217')}</option>{TASK_STATES.map(s=><option key={s} value={s}>{t('statuses.'+s)}</option>)}</select></fieldset>
+              <fieldset><legend>{tr('due-date-a42ba8')}</legend>
+                <div className="tb-date-presets">{['default','today','tomorrow','week','overdue'].map(preset=>{const range=boardDateRange(preset,today,user?.settings?.weekStartsOn);const active=preset==='overdue'?overdue:!overdue&&range.from===from&&range.to===to;return <button key={preset} type="button" aria-pressed={active} onClick={()=>setDatePreset(preset)}>{tr('datePreset.'+preset)}</button>;})}</div>
+                <div className="tb-date-range">
+                  <label>{tr('from-1a1695')}<DateField required value={from} max={to} onChange={e=>{if(e.target.value&&e.target.value<=to){setOverdue(false);setBoardRange(r=>({...r,from:e.target.value,to:r.to>shiftDate(e.target.value,365)?shiftDate(e.target.value,365):r.to}));}}}/></label>
+                  <label>{tr('to-bb70fa')}<DateField required value={to} min={from} onChange={e=>{if(e.target.value&&e.target.value>=from){setOverdue(false);setBoardRange(r=>({...r,to:e.target.value,from:r.from<shiftDate(e.target.value,-365)?shiftDate(e.target.value,-365):r.from}));}}}/></label>
+                </div>
+                {overdue&&<button type="button" disabled={busy||loading||!!data.failed||!overdueTasks(tasks,Date.now()).some(e=>canChange(e)&&!e.isRecurring)} onClick={()=>void moveOverdueToToday()}>{tr('move-visible-to-today-f1a351')}</button>}
+              </fieldset>
+              <div className="tb-filter-footer"><button type="button" onClick={resetFilters}>{tr('reset-filters-23b4fc')}</button><button type="button" className="tb-filter-done" onClick={()=>{setMenu(null);toolbarRef.current?.querySelector('.tb-filter-trigger')?.focus();}}>{tr('closeFilters')}</button></div>
+            </div>}
+          </div>
+          <span className="tb-period-label">{format(from,{day:'numeric',month:'short'})} – {format(to,{day:'numeric',month:'short'})}</span>
+          <div className="tb-toolbar-actions">
+            <div className="tb-filter tb-sort">
+              <button type="button" className="tb-tool tb-icon-tool" aria-label={tr('sort-0637e2')} title={tr('sort-0637e2')} aria-expanded={menu==='sort'} aria-controls="tb-sort-panel" onClick={()=>setMenu(m=>m==='sort'?null:'sort')}><Icon name="arrows-sort" size={19}/></button>
+              {menu==='sort'&&<div className="tb-filter-pop tb-sort-panel" id="tb-sort-panel"><fieldset><legend>{tr('sort-0637e2')}</legend>{[['due','due-date-a42ba8'],['latest','newest-a4d188'],['title','name-478045']].map(([value,key])=><button type="button" key={value} className="tb-sort-option" aria-pressed={sort===value} onClick={()=>{setSort(value);setMenu(null);toolbarRef.current?.querySelector('.tb-sort .tb-icon-tool')?.focus();}}>{tr(key)}{sort===value&&<Icon name="check" size={16}/>}</button>)}</fieldset></div>}
+            </div>
+            <button type="button" className="tb-tool tb-icon-tool" aria-pressed={bulk} disabled={busy} aria-label={tr('select-0c5ab6')} title={tr('select-0c5ab6')} onClick={toggleBulk}><Icon name="list-check" size={19}/></button>
+          </div>
         </div>
-        {bulk&&<div className="ux-bulk"><strong>{selectedTasks.length} {t('ui.inline.pages.tasksPage.selected-1d4ffb')}</strong><button type="button" onClick={()=>setPicked(tasks.filter(e=>canChange(e)&&!e.isRecurring).map(taskKey))}>{t('ui.inline.pages.tasksPage.select-all-7394c3')}</button><select value={bulkStatus} aria-label={t('ui.inline.pages.tasksPage.new-status-d610c1')} onChange={e=>setBulkStatus(e.target.value)}>{TASK_STATES.map(s=><option key={s} value={s}>{t('statuses.'+s)}</option>)}</select><button type="button" disabled={busy||!selectedTasks.length} onClick={()=>void applyBulk('status')}>{t('ui.inline.pages.tasksPage.apply-status-5be784')}</button><DateField aria-label={t('ui.inline.pages.tasksPage.new-date-ee17d7')} value={bulkDate} onChange={e=>setBulkDate(e.target.value)}/><button type="button" disabled={busy||!bulkDate||!selectedTasks.length} onClick={()=>void applyBulk('date')}>{t('ui.inline.pages.tasksPage.move-b380b4')}</button></div>}
+        {bulk&&<div className="ux-bulk tb-bulk"><strong>{selectedTasks.length} {tr('selected-1d4ffb')}</strong><button type="button" disabled={busy||loading} onClick={()=>setPicked(tasks.filter(e=>canChange(e)&&!e.isRecurring).map(taskKey))}>{tr('select-all-7394c3')}</button><select disabled={busy} value={bulkStatus} aria-label={tr('new-status-d610c1')} onChange={e=>setBulkStatus(e.target.value)}>{TASK_STATES.map(s=><option key={s} value={s}>{t('statuses.'+s)}</option>)}</select><button type="button" disabled={busy||loading||!selectedTasks.length} onClick={()=>void applyBulk('status')}>{tr('apply-status-5be784')}</button><DateField disabled={busy} aria-label={tr('new-date-ee17d7')} value={bulkDate} onChange={e=>setBulkDate(e.target.value)}/><button type="button" disabled={busy||loading||!bulkDate||!selectedTasks.length} onClick={()=>void applyBulk('date')}>{tr('move-b380b4')}</button><button type="button" className="tb-bulk-delete" disabled={busy||loading||!canDeleteSelected} title={tr('deleteSelected')} aria-label={tr('deleteSelected')} onClick={()=>void applyBulk('delete')}><Icon name="trash" size={17}/></button><button type="button" className="tb-bulk-cancel" disabled={busy} onClick={toggleBulk}>{t('calendarView.event.cancel')}</button></div>}
         {(error || data.failed > 0) && <p className="tb-error" role="alert">{error || (t('ui.inline.pages.tasksPage.some-calendars-could-not-be-loaded-3139e8'))} <button type="button" onClick={() => setReload(n => n + 1)}>{t('common.retry')}</button></p>}
         <div className="tb-board">{TASK_STATES.map(s => {
           const items = tasks.filter(e => e.status === s);
