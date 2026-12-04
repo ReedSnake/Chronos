@@ -75,7 +75,7 @@
 .dashboard-home>.dash-header,.dashboard-home>.dashboard-overview{grid-column:1;min-width:0}
 .dashboard-home .dash-header{padding:0 0 2px}
 .dashboard-home .dash-header h1{margin-top:4px;font-size:clamp(26px,2.6vw,36px);text-transform:capitalize}
-.dashboard-overview{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:minmax(128px,auto) minmax(112px,auto) minmax(230px,1fr);grid-template-areas:"schedule tasks actions" "schedule tasks completion" "schedule upcoming completion";gap:10px;min-height:540px}
+.dashboard-overview{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(190px,1fr) minmax(150px,.85fr) auto;grid-template-areas:"schedule tasks" "schedule upcoming" "actions completion";gap:12px;min-height:480px}
 .dashboard-overview button{font:inherit;font-size:12px;color:inherit;border:0;background:none;cursor:pointer;padding:0;border-radius:7px}
 .dashboard-overview button:disabled{cursor:not-allowed;opacity:.5}
 .dashboard-overview button:focus-visible{outline:2px solid var(--chronos-focus);outline-offset:2px}
@@ -83,7 +83,6 @@
 .dashboard-overview .overview-card h3{margin:0;min-width:0;overflow-wrap:anywhere}
 .dashboard-overview .home-schedule{grid-area:schedule}
 .dashboard-overview .home-tasks{grid-area:tasks}
-.dashboard-overview .home-week{grid-area:week}
 .dashboard-overview .home-actions{grid-area:actions}
 .dashboard-overview .home-upcoming{grid-area:upcoming}
 .dashboard-overview .home-completion{grid-area:completion}
@@ -115,12 +114,12 @@
 .dashboard-home .home-extra .dash-calendars{margin-top:12px}
 .dashboard-home .home-extra .ux-widget-controls{margin-bottom:10px}
 @container (max-width:850px){
-.dashboard-overview{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto;grid-template-areas:"schedule tasks" "schedule upcoming" "actions completion";min-height:0}
+.dashboard-overview{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:minmax(180px,auto) minmax(150px,auto) auto;grid-template-areas:"schedule tasks" "schedule upcoming" "actions completion";min-height:0}
 .dashboard-overview .home-schedule{min-height:430px}
 .dashboard-overview .home-completion,.dashboard-overview .home-upcoming{min-height:180px}
 }
 @container (max-width:600px){
-.dashboard-overview{grid-template-columns:minmax(0,1fr);grid-template-areas:"schedule" "tasks" "upcoming" "actions" "completion"}
+.dashboard-overview{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;grid-template-areas:"schedule" "tasks" "upcoming" "actions" "completion"}
 .dashboard-overview .home-schedule{min-height:260px}
 .dashboard-overview .overview-card{padding:15px;border-radius:18px}
 .dashboard-overview .overview-table,.dashboard-overview .overview-meeting-list,.dashboard-overview .overview-schedule-list{max-height:340px}
@@ -139,7 +138,7 @@
 @media(min-width:1201px){
   .workspace-main:has(>.dashboard-home){display:flex;flex-direction:column}
   .workspace .dashboard-home{display:flex;flex:1 0 auto;flex-direction:column;align-items:stretch;margin-block:0;gap:10px}
-  .dashboard-home>.dashboard-overview{flex:1 0 480px;min-height:480px;grid-template-rows:auto auto minmax(0,1fr)}
+  .dashboard-home>.dashboard-overview{flex:1 0 480px;min-height:480px}
   .dashboard-overview .overview-card{padding:15px;gap:8px}
   .dashboard-overview .overview-schedule-list,.dashboard-overview .overview-table,.dashboard-overview .overview-meeting-list{max-height:none;min-height:0;overflow:auto}
   .dashboard-overview .overview-table,.dashboard-overview .overview-meeting-list{flex:0 1 auto}
@@ -159,7 +158,7 @@
   .workspace .is-dashboard-route > .dashboard-home { flex:1 1 auto;min-height:0;height:100%;gap:10px; }
   .is-dashboard-route .dash-header { flex:none;min-height:54px;padding-right:min(360px,40%); }
   .is-dashboard-route .dash-header h1 { margin-top:3px;line-height:1.12; }
-  .is-dashboard-route .dashboard-overview { flex:1 1 0;min-height:0;grid-template-rows:minmax(104px,auto) minmax(0,.7fr) minmax(0,1.3fr); }
+  .is-dashboard-route .dashboard-overview { flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1.1fr) minmax(0,.9fr) auto; }
   .is-dashboard-route .overview-card { min-height:0;overflow:hidden; }
   .is-dashboard-route .home-week { gap:6px; }
   .is-dashboard-route .home-completion .overview-ring { width:clamp(64px,12dvh,110px); }
@@ -170,17 +169,16 @@
 .dashboard-home .dash-header h1::first-letter,.dashboard-overview .home-week header h3::first-letter { text-transform:uppercase; }
 .dashboard-overview .home-schedule .overview-empty { margin:0; }
 
-.dashboard-overview .home-week { justify-content:center; }
 .dashboard-overview .home-week-footer { justify-content:flex-end; }
 
 
 /* The week selector belongs to the daily agenda, rather than a separate card. */
-.dashboard-overview .home-schedule-week{display:grid;gap:8px;flex:none;padding:3px 0 12px;border-bottom:1px solid #30303012;margin-bottom:2px;min-width:0}
+.dashboard-overview .home-schedule-week{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;justify-items:stretch;align-self:stretch;width:100%;gap:8px;flex:none;padding:3px 0 12px;border-bottom:1px solid #30303012;margin-bottom:2px;min-width:0}
 .dashboard-overview .home-schedule-week header h3{font-size:12px;font-weight:550;color:var(--chronos-muted)}
 .dashboard-overview .home-schedule-week .home-week-arrows{gap:2px}
 .dashboard-overview .home-schedule-week .home-week-arrows .overview-arrow{width:26px;height:26px;display:grid;place-items:center}
-.dashboard-overview .home-schedule-week .overview-week{gap:3px}
-.dashboard-overview .home-schedule-week .overview-week button{min-height:42px;padding:5px 0;gap:3px}
+.dashboard-overview .home-schedule-week .overview-week{display:grid;width:100%;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;justify-items:stretch}
+.dashboard-overview .home-schedule-week .overview-week button{width:100%;min-width:0;min-height:52px;padding:7px 0 8px;gap:4px;border-radius:10px}
 .dashboard-overview .home-schedule .overview-schedule-list{flex:1;min-height:0;overflow:auto}
 .dashboard-overview .home-schedule .overview-slot>.calendar-event-wrap{align-items:center;padding-right:10px}
 .dashboard-overview .home-schedule .overview-slot .calendar-event-open{padding-right:8px}
@@ -191,3 +189,30 @@
 .dashboard-overview .home-schedule .overview-slot>[style*="--schedule-blue-bg"] :is(strong,small){color:white}
 @container(max-width:850px){.dashboard-overview .home-schedule{min-height:360px}.dashboard-overview .home-actions{min-height:0}}
 @container(max-width:600px){.dashboard-overview .home-schedule{min-height:290px}}
+
+/* Balanced dashboard: two primary columns, with low-height utility cards below. */
+.dashboard-overview .home-schedule-week>header{width:100%;justify-content:space-between}
+.dashboard-overview .home-schedule-week header h3{font-size:14px;color:var(--chronos-ink)}
+.dashboard-overview .home-schedule-week .overview-week small{font-size:11px}
+.dashboard-overview .home-schedule-week .overview-week strong{font-size:17px}
+.dashboard-overview .home-schedule-week .overview-week button:not([aria-pressed=true]):hover{background:var(--chronos-background)}
+.dashboard-overview .home-schedule-week .overview-week i{bottom:3px}
+.dashboard-overview .home-actions{justify-content:center;gap:10px}
+.dashboard-overview .home-action-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dashboard-overview .home-action-buttons .overview-add{width:100%;min-width:0;white-space:normal;padding-inline:8px;min-height:42px}
+.dashboard-overview .home-completion{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:auto auto auto;gap:5px 14px;align-content:center;align-items:center;min-height:110px}
+.dashboard-overview .home-completion>header{grid-column:2;grid-row:1}
+.dashboard-overview .home-completion .overview-ring{grid-column:1;grid-row:1 / 4;width:70px;padding:5px;margin:0;align-self:center}
+.dashboard-overview .home-completion .overview-ring strong{font-size:21px}
+.dashboard-overview .home-completion .overview-ring small{font-size:9px}
+.dashboard-overview .home-completion .overview-ring>div{gap:0}
+.dashboard-overview .home-completion .overview-ring-labels{grid-column:2;grid-row:2;justify-content:flex-start;gap:8px;font-size:11px}
+.dashboard-overview .home-completion .home-completion-meta{grid-column:2;grid-row:3;text-align:left;font-size:11px;white-space:normal}
+.dashboard-overview .home-tasks .overview-table,.dashboard-overview .home-upcoming .overview-meeting-list{min-height:0;max-height:none;overflow:auto;flex:0 1 auto}
+.dashboard-overview .home-tasks .overview-table .calendar-event-status{white-space:normal;line-height:1.25;text-overflow:clip}
+@container(max-width:600px){
+  .dashboard-overview .home-schedule{min-height:300px}
+  .dashboard-overview .home-actions,.dashboard-overview .home-completion{min-height:110px}
+  .dashboard-overview .home-tasks,.dashboard-overview .home-upcoming{min-height:150px}
+  .dashboard-overview .home-schedule-week .overview-week{gap:3px}
+}
