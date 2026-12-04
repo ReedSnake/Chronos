@@ -179,3 +179,11 @@
   background:color-mix(in srgb, var(--event-color, var(--chronos-accent)) 22%, white);
   color:color-mix(in srgb, var(--event-color, var(--chronos-accent)) 55%, black);
 }
+
+/* Blue timeline cards use a darker blue surface with white text for contrast. */
+.chrono-calendar :is(.planner-block,.day-event)[style*="--schedule-blue-bg"],
+.chrono-calendar .calendar-event-positioned[style*="--schedule-blue-bg"],
+.chrono-calendar .calendar-event-positioned[style*="--schedule-blue-bg"]>.calendar-event-open {
+  background:var(--schedule-blue-bg);color:var(--schedule-blue-ink);border-color:transparent;
+}
+.chrono-calendar :is(.planner-block,.day-event,.calendar-event-positioned)[style*="--schedule-blue-bg"] :is(strong,small){color:var(--schedule-blue-ink);opacity:1}

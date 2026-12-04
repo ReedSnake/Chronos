@@ -42,7 +42,9 @@ export function CalendarEventButton({event,placement='list',className='',style,c
  const draggable=editable&&canMoveEvent(event);
  const dragProps=editable?{onContextMenu:e=>{e.preventDefault();actions.context?.(event);},onKeyDown:e=>{if(e.key==='F10'&&e.shiftKey){e.preventDefault();actions.context?.(event);}},draggable,onDragStart:e=>{if(!draggable)return;actions.startDrag?.(event,'move',e);},onDragEnd:()=>actions.endDrag?.()}: {};
  const resize=draggable&&event.type==='arrangement'&&placement==='positioned'&&actions.resizeEnabled;
- const eventStyle={'--event-color':event.color||'var(--chronos-accent)',...style};
+ const color=event.color||'var(--chronos-accent)';
+ const isBlue=/^#[0-9a-f]{6}$/i.test(color)&&parseInt(color.slice(5,7),16)>parseInt(color.slice(1,3),16)+18&&parseInt(color.slice(5,7),16)>parseInt(color.slice(3,5),16)+8;
+ const eventStyle={'--event-color':color,...(isBlue?{'--schedule-blue-bg':'#426F9D','--schedule-blue-ink':'#FFFFFF'}:{}),...style};
  const content=<>{children}{resize&&<span className="ux-resize-handle" draggable title={t('ui.inline.features.events.calendarEventActions.drag-to-resize-4737bf')} aria-hidden="true" onClick={e=>e.stopPropagation()} onDragStart={e=>{e.stopPropagation();actions.startDrag?.(event,'resize',e);}} onDragEnd={()=>actions.endDrag?.()}/>}</>;
  if(event.type!=='task'||!actions?.canChange(event))return <EventPreviewButton event={event} zone={actions?.zone} className={className||undefined} style={eventStyle} {...props} {...dragProps}>{content}</EventPreviewButton>;
  return <div className={'calendar-event-wrap calendar-event-'+placement+' '+(event.status==='done'?'is-done':'')} style={eventStyle}>

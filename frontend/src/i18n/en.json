@@ -1093,6 +1093,10 @@
     "meetingLink": "Link",
     "backToToday": "Back to today",
     "optionalDescription": "Description (optional)",
-    "chooseDeadline": "Choose date"
+    "chooseDeadline": "Choose date",
+    "openCalendar": "Open",
+    "calendarViewShort": "View",
+    "calendarDurationShort": "Event duration",
+    "privateCalendarHint": "Share access after creation."
   }
 }

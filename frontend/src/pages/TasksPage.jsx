@@ -59,7 +59,6 @@ export function TasksPage() {
   },[menu]);
   const [bulk,setBulk]=useState(false),[picked,setPicked]=useState([]),[bulkStatus,setBulkStatus]=useState('done'),[bulkDate,setBulkDate]=useState('');
   useEffect(()=>{setPicked(old=>old.length?[]:old);},[hidden,category,statusFilter,overdue,boardRange]);
-  const [quickTitle,setQuickTitle]=useState('');
   const [notice,notify,dismissNotice]=useNotice();
   const [mode, setMode] = useState(null), [selected, setSelected] = useState(null), [edit, setEdit] = useState(null), [calId, setCalId] = useState(''), [createStatus, setCreateStatus] = useState('todo');
   const [busy, setBusy] = useState(false), [drag, setDrag] = useState(null);
@@ -170,12 +169,6 @@ export function TasksPage() {
   function resetFilters(){setCategory('');setHidden([]);setStatusFilter('');setDatePreset('default');}
   function toggleBulk(){if(busy)return;setMenu(null);setBulk(v=>!v);setPicked([]);}
   const tr=(key,values)=>t('ui.inline.pages.tasksPage.'+key,values);
-  const quickCalendar=editable.find(c=>c.isMain&&!hidden.includes(c.id))||editable.find(c=>!hidden.includes(c.id));
-  async function quickAdd(e){
-    e.preventDefault();if(!quickTitle.trim()||!quickCalendar||lock.current||loading)return;
-    try{await mutate(async()=>{await service.createEvent(quickCalendar.id,{type:'task',title:quickTitle.trim(),description:'',color:safeColor(quickCalendar.color),deadline:fromCalendarInput(today+'T23:59',zone),status:'todo',categories:[],attendees:[],isRecurring:false});setQuickTitle('');setOverdue(false);setStatusFilter('');setCategory('');setBoardRange({from:shiftDate(today,-30),to:shiftDate(today,60)});setReload(n=>n+1);notify(t('ui.inline.pages.tasksPage.task-added-5df1a0'));});}
-    catch(err){setError(getLocalizedApiError(err,t,'calendarView.event.saveError'));}
-  }
   const selectedTasks=tasks.filter(e=>picked.includes(taskKey(e))&&canChange(e)&&!e.isRecurring);
   const canDeleteSelected=selectedTasks.length>0&&selectedTasks.every(e=>canDeleteCalendarEvent(data.calendars.find(c=>c.id===e.calendarId)));
   async function moveOverdueToToday(){
@@ -215,12 +208,14 @@ export function TasksPage() {
           <div className="tb-filter">
             <button type="button" className="tb-tool tb-filter-trigger" aria-expanded={menu==='filters'} aria-controls="tb-filter-panel" aria-pressed={filterCount>0} onClick={()=>setMenu(m=>m==='filters'?null:'filters')}><Icon name="filter" size={17}/>{tr('filters-d084b9')}{filterCount>0&&<span className="tb-filter-count">{filterCount}</span>}<Icon name="chevron-down" size={14}/></button>
             {menu==='filters'&&<div className="tb-filter-pop tb-filter-panel" id="tb-filter-panel">
+              <div className="tb-filter-heading"><strong>{tr('filters-d084b9')}</strong><button type="button" className="tb-filter-close" aria-label={tr('dismiss-78d1fb')} onClick={()=>{setMenu(null);toolbarRef.current?.querySelector('.tb-filter-trigger')?.focus();}}><Icon name="x" size={17}/></button></div>
+              <div className="tb-filter-body">
               <fieldset><legend>{tr('calendars-e5ecf1')}</legend>
                 {data.calendars.map(c=><label className="tb-source" key={c.id}><input type="checkbox" checked={!hidden.includes(c.id)} onChange={()=>setHidden(old=>old.includes(c.id)?old.filter(id=>id!==c.id):[...old,c.id])}/><i style={{background:safeColor(c.color)}}/><span>{c.name}</span></label>)}
                 {hidden.length>0&&<button type="button" className="tb-text-action" onClick={()=>setHidden([])}>{tr('all-calendars-0fae4d')}</button>}
               </fieldset>
               <fieldset><legend>{tr('category-d5f97f')}</legend><select aria-label={tr('category-d5f97f')} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{tr('all-484217')}</option>{[...new Set([...categories,...(category?[category]:[])])].map(c=><option key={c} value={c}>{c}</option>)}</select></fieldset>
-              <fieldset><legend>{t('calendarView.event.status')}</legend><select aria-label={t('calendarView.event.status')} value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">{tr('all-484217')}</option>{TASK_STATES.map(s=><option key={s} value={s}>{t('statuses.'+s)}</option>)}</select></fieldset>
+              <fieldset><legend>{t('calendarView.event.status')}</legend><div className="tb-date-presets tb-status-presets">{['',...TASK_STATES].map(s=><button type="button" key={s||'all'} aria-pressed={statusFilter===s} onClick={()=>setStatusFilter(s)}>{s?t('statuses.'+s):tr('all-484217')}</button>)}</div></fieldset>
               <fieldset><legend>{tr('due-date-a42ba8')}</legend>
                 <div className="tb-date-presets">{['default','today','tomorrow','week','overdue'].map(preset=>{const range=boardDateRange(preset,today,user?.settings?.weekStartsOn);const active=preset==='overdue'?overdue:!overdue&&range.from===from&&range.to===to;return <button key={preset} type="button" aria-pressed={active} onClick={()=>setDatePreset(preset)}>{tr('datePreset.'+preset)}</button>;})}</div>
                 <div className="tb-date-range">
@@ -229,10 +224,10 @@ export function TasksPage() {
                 </div>
                 {overdue&&<button type="button" disabled={busy||loading||!!data.failed||!overdueTasks(tasks,Date.now()).some(e=>canChange(e)&&!e.isRecurring)} onClick={()=>void moveOverdueToToday()}>{tr('move-visible-to-today-f1a351')}</button>}
               </fieldset>
-              <div className="tb-filter-footer"><button type="button" onClick={resetFilters}>{tr('reset-filters-23b4fc')}</button><button type="button" className="tb-filter-done" onClick={()=>{setMenu(null);toolbarRef.current?.querySelector('.tb-filter-trigger')?.focus();}}>{tr('closeFilters')}</button></div>
+              </div><div className="tb-filter-footer"><button type="button" onClick={resetFilters}>{tr('reset-filters-23b4fc')}</button><button type="button" className="tb-filter-done" onClick={()=>{setMenu(null);toolbarRef.current?.querySelector('.tb-filter-trigger')?.focus();}}>{tr('closeFilters')}</button></div>
             </div>}
           </div>
-          <span className="tb-period-label">{format(from,{day:'numeric',month:'short'})} – {format(to,{day:'numeric',month:'short'})}</span>
+          {filterCount>0&&<button className="tb-active-filter-reset" type="button" onClick={resetFilters}>{tr('reset-filters-23b4fc')}<Icon name="x" size={13}/></button>}<span className="tb-period-label">{format(from,{day:'numeric',month:'short'})} – {format(to,{day:'numeric',month:'short'})}</span>
           <div className="tb-toolbar-actions">
             <div className="tb-filter tb-sort">
               <button type="button" className="tb-tool tb-icon-tool" aria-label={tr('sort-0637e2')} title={tr('sort-0637e2')} aria-expanded={menu==='sort'} aria-controls="tb-sort-panel" onClick={()=>setMenu(m=>m==='sort'?null:'sort')}><Icon name="arrows-sort" size={19}/></button>
@@ -241,15 +236,13 @@ export function TasksPage() {
             <button type="button" className="tb-tool tb-icon-tool" aria-pressed={bulk} disabled={busy} aria-label={tr('select-0c5ab6')} title={tr('select-0c5ab6')} onClick={toggleBulk}><Icon name="list-check" size={19}/></button>
           </div>
         </div>
-        {bulk&&<div className="ux-bulk tb-bulk"><strong>{selectedTasks.length} {tr('selected-1d4ffb')}</strong><button type="button" disabled={busy||loading} onClick={()=>setPicked(tasks.filter(e=>canChange(e)&&!e.isRecurring).map(taskKey))}>{tr('select-all-7394c3')}</button><select disabled={busy} value={bulkStatus} aria-label={tr('new-status-d610c1')} onChange={e=>setBulkStatus(e.target.value)}>{TASK_STATES.map(s=><option key={s} value={s}>{t('statuses.'+s)}</option>)}</select><button type="button" disabled={busy||loading||!selectedTasks.length} onClick={()=>void applyBulk('status')}>{tr('apply-status-5be784')}</button><DateField disabled={busy} aria-label={tr('new-date-ee17d7')} value={bulkDate} onChange={e=>setBulkDate(e.target.value)}/><button type="button" disabled={busy||loading||!bulkDate||!selectedTasks.length} onClick={()=>void applyBulk('date')}>{tr('move-b380b4')}</button><button type="button" className="tb-bulk-delete" disabled={busy||loading||!canDeleteSelected} title={tr('deleteSelected')} aria-label={tr('deleteSelected')} onClick={()=>void applyBulk('delete')}><Icon name="trash" size={17}/></button><button type="button" className="tb-bulk-cancel" disabled={busy} onClick={toggleBulk}>{t('calendarView.event.cancel')}</button></div>}
+        {bulk&&<div className="ux-bulk tb-bulk"><strong>{selectedTasks.length} {tr('selected-1d4ffb')}</strong><button type="button" disabled={busy||loading} onClick={()=>setPicked(tasks.filter(e=>canChange(e)&&!e.isRecurring).map(taskKey))}>{tr('select-all-7394c3')}</button>{selectedTasks.length>0&&<><select disabled={busy} value={bulkStatus} aria-label={tr('new-status-d610c1')} onChange={e=>setBulkStatus(e.target.value)}>{TASK_STATES.map(s=><option key={s} value={s}>{t('statuses.'+s)}</option>)}</select><button type="button" disabled={busy||loading||!selectedTasks.length} onClick={()=>void applyBulk('status')}>{tr('apply-status-5be784')}</button><DateField disabled={busy} aria-label={tr('new-date-ee17d7')} value={bulkDate} onChange={e=>setBulkDate(e.target.value)}/><button type="button" disabled={busy||loading||!bulkDate||!selectedTasks.length} onClick={()=>void applyBulk('date')}>{tr('move-b380b4')}</button><button type="button" className="tb-bulk-delete" disabled={busy||loading||!canDeleteSelected} title={tr('deleteSelected')} aria-label={tr('deleteSelected')} onClick={()=>void applyBulk('delete')}><Icon name="trash" size={17}/></button></>}<button type="button" className="tb-bulk-cancel" disabled={busy} onClick={toggleBulk} aria-label={t('calendarView.event.cancel')}><Icon name="x" size={17}/></button></div>}
         {(error || data.failed > 0) && <p className="tb-error" role="alert">{error || (t('ui.inline.pages.tasksPage.some-calendars-could-not-be-loaded-3139e8'))} <button type="button" onClick={() => setReload(n => n + 1)}>{t('common.retry')}</button></p>}
         <div className="tb-board">{TASK_STATES.map(s => {
           const items = tasks.filter(e => e.status === s);
           return <section key={s} className={'tb-column ' + s + (drag && drag.status !== s ? ' drop-ready' : '')} onDragOver={e => { if (drag && !busy && !loading) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; } }} onDrop={e => { e.preventDefault(); if (drag) void change(drag, s); setDrag(null); }}>
-            <header><span className="tb-column-icon"><Icon name={stateIcon[s]} size={18}/></span><h2>{t('statuses.' + s)}</h2><span className="tb-column-count">{displayCount(items.length)}</span></header>
+            <header><span className="tb-column-icon"><Icon name={stateIcon[s]} size={18}/></span><h2>{t('statuses.' + s)}</h2><span className="tb-column-count">{displayCount(items.length)}</span><button className="tb-column-add" type="button" title={tr('add-task-725e36')} aria-label={tr('add-task-725e36')+' · '+t('statuses.'+s)} disabled={bulk||!editable.length||loading||busy} onClick={()=>create(s)}><Icon name="plus" size={17}/></button></header>
             <div className="tb-column-body">{loading?<SkeletonRows label={t('common.loading')} count={2}/>:items.length?items.map(card):<EmptyState icon={stateIcon[s]} title={t('ui.inline.pages.tasksPage.no-tasks-9f043c')}/>}
-              {s==='todo'&&quickCalendar&&!loading&&!overdue&&<form className="ux-quick-add" onSubmit={quickAdd}><input aria-label={t('ui.inline.pages.tasksPage.quick-task-66db50')} placeholder={t('ui.inline.pages.tasksPage.task-name-2e414a')} maxLength={200} value={quickTitle} onChange={e=>setQuickTitle(e.target.value)} disabled={busy}/><small>{quickCalendar.name} · {t('ui.inline.pages.tasksPage.today-23-59-58d65c')}</small>{quickTitle.trim()&&<button className="ux-primary" type="submit" disabled={busy}>{t('ui.inline.pages.tasksPage.add-56b548')}</button>}</form>}
-              <button type="button" className="tb-add-task" disabled={!editable.length || loading || busy} onClick={() => create(s)}><Icon name="plus" size={16}/>{t('ui.inline.pages.tasksPage.add-task-725e36')}</button>
             </div>
           </section>;
         })}</div>

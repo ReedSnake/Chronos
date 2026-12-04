@@ -155,3 +155,44 @@
 @media(max-width:420px){.cm-inspector .cm-modal-footer{padding-inline:15px;gap:6px}.cm-inspector .cm-modal-footer button{font-size:12px}.cm-inspector .cm-modal-footer button.cm-delete-trigger{white-space:normal;flex:1;min-width:0}.cm-inspector .cm-modal-footer button.cm-primary{white-space:normal}}
 
 .cm-page .cm-holiday-activate{flex:1;background:#E8EFF6;color:#303030}
+
+/* Calendar cards and calendar editor follow the approved compact task vocabulary. */
+.cm-page .cm-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));gap:12px}
+.cm-page .cm-card{min-height:145px;gap:9px;padding:14px;border:0;border-radius:16px;box-shadow:none}
+.cm-card .cm-card-head{gap:10px}
+.cm-card .cm-calendar-icon{width:38px;height:38px;border-radius:10px;background:color-mix(in srgb,var(--calendar-color) 23%,white)}
+.cm-card .cm-card-title{flex:1;min-width:0;gap:3px}
+.cm-card .cm-card-title h2{font-size:16px;line-height:1.25}
+.cm-card .cm-card-title p{font-size:11px}
+.cm-card .cm-card-head .cm-icon-button{width:30px;height:30px;background:transparent}
+.cm-card .cm-badges{flex:none;justify-content:flex-start;margin-left:48px}
+.cm-card .cm-card-meta{margin-top:0}
+.cm-card .cm-card-actions{margin-top:auto;padding-top:9px;gap:6px;flex-wrap:wrap}
+.cm-card-actions .cm-open{flex:1 1 100px;justify-content:space-between;background:#E8EFF6;color:#303030;font-size:12px;padding:9px 10px;text-decoration:none}
+.cm-card-actions .cm-open:hover{background:#303030;color:white}
+.cm-page .cm-card-actions .cm-secondary{background:transparent;color:#555f69;padding:8px 9px}
+.cm-page .cm-card-actions .cm-secondary:hover{background:#F1F5F9}
+.event-dialog:has(.cm-create-dialog){width:min(440px,calc(100% - 24px));border-radius:20px}
+.event-dialog:has(.cm-create-dialog)::backdrop{backdrop-filter:none;background:#30303038}
+.cm-dialog .cm-modal-header{padding:16px 20px 12px}
+.cm-dialog .cm-modal-header h2{font-size:18px;letter-spacing:-.025em;font-weight:650}
+.cm-inspector .cm-form-body{padding:0 20px 10px;gap:10px}
+.cm-inspector .cm-structured-intro{display:block;padding:10px 12px 8px;background:#F1F5F9;border-radius:12px}
+.cm-inspector .cm-structured-intro .cm-name{font-size:15px;font-weight:600;min-height:34px;background:transparent;border:0;box-shadow:none;padding:6px 2px;letter-spacing:-.02em}
+.cm-inspector .cm-structured-intro .cm-description-input{font-size:13px;min-height:56px;padding:5px 2px;background:transparent;border:0;box-shadow:none}
+.cm-inspector .cm-structured-intro:focus-within{box-shadow:inset 0 0 0 1px #30303025}
+.cm-color-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;flex-wrap:wrap}
+.cm-color-row>span{display:flex;align-items:center;gap:8px;font-size:13px}
+.cm-color-row>span svg{color:#747b83}
+.cm-inspector .cm-color-row .cm-color-options{gap:7px;justify-content:flex-end;flex-wrap:wrap}
+.cm-inspector .cm-color-row .cm-color-options button{width:20px;height:20px;display:grid;place-items:center}
+.cm-inspector .cm-color-row .cm-color-options input[type=color]{width:23px;height:23px;padding:1px;cursor:pointer}
+.cm-inspector .cm-properties{border:0;border-top:1px solid #3030300e;padding:0;gap:0}
+.cm-inspector .cm-property{min-height:48px;border-bottom:1px solid #3030300e;padding:8px 0;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);font-size:13px}
+.cm-inspector .cm-property input:not([type=checkbox]),.cm-inspector .cm-property select{background:#F1F5F9;min-height:34px;padding:7px 9px;border-radius:8px;font-size:12px}
+.cm-inspector .cm-private-note{padding:6px 0;align-items:center;gap:8px}
+.cm-private-note p{line-height:1.4}
+.cm-inspector .cm-modal-footer{padding:4px 20px 20px;gap:9px}
+.cm-inspector .cm-modal-footer .cm-primary{flex:1;min-height:42px;border-radius:10px;font-size:14px;font-weight:600}
+.cm-create-dialog .cm-modal-footer .cm-primary{width:100%}
+@media(max-width:380px){.cm-inspector .cm-form-body,.cm-dialog .cm-modal-header,.cm-inspector .cm-modal-footer{padding-inline:14px}.cm-inspector .cm-property{font-size:12px}.cm-inspector .cm-color-row .cm-color-options{gap:5px}}

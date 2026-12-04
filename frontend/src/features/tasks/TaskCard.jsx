@@ -28,7 +28,7 @@ export function TaskCard({ task, calendar, zone, onOpen, onChange, busy, onDragS
     </div>
     <div className="tb-card-bottom">
       <div className="tb-avatars" aria-label={t('ui.inline.features.tasks.taskCard.participants-2f62e1')}>{participants.slice(0, 4).map(a => <span key={a.email} title={a.email}>{a.email.slice(0, 2).toUpperCase()}</span>)}{participants.length > 4 && <span>+{participants.length - 4}</span>}</div>
-      <span className={"tb-card-time"+(task.status!=="done"&&Date.parse(task.deadline)<Date.now()?" ux-overdue":"")} title={date ? dateLabel + ' · ' + formatEventTime(task.deadline,locale,zone,user?.settings?.timeFormat) : undefined}>{task.isRecurring && <Icon name="refresh" size={13}/>}<Icon name="calendar" size={13}/>{dateLabel}</span>
+      <span className={"tb-card-time"+(task.status!=="done"&&Date.parse(task.deadline)<Date.now()?" ux-overdue":"")} title={date ? dateLabel + ' · ' + formatEventTime(task.deadline,locale,zone,user?.settings?.timeFormat) : undefined}>{task.isRecurring && <Icon name="refresh" size={13}/>}<Icon name="calendar" size={13}/>{dateLabel}{date&&' · '+formatEventTime(task.deadline,locale,zone,user?.settings?.timeFormat)}</span>
       {writable && <label className="tb-status-control" title={t('calendarView.event.status')}><Icon name="chevron-down" size={14}/><select aria-label={t('calendarView.event.status') + ': ' + task.title} disabled={busy} value={task.status} onChange={e => onChange(task, e.target.value)}>{TASK_STATES.map(s => <option key={s} value={s}>{t('statuses.' + s)}</option>)}</select></label>}
     </div>
   </article>;

@@ -1093,6 +1093,10 @@
     "meetingLink": "Посилання",
     "backToToday": "До сьогодні",
     "optionalDescription": "Опис (необов’язково)",
-    "chooseDeadline": "Обрати дату"
+    "chooseDeadline": "Обрати дату",
+    "openCalendar": "Відкрити",
+    "calendarViewShort": "Вигляд",
+    "calendarDurationShort": "Тривалість подій",
+    "privateCalendarHint": "Доступ можна надати після створення."
   }
 }
