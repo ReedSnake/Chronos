@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-// Avoid frequent reloads and never interrupt an open editor or pending write.
 export function useRefreshOnFocus(refresh, enabled = true, minimumInterval = 60000) {
   const latest = useRef({ refresh, enabled });
   latest.current = { refresh, enabled };

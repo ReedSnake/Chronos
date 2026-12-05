@@ -13,7 +13,6 @@ export function calendarAccentStyle(color) {
     ? color.trim() : DEFAULT_COLOR;
   const channels = [1,3,5].map(index=>parseInt(accent.slice(index,index+2),16));
   const [red,green,blue]=channels;
-  // Keep the saved calendar color; only saturated blue action surfaces need a darker shade for white text.
   const isBlue=blue>red+18&&blue>green+8;
   if(isBlue){
     let action=accent;
