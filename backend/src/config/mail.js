@@ -1,6 +1,8 @@
 const nodemailer = require('nodemailer');
 const config = require('./config');
 const AppError = require('../utils/AppError');
+const { buildVerificationEmail } = require('./verificationEmail');
+const { buildBrandedEmail } = require('./emailTemplate');
 
 function ensureMailConfigured() {
   if (!config.mail.user || !config.mail.appPassword || !config.mail.frontendUrl) {
@@ -44,16 +46,7 @@ async function sendVerificationEmail(email, token, locale = 'en') {
   const url = new URL('/verify-email', config.mail.frontendUrl);
   // Fragment tokens never reach Nginx access logs or HTTP Referer headers.
   url.hash = `token=${encodeURIComponent(token)}`;
-  const selectedLocale = emailLocale(locale);
-  const content = selectedLocale === 'uk'
-    ? {
-      subject: 'Підтвердьте email у Chronos',
-      text: `Підтвердьте email за цим посиланням (воно дійсне 30 хвилин):\n\n${url.toString()}\n\nЯкщо ви не реєструвалися, проігноруйте цей лист.`,
-    }
-    : {
-      subject: 'Confirm your Chronos email',
-      text: `Confirm your email by opening this link (valid for 30 minutes):\n\n${url.toString()}\n\nIf you did not register, ignore this email.`,
-    };
+  const content = buildVerificationEmail(url, emailLocale(locale));
   await getTransporter().sendMail({
     from: config.mail.user,
     to: email,
@@ -67,15 +60,26 @@ async function sendIntegrationPairingEmail(email, { token, integrationName, scop
   url.hash = `token=${encodeURIComponent(token)}`;
   const selectedLocale = emailLocale(locale);
   const scopeList = localizedScopeList(scopes, selectedLocale);
-  const content = selectedLocale === 'uk'
+  const copy = selectedLocale === 'uk'
     ? {
       subject: `Підтвердьте доступ ${integrationName} до календарів Chronos`,
-      text: `${integrationName} запитує такі права: ${scopeList}.\n\nПерегляньте запит протягом 30 хвилин:\n\n${url.toString()}\n\nЯкщо ви не очікували на цей запит, проігноруйте цей лист.`,
+      heading: 'Запит на доступ до календарів',
+      intro: 'Інтеграція запитує дозвіл на доступ до ваших календарів Chronos. Перевірте права перед підтвердженням.',
+      details: [{ label: 'Інтеграція', value: integrationName }, { label: 'Запитувані права', value: scopeList }],
+      button: 'Переглянути запит',
+      expiry: 'Посилання дійсне протягом 30 хвилин.',
+      ignore: 'Якщо ви не очікували на цей запит, проігноруйте цей лист.',
     }
     : {
       subject: `Approve ${integrationName} access to your Chronos calendars`,
-      text: `${integrationName} requested these permissions: ${scopeList}.\n\nReview the request within 30 minutes:\n\n${url.toString()}\n\nIf you did not expect this request, ignore this email.`,
+      heading: 'Calendar access request',
+      intro: 'An integration is requesting access to your Chronos calendars. Review the permissions before approving.',
+      details: [{ label: 'Integration', value: integrationName }, { label: 'Requested permissions', value: scopeList }],
+      button: 'Review request',
+      expiry: 'This link is valid for 30 minutes.',
+      ignore: 'If you did not expect this request, ignore this email.',
     };
+  const content = buildBrandedEmail(url, selectedLocale, copy);
   await getTransporter().sendMail({
     from: config.mail.user,
     to: email,
@@ -90,15 +94,26 @@ async function sendCalendarInvitationEmail(email, { token, calendarName, role },
   const roleLabel = selectedLocale === 'uk'
     ? ({ viewer: 'перегляд', editor: 'редагування', admin: 'адміністрування' }[role] || role)
     : role;
-  const content = selectedLocale === 'uk'
+  const copy = selectedLocale === 'uk'
     ? {
       subject: `Запрошення до календаря ${calendarName} у Chronos`,
-      text: `Вас запрошено до календаря ${calendarName} з правом ${roleLabel}.\n\nВідкрийте запрошення до завершення строку дії:\n\n${url.toString()}\n\nЯкщо ви не очікували на це запрошення, проігноруйте цей лист.`,
+      heading: 'Вас запросили до календаря',
+      intro: 'Приєднуйтеся до спільного календаря в Chronos, щоб планувати разом.',
+      details: [{ label: 'Календар', value: calendarName }, { label: 'Права доступу', value: roleLabel }],
+      button: 'Переглянути запрошення',
+      expiry: 'Відкрийте запрошення до завершення строку дії.',
+      ignore: 'Якщо ви не очікували на це запрошення, проігноруйте цей лист.',
     }
     : {
       subject: `Invitation to ${calendarName} in Chronos`,
-      text: `You were invited to ${calendarName} with ${roleLabel} access.\n\nOpen this invitation before it expires:\n\n${url.toString()}\n\nIf you did not expect this invitation, ignore this email.`,
+      heading: 'You’re invited to a calendar',
+      intro: 'Join a shared calendar in Chronos and start planning together.',
+      details: [{ label: 'Calendar', value: calendarName }, { label: 'Access', value: roleLabel }],
+      button: 'View invitation',
+      expiry: 'Open this invitation before it expires.',
+      ignore: 'If you did not expect this invitation, ignore this email.',
     };
+  const content = buildBrandedEmail(url, selectedLocale, copy);
   await getTransporter().sendMail({
     from: config.mail.user,
     to: email,
@@ -106,19 +121,35 @@ async function sendCalendarInvitationEmail(email, { token, calendarName, role },
   });
 }
 
-async function sendEventInvitationEmail(email, { token, title, startsAt, type, isRecurring, timeZone }, locale = 'en') {
+async function sendEventInvitationEmail(email, { token, title, startsAt, type, isRecurring }, locale = 'en') {
   const uk = emailLocale(locale) === 'uk';
   const url = new URL(`/${uk ? 'uk' : 'en'}/event-invite`, config.mail.frontendUrl);
   url.hash = `token=${encodeURIComponent(token)}`;
   const date = new Intl.DateTimeFormat(uk ? 'uk-UA' : 'en-US', {
-    dateStyle: 'long', ...(type === 'holiday' ? {} : { timeStyle: 'short' }), timeZone: timeZone || 'UTC',
+    dateStyle: 'long', ...(type === 'holiday' ? {} : { timeStyle: 'short' }), timeZone: 'UTC',
   }).format(new Date(startsAt));
-  const series = isRecurring ? (uk ? '\nЗапрошення стосується всієї серії. Вказано дату початку серії.' : '\nThis invitation covers the entire series. The date shown is the first occurrence.') : '';
-  const text = uk
-    ? `Вас запрошено на подію Chronos: ${title}\n${date} (${timeZone || 'UTC'})${series}\n\nПрийняти або відхилити запрошення (7 днів):\n${url}\n\nЯкщо ви не очікували цього листа, проігноруйте його.`
-    : `You are invited to a Chronos event: ${title}\n${date} (${timeZone || 'UTC'})${series}\n\nAccept or decline within 7 days:\n${url}\n\nIf you did not expect this email, ignore it.`;
-  await getTransporter().sendMail({ from: config.mail.user, to: email,
-    subject: uk ? 'Запрошення на подію Chronos' : 'Chronos event invitation', text });
+  const copy = uk ? {
+    subject: 'Запрошення на подію Chronos',
+    heading: 'Вас запросили на подію',
+    intro: 'Перегляньте деталі події та повідомте, чи зможете долучитися.',
+    details: [{ label: 'Подія', value: title }, { label: 'Дата й час (UTC)', value: `${date} (UTC)` }],
+    note: isRecurring ? 'Запрошення стосується всієї серії. Вказано дату початку серії.' : '',
+    button: 'Переглянути запрошення',
+    expiry: 'Прийміть або відхиліть запрошення протягом 7 днів.',
+    ignore: 'Якщо ви не очікували цього листа, проігноруйте його.',
+  } : {
+    subject: 'Chronos event invitation',
+    heading: 'You’re invited to an event',
+    intro: 'Review the event details and let the organizer know whether you can join.',
+    details: [{ label: 'Event', value: title }, { label: 'Date and time (UTC)', value: `${date} (UTC)` }],
+    note: isRecurring ? 'This invitation covers the entire series. The date shown is the first occurrence.' : '',
+    button: 'View invitation',
+    expiry: 'Accept or decline within 7 days.',
+    ignore: 'If you did not expect this email, ignore it.',
+  };
+  if (type === 'holiday') copy.details[1].label = uk ? 'Дата' : 'Date';
+  const content = buildBrandedEmail(url, emailLocale(locale), copy);
+  await getTransporter().sendMail({ from: config.mail.user, to: email, ...content });
 }
 
 module.exports = { sendEventInvitationEmail, ensureMailConfigured, sendVerificationEmail, sendIntegrationPairingEmail, sendCalendarInvitationEmail };

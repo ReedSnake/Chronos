@@ -34,11 +34,18 @@ test('typed event forms serialize attendance and event-specific dates', () => {
   assert.equal(holiday.internationalName, 'Christmas');
   const recurring = buildEventPayload({ ...task, isRecurring: true, recurrenceInterval: 'weekly', recurrenceEndDate: '2027-01-01' });
   assert.equal(recurring.recurrenceInterval, 'weekly');
+  const lateLocalTask = {
+    ...defaultEventDraft('task', 'America/Los_Angeles'),
+    title: 'Late task', deadline: '2026-11-30T23:30',
+    isRecurring: true, recurrenceInterval: 'daily', recurrenceEndDate: '2026-12-01',
+  };
+  assert.equal(buildEventPayload(lateLocalTask, 'America/Los_Angeles').deadline, '2026-12-01T07:30:00.000Z');
+  assert.throws(() => buildEventPayload({ ...lateLocalTask, recurrenceEndDate: '2026-11-30' }, 'America/Los_Angeles'), /recurrenceEndTooEarly/);
   assert.throws(() => buildEventPayload({ ...task, attendeesText: 'not-an-email' }), /invalidAttendees/);
   assert.throws(() => buildEventPayload({ ...task, isRecurring: true, recurrenceEndDate: '2020-01-01' }), /recurrenceEndTooEarly/);
 });
 
-test('calendar time zone roundtrip supports DST, including offset changes', () => {
+test('user display time zone roundtrip supports DST, including offset changes', () => {
   const kyiv = 'Europe/Kyiv';
   assert.equal(fromCalendarInput('2026-03-29T10:30', kyiv), '2026-03-29T07:30:00.000Z');
   assert.equal(toCalendarInput('2026-03-29T07:30:00Z', kyiv), '2026-03-29T10:30');

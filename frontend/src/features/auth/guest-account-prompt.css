@@ -1,0 +1,136 @@
+.workspace button.workspace-guest-action {
+  border: 0;
+  font-family: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+
+.workspace button.workspace-nav-link.workspace-guest-action {
+  background: transparent;
+}
+
+.workspace button.workspace-nav-link.workspace-guest-action:hover {
+  background: #ffffffa0;
+}
+
+.workspace button.workspace-user.workspace-guest-action {
+  background: #ffffffab;
+}
+
+.workspace button.workspace-user.workspace-guest-action:hover {
+  background: white;
+}
+
+.event-dialog.guest-account-dialog {
+  width: min(390px, calc(100% - 28px));
+  border-radius: var(--chronos-dialog-radius);
+  box-shadow: var(--chronos-dialog-shadow);
+}
+
+.guest-account-dialog::backdrop {
+  background: var(--chronos-dialog-backdrop);
+  backdrop-filter: blur(3px);
+}
+
+.guest-account-content {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 26px;
+  text-align: left;
+}
+
+.guest-account-content h2 {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.guest-account-content p {
+  color: var(--chronos-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.guest-account-symbol {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: #f5bc5a40;
+  color: var(--chronos-ink);
+}
+
+.guest-account-close {
+  position: absolute;
+  top: 15px;
+  right: 15px;
+  border: 0;
+  border-radius: 9px;
+  width: 34px;
+  height: 34px;
+  background: var(--chronos-background);
+  color: var(--chronos-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.guest-account-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.guest-account-actions :is(a, button) {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 10px 14px;
+  color: var(--chronos-ink);
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.guest-account-primary {
+  background: var(--chronos-accent);
+}
+
+.guest-account-secondary {
+  background: var(--chronos-background);
+}
+
+.guest-account-actions .guest-account-continue {
+  background: transparent;
+  color: var(--chronos-muted);
+}
+
+.guest-account-actions :is(a, button):hover {
+  filter: brightness(0.97);
+}
+
+.guest-account-dialog :is(a, button):focus-visible,
+.workspace .workspace-guest-action:focus-visible {
+  outline: 2px solid var(--chronos-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 420px) {
+  .guest-account-content {
+    padding: 22px;
+  }
+}

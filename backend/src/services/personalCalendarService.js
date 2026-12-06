@@ -1,5 +1,6 @@
 const Calendar = require('../models/Calendar');
 const User = require('../models/User');
+const { runHolidayCalendarMigration } = require('../database/migrations/holidayCalendars');
 
 // The unique partial indexes are the concurrency boundary. A duplicate from a
 // parallel request means the other request provisioned the same calendar.
@@ -18,31 +19,35 @@ async function upsertCalendar(filter, update) {
 
 async function ensureMainCalendar(user) {
   // Wait for index creation before upserting, including on a fresh database.
+  await runHolidayCalendarMigration();
   await Calendar.init();
   const filter = { ownerUserId: user._id, isMain: true };
   const current = await Calendar.findOne(filter);
   if (current && !current.isArchived) return current;
   return upsertCalendar(filter, {
-    $setOnInsert: { ownerUserId: user._id, isMain: true, name: 'Personal', timeZone: user.settings?.timeZone || 'UTC', countryCode: user.country || null },
+    $setOnInsert: { ownerUserId: user._id, isMain: true, name: 'Personal', countryCode: user.country || null },
     $set: { isArchived: false },
   });
 }
 
 async function ensurePersonalCalendars(userId) {
-  const user = await User.findById(userId).select('country settings').lean();
-  if (!user) return;
+  const user = await User.findById(userId).select('country').lean();
+  if (!user) return null;
   await ensureMainCalendar(user);
-  const holidayFilter = { ownerUserId: userId, isHolidayCalendar: true };
-  const holiday = await Calendar.findOne(holidayFilter);
-  if (!user.country) {
-    if (holiday?.countryCode) await Calendar.updateOne(holidayFilter, { $set: { countryCode: null } });
-    return;
-  }
-  if (holiday?.countryCode === user.country) return;
-  await upsertCalendar(holidayFilter, {
-    $setOnInsert: { ownerUserId: userId, isHolidayCalendar: true, name: 'National holidays', color: '#D97706', timeZone: 'UTC', isMain: false },
-    $set: { countryCode: user.country },
-  });
+  const holidayCalendar = user.country
+    ? await upsertCalendar(
+      { isHolidayCalendar: true, countryCode: user.country },
+      { $setOnInsert: {
+        isHolidayCalendar: true,
+        countryCode: user.country,
+        name: 'National holidays',
+        color: '#D97706',
+        isMain: false,
+        isArchived: false,
+      } },
+    )
+    : null;
+  return holidayCalendar;
 }
 
 module.exports = { ensureMainCalendar, ensurePersonalCalendars };

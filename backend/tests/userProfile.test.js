@@ -10,6 +10,11 @@ function loadWithMocks(relativePath, replacements) {
   const loaded = new Module(filename, module);
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  replacements = {
+    '../models/Notification': { deleteMany: async () => {} },
+    '../models/EventOccurrenceException': { deleteMany: async () => {} },
+    ...replacements,
+  };
   const prior = Module._load;
   Module._load = function mocked(request, parent, isMain) {
     if (parent?.filename === filename && Object.hasOwn(replacements, request)) return replacements[request];
@@ -56,6 +61,7 @@ test('country, settings and user ID validation rejects invalid values and fields
   assert.deepEqual(validateSettings({ timeZone: 'Europe/Kyiv', weekStartsOn: 'monday' }), {
     'settings.timeZone': 'Europe/Kyiv', 'settings.weekStartsOn': 'monday',
   });
+  assert.deepEqual(validateSettings({ timeZone: null }), { 'settings.timeZone': null });
   assert.throws(() => validateSettings({ language: 'uk' }));
   assert.throws(() => validateSettings({ timeZone: 'not-a-time-zone' }));
   assert.throws(() => validateSettings({ emailNotifications: true }));
@@ -74,12 +80,46 @@ test('own profile includes email/settings but limited profile never includes the
     settings: {}, createdAt: new Date('2025-01-01') };
   const own = service.ownProfile(user);
   assert.equal(own.email, 'maya@example.test');
+  assert.equal(own.settings.timeZone, null);
   assert.equal(Object.hasOwn(own.settings, 'language'), false);
   assert.equal(own.settings.weekStartsOn, 'monday');
   assert.match(own.avatarUrl, /users\/0123456789abcdef01234567\/avatar\?v=/);
   const limited = service.limitedProfile(user);
   assert.deepEqual(Object.keys(limited), ['id', 'name', 'bio', 'country', 'avatarUrl', 'createdAt']);
   assert.equal(limited.name, own.name);
+});
+
+test('public profile includes contact details only when users share a calendar', async () => {
+  const profileId = '0123456789abcdef01234567';
+  const viewerId = '1123456789abcdef01234567';
+  const user = {
+    _id: profileId, name: 'Maya', bio: 'Hello', email: 'maya@example.test',
+    settings: { timeZone: 'Europe/Kyiv' },
+  };
+  let shared = false;
+  const findRows = (rows) => ({ select: () => ({ lean: async () => rows }) });
+  const service = loadWithMocks('../src/services/userService.js', {
+    './personalCalendarService': { ensurePersonalCalendars: async () => {} },
+    '../models/User': { findById: async () => user },
+    '../models/Calendar': {
+      find: (filter) => findRows(filter.ownerUserId === viewerId
+        ? [{ _id: shared ? 'calendar-1' : 'calendar-v' }] : []),
+    },
+    '../models/CalendarMember': {
+      find: (filter) => findRows(filter.userId === profileId
+        ? [{ calendarId: shared ? 'calendar-1' : 'calendar-p' }] : []),
+    },
+    '../models/Avatar': {}, '../models/AuthSession': {}, './sessionService': {},
+  });
+
+  const privateProfile = await service.getPublicProfile(profileId, viewerId);
+  assert.equal(Object.hasOwn(privateProfile, 'email'), false);
+  assert.equal(Object.hasOwn(privateProfile, 'timeZone'), false);
+
+  shared = true;
+  const sharedProfile = await service.getPublicProfile(profileId, viewerId);
+  assert.equal(sharedProfile.email, user.email);
+  assert.equal(sharedProfile.timeZone, 'Europe/Kyiv');
 });
 
 test('updates whitelist $set fields, verifies countries externally, and clears a country without a provider call', async () => {
@@ -104,6 +144,8 @@ test('updates whitelist $set fields, verifies countries externally, and clears a
   await service.updateCountry(user._id, validateCountry({ country: null }));
   assert.deepEqual(calls[2][1], { $unset: { country: '' } });
   assert.deepEqual(verifiedCountries, ['UA']);
+  await service.updateSettings(user._id, validateSettings({ timeZone: null }));
+  assert.deepEqual(calls[3][1], { $set: { 'settings.timeZone': null } });
   await assert.rejects(() => service.getPublicProfile('0123456789abcdef01234567'), (e) => e.statusCode === 404);
 });
 
@@ -339,6 +381,7 @@ test('account deletion clears owned records and external references to the delet
     '../models/CalendarShareLink': { deleteMany: capture('links') },
     '../models/CalendarInvitation': { deleteMany: capture('invitations') },
     '../models/Event': { updateMany: capture('attendeeReferences'), deleteMany: capture('events') },
+    '../models/Notification': { deleteMany: capture('notifications') },
     '../models/ApiKey': { deleteMany: capture('keys') },
     '../models/Integration': {
       find: () => ({ select: () => ({ lean: async () => [{ _id: integrationId }] }) }),
@@ -358,6 +401,7 @@ test('account deletion clears owned records and external references to the delet
     filter: { 'attendees.email': email }, update: { $pull: { attendees: { email } } },
   });
   assert.deepEqual(queries.events[0].filter, { calendarId: { $in: [calendarId] } });
+  assert.deepEqual(queries.notifications.map(({ filter }) => filter), [{ userId }, { calendarId: { $in: [calendarId] } }]);
   assert.deepEqual(queries.pairings[0].filter, { $or: [
     { targetUserId: userId }, { targetEmail: email }, { integrationId: { $in: [integrationId] } },
   ] });

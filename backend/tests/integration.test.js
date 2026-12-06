@@ -7,6 +7,7 @@ const Integration = require('../src/models/Integration');
 const ApiKey = require('../src/models/ApiKey');
 const {
   validateApiKeyCreate,
+  validateApiKeyUpdate,
   validateIntegrationCreate,
   validateIntegrationUpdate,
 } = require('../src/validators/integrationValidators');
@@ -61,6 +62,8 @@ test('integration validation only accepts explicit names, statuses, labels and s
   assert.deepEqual(validateApiKeyCreate({ label: 'Production', scopes: ['calendar:delete'] }), {
     label: 'Production', scopes: ['calendar:read', 'calendar:write', 'calendar:delete'],
   });
+  assert.deepEqual(validateApiKeyUpdate({ status: 'active' }), { status: 'active' });
+  assert.deepEqual(validateApiKeyUpdate({ status: 'revoked' }), { status: 'revoked' });
   for (const body of [
     {}, { name: '' }, { name: 'Okay', ownerUserId: 'x' }, { status: 'active' },
   ]) {
@@ -71,6 +74,9 @@ test('integration validation only accepts explicit names, statuses, labels and s
     { label: 'Key', scopes: ['calendar:read', 'calendar:read'] }, { label: 'Key', scopes: ['calendar:read'], status: 'active' },
   ]) {
     assert.throws(() => validateApiKeyCreate(body), (error) => error.statusCode === 400);
+  }
+  for (const body of [{}, { status: 'disabled' }, { status: 'active', ownerUserId: 'x' }]) {
+    assert.throws(() => validateApiKeyUpdate(body), (error) => error.statusCode === 400);
   }
 });
 
@@ -105,6 +111,38 @@ test('API-key creation returns a raw key once while listing metadata has no secr
   assert.equal(result.apiKey, 'ck_abcdefghijkl.secret-returned-once');
   assert.equal(saved.secretHash, 'ab'.repeat(32));
   assert.equal(Object.hasOwn(result.key, 'secretHash'), false);
+});
+
+test('API-key status can be restored or revoked, and keys can be permanently deleted by their owner', async () => {
+  const keyRecord = {
+    _id: 'fedcba987654321001234567', label: 'Production', prefix: 'ck_abcdefghijkl',
+    scopes: ['calendar:write'], status: 'active', lastUsedAt: null, revokedAt: null, createdAt: null,
+  };
+  let update;
+  let updateFilter;
+  let deleteFilter;
+  const service = loadWithMocks('../src/services/integrationService.js', {
+    '../models/Integration': {},
+    '../models/ApiKey': {
+      findOneAndUpdate: async (filter, values, options) => {
+        updateFilter = filter;
+        update = { values, options };
+        return { ...keyRecord, ...values.$set };
+      },
+      deleteOne: async (filter) => { deleteFilter = filter; return { deletedCount: 1 }; },
+    },
+    '../utils/apiKey': {},
+  });
+  const restored = await service.updateApiKey('owner-id', 'integration-id', 'key-id', 'active');
+  assert.equal(restored.status, 'active');
+  assert.equal(update.values.$set.revokedAt, null);
+  assert.equal(update.options.runValidators, true);
+  assert.deepEqual(updateFilter, { _id: 'key-id', integrationId: 'integration-id', ownerUserId: 'owner-id' });
+  const revoked = await service.updateApiKey('owner-id', 'integration-id', 'key-id', 'revoked');
+  assert.equal(revoked.status, 'revoked');
+  assert.ok(update.values.$set.revokedAt instanceof Date);
+  await service.deleteApiKey('owner-id', 'integration-id', 'key-id');
+  assert.deepEqual(deleteFilter, { _id: 'key-id', integrationId: 'integration-id', ownerUserId: 'owner-id' });
 });
 
 test('API-key middleware applies hierarchical scope access before setting the principal', async () => {

@@ -1,11 +1,13 @@
 const User = require('../models/User');
-const Avatar = require('../models/Avatar');
-const AuthSession = require('../models/AuthSession');
 const Calendar = require('../models/Calendar');
 const CalendarMember = require('../models/CalendarMember');
+const Avatar = require('../models/Avatar');
+const AuthSession = require('../models/AuthSession');
 const CalendarShareLink = require('../models/CalendarShareLink');
 const CalendarInvitation = require('../models/CalendarInvitation');
 const Event = require('../models/Event');
+const EventOccurrenceException = require('../models/EventOccurrenceException');
+const Notification = require('../models/Notification');
 const Integration = require('../models/Integration');
 const ApiKey = require('../models/ApiKey');
 const IntegrationAccessGrant = require('../models/IntegrationAccessGrant');
@@ -16,7 +18,7 @@ const countryService = require('./countryService');
 const AppError = require('../utils/AppError');
 
 const DEFAULT_SETTINGS = Object.freeze({
-  timeZone: 'UTC', weekStartsOn: 'monday', timeFormat: '24h',
+  timeZone: null, weekStartsOn: 'monday', timeFormat: '24h',
 });
 
 function avatarUrl(user) {
@@ -35,7 +37,7 @@ function ownProfile(user) {
     avatarUrl: avatarUrl(user),
     createdAt: user.createdAt || null,
     settings: {
-      timeZone: user.settings?.timeZone || DEFAULT_SETTINGS.timeZone,
+      timeZone: user.settings?.timeZone ?? DEFAULT_SETTINGS.timeZone,
       weekStartsOn: user.settings?.weekStartsOn || DEFAULT_SETTINGS.weekStartsOn,
       timeFormat: user.settings?.timeFormat || DEFAULT_SETTINGS.timeFormat,
     },
@@ -53,10 +55,33 @@ function limitedProfile(user) {
   };
 }
 
-async function getPublicProfile(id) {
+async function canReadContactDetails(viewerUserId, profileUserId) {
+  if (String(viewerUserId) === String(profileUserId)) return true;
+  const [viewerMemberships, profileMemberships, viewerCalendars, profileCalendars] = await Promise.all([
+    CalendarMember.find({ userId: viewerUserId }).select('calendarId').lean(),
+    CalendarMember.find({ userId: profileUserId }).select('calendarId').lean(),
+    Calendar.find({ ownerUserId: viewerUserId }).select('_id').lean(),
+    Calendar.find({ ownerUserId: profileUserId }).select('_id').lean(),
+  ]);
+  const viewerCalendarIds = new Set([
+    ...viewerMemberships.map((membership) => String(membership.calendarId)),
+    ...viewerCalendars.map((calendar) => String(calendar._id)),
+  ]);
+  return [
+    ...profileMemberships.map((membership) => membership.calendarId),
+    ...profileCalendars.map((calendar) => calendar._id),
+  ].some((calendarId) => viewerCalendarIds.has(String(calendarId)));
+}
+
+async function getPublicProfile(id, viewerUserId) {
   const user = await User.findById(id);
   if (!user) throw new AppError('User not found', 404, 'USER_NOT_FOUND');
-  return limitedProfile(user);
+  const profile = limitedProfile(user);
+  if (await canReadContactDetails(viewerUserId, user._id)) {
+    profile.email = user.email;
+    profile.timeZone = user.settings?.timeZone ?? DEFAULT_SETTINGS.timeZone;
+  }
+  return profile;
 }
 
 async function updateProfile(userId, values) {
@@ -123,7 +148,9 @@ async function removeCalendarData(userId, email) {
   await CalendarMember.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await CalendarShareLink.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await CalendarInvitation.deleteMany({ calendarId: { $in: ownedCalendarIds } });
+  await Notification.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await Event.deleteMany({ calendarId: { $in: ownedCalendarIds } });
+  await EventOccurrenceException.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await Calendar.deleteMany({ _id: { $in: ownedCalendarIds } });
 }
 
@@ -150,6 +177,7 @@ async function deleteAccount(userId, req, res) {
   await sessionService.revokeSession(req, res);
   await AuthSession.deleteMany({ userId });
   await Avatar.deleteOne({ userId });
+  await Notification.deleteMany({ userId });
   await removeCalendarData(userId, user.email);
   await removeIntegrationData(userId, user.email);
   const deleted = await User.deleteOne({ _id: userId });
@@ -157,7 +185,7 @@ async function deleteAccount(userId, req, res) {
 }
 
 module.exports = {
-  ownProfile, limitedProfile, getPublicProfile,
+  ownProfile, limitedProfile, getPublicProfile, canReadContactDetails,
   updateProfile, updateCountry, updateSettings,
   setAvatar, getAvatar, removeAvatar, deleteAccount,
 };

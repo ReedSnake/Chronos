@@ -3,7 +3,6 @@ const calendarShareService = require('../services/calendarShareService');
 const {
   validateCalendarId,
   validateCalendarShareCreate,
-  validateCalendarUpdate,
 } = require('../validators/calendarValidators');
 const { validateObjectId } = require('../validators/integrationValidators');
 
@@ -37,18 +36,9 @@ async function getSharedCalendar(req, res) {
   res.status(200).json({ calendar: await calendarService.getCalendarForShareLink(req.calendarShareLink) });
 }
 
-async function updateSharedCalendar(req, res) {
-  const calendar = await calendarService.updateCalendarForShareLink(
-    req.calendarShareLink,
-    validateCalendarUpdate(req.body),
-  );
-  res.status(200).json({ calendar });
-}
-
 module.exports = {
   create,
   getSharedCalendar,
   list,
   revoke,
-  updateSharedCalendar,
 };

@@ -1,4 +1,5 @@
 const AppError = require('../utils/AppError');
+const { validateCountry, validateSettings } = require('./userValidators');
 
 function requireObject(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -29,7 +30,19 @@ function validateRegistration(body) {
     || Buffer.byteLength(data.password, 'utf8') > 72) {
     throw new AppError('Password must be at least 10 characters and at most 72 bytes', 400, 'VALIDATION_ERROR');
   }
-  return { name, email, password: data.password };
+  const registration = { name, email, password: data.password };
+  // Older clients can omit these preferences; supplied values must be valid.
+  if (Object.hasOwn(data, 'country')) {
+    if (data.country === null) throw new AppError('Country is required when provided', 400, 'VALIDATION_ERROR');
+    registration.country = validateCountry({ country: data.country }).country;
+  }
+  if (Object.hasOwn(data, 'timeZone')) {
+    if (typeof data.timeZone !== 'string' || !data.timeZone.trim()) {
+      throw new AppError('Invalid IANA time zone', 400, 'VALIDATION_ERROR');
+    }
+    registration.timeZone = validateSettings({ timeZone: data.timeZone })['settings.timeZone'];
+  }
+  return registration;
 }
 
 function validateLogin(body) {

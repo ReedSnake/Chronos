@@ -37,6 +37,12 @@ const eventSchema = new Schema({
     immutable: true,
     index: true,
   },
+  createdByUserId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+    immutable: true,
+  },
   type: {
     type: String,
     enum: EVENT_TYPES,
@@ -79,6 +85,15 @@ const eventSchema = new Schema({
     default: null,
   },
   attendees: { type: [attendeeSchema], default: [] },
+  attachments: {
+    type: [new Schema({ id: {type:String,required:true}, name:{type:String,required:true,maxlength:200}, mimeType:{type:String,required:true}, size:{type:Number,required:true,min:1,max:5*1024*1024} },{_id:false})],
+    default: [],
+  },
+  // File bytes are excluded from normal event queries and never serialized by the event API.
+  attachmentData: {
+    type: [new Schema({id:{type:String,required:true},data:{type:String,required:true}},{_id:false})],
+    default: [], select: false,
+  },
   categories: {
     type: [{ type: String, trim: true, lowercase: true, maxlength: 64 }],
     default: [],
@@ -148,6 +163,7 @@ eventSchema.pre('validate', function validateTypeSpecificFields() {
 });
 
 eventSchema.index({ calendarId: 1, startsAt: 1 });
+eventSchema.index({ type: 1, isRecurring: 1, startsAt: 1 });
 eventSchema.index({ calendarId: 1, categories: 1, startsAt: 1 });
 
 module.exports = model('Event', eventSchema);

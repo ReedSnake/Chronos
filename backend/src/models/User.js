@@ -30,11 +30,13 @@ const userSchema = new Schema({
   bio: { type: String, trim: true, maxlength: 500, default: '' },
   avatarUpdatedAt: { type: Date, default: null },
   settings: {
-    timeZone: { type: String, default: 'UTC' },
+    timeZone: { type: String, default: null },
     weekStartsOn: { type: String, enum: ['monday', 'sunday'], default: 'monday' },
     timeFormat: { type: String, enum: ['12h', '24h'], default: '24h' },
   },
   emailVerifiedAt: { type: Date, default: null },
+  holidayCalendarHidden: { type: Boolean, default: false },
+  welcomeNotificationEnabled: { type: Boolean, default: false },
   emailVerification: {
     tokenHash: { type: String, select: false, index: true, sparse: true },
     expiresAt: { type: Date },

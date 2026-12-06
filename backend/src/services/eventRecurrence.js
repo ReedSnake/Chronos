@@ -67,22 +67,80 @@ function firstIndex(anchor, interval, start, timeZone) {
   return Math.max(0, estimate - 2);
 }
 
-function occurrencesForEvent(event, from, to, timeZone = 'UTC') {
+function occurrenceAt(event, occurrenceStart, timeZone) {
+  const source = event?.toObject ? event.toObject() : event;
+  const startsAt = new Date(source.startsAt);
+  const endsAt = source.endsAt ? new Date(source.endsAt) : null;
+  const duration = endsAt ? Math.max(0, endsAt - startsAt) : 0;
+  const shift = occurrenceStart.getTime() - startsAt.getTime();
+  const shifted = (value) => value ? new Date(new Date(value).getTime() + shift) : null;
+  return {
+    ...source,
+    startsAt: occurrenceStart,
+    endsAt: shifted(source.endsAt),
+    deadline: shifted(source.deadline),
+    remindAt: shifted(source.remindAt),
+    date: shifted(source.date),
+    occurrenceId: `${source._id}@${occurrenceStart.toISOString()}`,
+    isOccurrence: true,
+  };
+}
+
+function isScheduledOccurrence(event, occurrenceStart, timeZone) {
+  const startsAt = new Date(event.startsAt);
+  if (!event.isRecurring || !event.recurrenceInterval || occurrenceStart < startsAt) return false;
+  const zone = event.type === 'holiday' ? 'UTC' : timeZone;
+  if (event.recurrenceEndDate) {
+    const end = new Date(event.recurrenceEndDate);
+    if (end.toISOString().endsWith('T23:59:59.999Z')) {
+      const local = localParts(occurrenceStart, zone);
+      const occurrenceDay = `${local.year}-${String(local.month).padStart(2, '0')}-${String(local.day).padStart(2, '0')}`;
+      if (occurrenceDay > end.toISOString().slice(0, 10)) return false;
+    } else if (occurrenceStart > end) return false;
+  }
+  const anchor = localParts(startsAt, zone);
+  const index = firstIndex(anchor, event.recurrenceInterval, new Date(occurrenceStart.getTime() - 3 * DAY_MS), zone);
+  for (let current = index; current < index + 8; current += 1) {
+    const candidate = dateAtIndex(anchor, event.recurrenceInterval, current, zone);
+    if (candidate.getTime() === occurrenceStart.getTime()) return true;
+    if (candidate > new Date(occurrenceStart.getTime() + 3 * DAY_MS)) break;
+  }
+  return false;
+}
+
+function effectiveStart(event) {
+  if (event.type === 'task') return new Date(event.deadline || event.startsAt);
+  if (event.type === 'reminder') return new Date(event.remindAt || event.startsAt);
+  if (event.type === 'holiday') return new Date(event.date || event.startsAt);
+  return new Date(event.startsAt);
+}
+
+function overlapsRange(event, from, to) {
+  const start = effectiveStart(event);
+  const end = event.type === 'arrangement' && event.endsAt ? new Date(event.endsAt) : start;
+  return start <= to && end >= from;
+}
+
+function occurrencesForEvent(event, from, to, timeZone = 'UTC', exceptions = []) {
   const startsAt = new Date(event.startsAt);
   const endsAt = event.endsAt ? new Date(event.endsAt) : null;
   const duration = endsAt ? Math.max(0, endsAt - startsAt) : 0;
   if (!event.isRecurring || !event.recurrenceInterval) {
     return startsAt <= to && (endsAt || startsAt) >= from ? [{ ...event, startsAt }] : [];
   }
-  const isAllDay = event.type === 'holiday';
-  const zone = isAllDay ? 'UTC' : timeZone;
+  const zone = event.type === 'holiday' ? 'UTC' : timeZone;
   const anchor = localParts(startsAt, zone);
   const lookBack = new Date(from.getTime() - duration);
   const index = firstIndex(anchor, event.recurrenceInterval, lookBack, zone);
+  const exceptionByStart = new Map(exceptions.map((exception) => [
+    new Date(exception.originalStartAt).toISOString(),
+    exception,
+  ]));
   const output = [];
+  const seen = new Set();
   const end = event.recurrenceEndDate ? new Date(event.recurrenceEndDate) : null;
   // A date-only recurrenceEndDate is stored as the end of that UTC day.
-  // Interpret its calendar DAY in the calendar's own zone (not as a UTC instant).
+  // Interpret its calendar DAY in the requested time zone, not as a UTC instant.
   const endIsCalendarDay = end?.toISOString().endsWith('T23:59:59.999Z');
   const endDay = endIsCalendarDay ? end.toISOString().slice(0, 10) : null;
   // The index is advanced arithmetically even for a series created years ago.
@@ -96,20 +154,26 @@ function occurrencesForEvent(event, from, to, timeZone = 'UTC') {
       if (dateKey > endDay) break;
     } else if (end && occurrenceStart > end) break;
     if (occurrenceStart < startsAt || occurrenceStart.getTime() + duration < from.getTime()) continue;
-    const shift = occurrenceStart.getTime() - startsAt.getTime();
-    const shifted = (value) => value ? new Date(new Date(value).getTime() + shift) : null;
-    output.push({
-      ...event,
-      startsAt: occurrenceStart,
-      endsAt: shifted(event.endsAt),
-      deadline: shifted(event.deadline),
-      remindAt: shifted(event.remindAt),
-      date: shifted(event.date),
-      occurrenceId: `${event._id}@${occurrenceStart.toISOString()}`,
-      isOccurrence: true,
-    });
+    const key = occurrenceStart.toISOString();
+    seen.add(key);
+    const exception = exceptionByStart.get(key);
+    if (exception?.isCancelled) continue;
+    const occurrence = occurrenceAt(event, occurrenceStart, zone);
+    Object.assign(occurrence, exception?.overrides?.toObject?.() || exception?.overrides || {});
+    if (overlapsRange(occurrence, from, to)) output.push(occurrence);
+  }
+  for (const exception of exceptions) {
+    const occurrenceStart = new Date(exception.originalStartAt);
+    const key = occurrenceStart.toISOString();
+    if (seen.has(key) || exception.isCancelled || !isScheduledOccurrence(event, occurrenceStart, zone)) continue;
+    const occurrence = occurrenceAt(event, occurrenceStart, zone);
+    Object.assign(occurrence, exception.overrides?.toObject?.() || exception.overrides || {});
+    if (overlapsRange(occurrence, from, to)) output.push(occurrence);
   }
   return output;
 }
 
-module.exports = { MAX_OCCURRENCES, occurrencesForEvent, localParts, fromLocalParts };
+module.exports = {
+  MAX_OCCURRENCES, occurrencesForEvent, occurrenceAt,
+  localParts, fromLocalParts, isScheduledOccurrence,
+};

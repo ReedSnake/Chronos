@@ -37,6 +37,8 @@
     "PAIRING_REQUEST_SENT": "If the address belongs to a verified Chronos user, an approval email has been sent."
   },
   "apiErrors": {
+    "INVALID_ATTACHMENTS": "Up to 3 files, 5 MB total. Images, PDF, Office, TXT, CSV and ZIP are supported.",
+    "ATTACHMENT_NOT_FOUND": "Could not download the file.",
     "REQUEST_FAILED": "The request could not be completed.",
     "REQUEST_TIMEOUT": "The request timed out. Please try again.",
     "INTERNAL_ERROR": "A server error occurred. Please try again later.",
@@ -71,10 +73,13 @@
     "CALENDAR_INVITATION_NOT_FOUND": "The calendar invitation was not found.",
     "CALENDAR_INVITATION_RATE_LIMITED": "Too many calendar invitations. Try again later.",
     "INVALID_CALENDAR_INVITATION": "This calendar invitation is invalid or has expired.",
+    "CALENDAR_ADMIN_ROLE_FORBIDDEN": "Only the calendar owner can manage admin-role members and invitations.",
     "CALENDAR_MEMBER_EXISTS": "This user is already a calendar member.",
     "CALENDAR_MEMBER_IS_OWNER": "The owner cannot be managed as a member.",
     "CALENDAR_MEMBER_NOT_FOUND": "The calendar member was not found.",
     "CALENDAR_MEMBER_USER_NOT_FOUND": "No user exists for this email.",
+    "CALENDAR_MEMBER_UPDATE_CONFLICT": "The member changed while the update was in progress. Refresh and try again.",
+    "CALENDAR_MEMBER_REMOVE_CONFLICT": "The member changed while removal was in progress. Refresh and try again.",
     "CALENDAR_OWNER_REMOVE_FORBIDDEN": "The calendar owner cannot be removed.",
     "CALENDAR_OWNER_ROLE_FORBIDDEN": "The calendar owner's role cannot be changed.",
     "INTEGRATION_NOT_FOUND": "The integration was not found.",
@@ -126,6 +131,10 @@
     "error": "Sign in failed."
   },
   "register": {
+    "timeZone": "Time zone",
+    "locationRequired": "Select a country and a valid time zone.",
+    "locationLoading": "Loading countries and time zones...",
+    "locationUnavailable": "Unable to load location options. Please try again.",
     "title": "Register",
     "name": "Name",
     "password": "Password",
@@ -201,6 +210,7 @@
     "preferences": {
       "title": "Preferences",
       "timeZone": "Time zone (IANA)",
+      "useDeviceTimeZone": "Use device time zone ({timeZone})",
       "timeZonesLoading": "Loading time zones...",
       "timeZonesUnavailable": "Unable to load time zones. Please try again later or refresh the page.",
       "savedTimeZone": "{timeZone} (saved value)",
@@ -291,11 +301,13 @@
     "updateError": "Unable to update the calendar.",
     "deleteError": "Unable to delete the calendar.",
     "confirmDelete": "Delete {name} permanently?",
+    "deleteWarning": "This action cannot be undone.",
     "signInBefore": "Please ",
     "signInAfter": " to manage calendars.",
     "editTitle": "Edit calendar settings"
   },
   "calendarView": {
+    "goToToday": "Go to today",
     "title": "Calendar overview",
     "manageCalendars": "Manage calendars",
     "chooseCalendar": "Choose a calendar",
@@ -317,13 +329,13 @@
     "eventsTitle": "Events in the selected range",
     "noEvents": "No events match these filters.",
     "country": "Country",
-    "timeZone": "Time zone",
     "defaultView": "Default view",
     "defaultDuration": "Default duration",
     "durationMinutes": "{minutes} minutes",
     "createdAt": "Created",
     "notSet": "Not set",
     "loadError": "Unable to load this calendar.",
+    "unavailable": "This calendar is unavailable or you no longer have access.",
     "eventsError": "Unable to load calendar events.",
     "signInBefore": "Please ",
     "signInAfter": " to view calendars.",
@@ -344,7 +356,11 @@
     },
     "view": {
       "month": "Month",
+      "year": "Year",
       "agenda": "Agenda"
+    },
+    "year": {
+      "events": "events"
     },
     "event": {
       "editorTitle": "Event form",
@@ -377,8 +393,13 @@
         "monthly": "Month",
         "yearly": "Year"
       },
-      "seriesNote": "Occurrences appear automatically on the calendar.",
+      "seriesNote": "Occurrences follow UTC event times; the end date is a UTC date.",
       "editSeriesOnly": "Editing or deleting affects the entire recurring series. Individual occurrences cannot be edited yet.",
+      "editOccurrence": "Edit occurrence",
+      "editOccurrenceOnly": "Changes apply only to this occurrence.",
+      "editSeries": "Edit series",
+      "deleteOccurrence": "Delete occurrence",
+      "deleteSeries": "Delete series",
       "viewSwitch": "Calendar view",
       "save": "Save event",
       "cancel": "Cancel",
@@ -386,10 +407,12 @@
       "delete": "Delete",
       "confirmDelete": "Delete this event?",
       "confirmDeleteSeries": "Delete the entire recurring series?",
+      "confirmDeleteOccurrence": "Delete only this occurrence?",
+      "confirmEditSeries": "Apply this change to every occurrence in the series?",
       "loadError": "Unable to open the event.",
       "saveError": "Unable to save the event.",
       "deleteError": "Unable to delete the event.",
-      "invalidDate": "Check the date and time (this wall time may not exist in the calendar time zone).",
+      "invalidDate": "Check the date and time (this wall time may not exist in your selected time zone).",
       "titleRequired": "Enter an event title.",
       "invalidAttendees": "Enter valid email addresses (maximum 50).",
       "invalidCategories": "Check categories (maximum 20).",
@@ -399,6 +422,10 @@
     }
   },
   "calendarShare": {
+    "guestTitle": "Create your Chronos account",
+    "guestDescription": "You can browse this shared calendar without an account. Sign up to create your own calendars, manage tasks and use all Chronos features.",
+    "guestRegister": "Create an account",
+    "guestContinue": "Continue browsing",
     "invalid": "This calendar link is invalid, expired, or has been revoked.",
     "saveError": "Unable to update the calendar.",
     "deleteError": "Unable to delete the calendar.",
@@ -442,6 +469,9 @@
     "showKeys": "Show API keys",
     "revokeKey": "Revoke key",
     "confirmRevokeKey": "Revoke this API key?",
+    "restoreKey": "Restore key",
+    "deleteKey": "Delete permanently",
+    "confirmDeleteKey": "Permanently delete this API key? This cannot be undone.",
     "save": "Save name",
     "disable": "Disable",
     "enable": "Enable",
@@ -455,7 +485,7 @@
     "revoke": "Disconnect",
     "loadError": "Unable to load integrations.",
     "createError": "Unable to create the integration.",
-    "keyError": "Unable to create the API key.",
+    "keyError": "Unable to manage API keys.",
     "revokeError": "Unable to disconnect the application.",
     "updateError": "Unable to update the integration.",
     "requestError": "Unable to process the connection request.",
@@ -479,6 +509,8 @@
     "back": "Return to home"
   },
   "calendarBasics": {
+    "hideHolidays": "Hide",
+    "activateHolidays": "Activate",
     "main": "Main",
     "holidays": "National holidays",
     "holidayNote": "Public holidays for your profile country (read-only)",
@@ -498,5 +530,589 @@
     "accepted": "You accepted the invitation",
     "declined": "You declined the invitation",
     "series": "Your response applies to the entire event series"
+  },
+  "workspace": {
+    "searchEvents": "Search by name…",
+    "dashboard": "Dashboard",
+    "schedule": "Schedule",
+    "tasks": "Tasks",
+    "settings": "Settings",
+    "activity": "Reminders and requests",
+    "collapse": "Collapse sidebar",
+    "expand": "Expand sidebar",
+    "discard": "Leave without saving changes?",
+    "pageError": "This page could not be displayed",
+    "pageErrorDescription": "Try opening it again. You can also switch to another section."
+  },
+  "ui": {
+    "dashboard": {
+      "welcome": "Welcome back",
+      "week": "Weekly schedule",
+      "today": "Today",
+      "add": "New event",
+      "previous": "Previous week",
+      "next": "Next week",
+      "agenda": "Schedule",
+      "all": "All events",
+      "meetings": "Meetings",
+      "tasks": "Tasks",
+      "reminders": "Reminders",
+      "holidays": "Holidays",
+      "noEvents": "No events for this day",
+      "noTasks": "No tasks this week",
+      "calendars": "My calendars",
+      "noCalendars": "No active calendars",
+      "manage": "Manage",
+      "done": "completed",
+      "close": "Close",
+      "selectCalendar": "Calendar",
+      "allDay": "All day",
+      "partial": "Some calendars could not be loaded. The overview is incomplete.",
+      "error": "Could not load your overview.",
+      "noEditable": "Create an editable calendar to add events.",
+      "lookup": "Find a user",
+      "profileId": "User ID",
+      "find": "Find",
+      "weekTasks": "Tasks this week",
+      "weekMeetings": "Meetings this week",
+      "weekReminders": "Reminders this week",
+      "open": "Open"
+    },
+    "publicHome": {
+      "start": "Get started",
+      "login": "Log in",
+      "eyebrow": "A little more time for what matters",
+      "title": [
+        "Time for everything.",
+        "Space for yourself."
+      ],
+      "description": "Bring your plans, tasks and meetings together in one calendar. Make room for the things that matter most.",
+      "demo": "Illustrative calendar preview",
+      "today": "Today’s tasks",
+      "completed": "2 of 3 completed",
+      "tasks": [
+        "Review weekly goals",
+        "Send project update",
+        "Plan tomorrow"
+      ],
+      "meeting": "Team meeting",
+      "work": "Work",
+      "meetingTime": "10:00 – 10:45",
+      "reminder": "A little reminder",
+      "reminderText": "Take a break",
+      "reminderTime": "In 15 minutes",
+      "week": "Your week",
+      "weekdays": [
+        "M",
+        "T",
+        "W",
+        "T",
+        "F",
+        "S",
+        "S"
+      ],
+      "focus": "Focus time",
+      "focusTime": "14:00 – 15:30",
+      "calendar": "Calendars",
+      "task": "Tasks",
+      "events": "Meetings",
+      "reminders": "Reminders"
+    },
+    "calendarWorkspace": {
+      "allDay": "All day",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "selectedCalendar": "Selected calendar",
+      "overlapSave": "This overlaps a meeting in the loaded schedule. Save anyway?",
+      "saveCanceled": "Save canceled",
+      "overlapContinue": "Overlaps a meeting in the loaded schedule. Continue?",
+      "eventSaved": "Event saved",
+      "changesSaved": "Changes saved",
+      "changeUndone": "Change undone",
+      "undoFailed": "Could not undo change",
+      "changesNotSaved": "Changes not saved",
+      "invalidTimeDuration": "Invalid time or duration",
+      "checkDateTime": "Check date and time",
+      "copyCreated": "Copy created",
+      "eventDeleted": "Event deleted",
+      "statusUpdated": "Status updated",
+      "overview": "Overview",
+      "day": "Day",
+      "week": "Week",
+      "meetings": "Meetings",
+      "calendar": "Calendar",
+      "myCalendars": "My calendars",
+      "showGrid": "Show grid",
+      "showList": "Show list",
+      "grid": "Grid",
+      "list": "List",
+      "pasteEvent": "Paste event",
+      "calendars": "Calendars",
+      "date": "Date",
+      "additionalCalendars": "Additional calendars",
+      "previous": "Previous",
+      "next": "Next",
+      "horizontal": "Horizontal",
+      "twentyFourHours": "24h",
+      "workingHours": "Working hours",
+      "start": "Start",
+      "end": "End",
+      "outsideWorkingHours": "Events outside these hours remain visible",
+      "reset": "Reset",
+      "filters": "Filters",
+      "display": "Display",
+      "hidePast": "Hide past meetings and reminders",
+      "hideCompleted": "Hide completed tasks",
+      "partialCalendars": "Some calendars could not be loaded",
+      "events": "events",
+      "partialData": "partial data",
+      "creatingIn": "New events in",
+      "copiedSelectDate": "Copied. Select a date and press Paste event",
+      "undo": "Undo",
+      "dismiss": "Dismiss"
+    },
+    "notificationText": {
+      "welcomeTitle": "Welcome to Chronos!",
+      "welcomeBody": "Thank you for choosing us! Plan your time, create events and focus on what matters. Here’s to more productive days!",
+      "taskDeadlineTitle": "Task deadline approaching",
+      "duePrefix": "Due",
+      "eventCreated": "New event in shared calendar",
+      "eventUpdated": "Event updated",
+      "eventCanceled": "Event canceled",
+      "eventDeleted": "Event deleted",
+      "calendarUpdated": "Shared calendar updated",
+      "reminderTitle": "Reminder due"
+    },
+    "inline": {
+      "components": {
+        "auth": {
+          "interactiveAuth": {
+            "hidePassword": "Hide password",
+            "showPassword": "Show password"
+          }
+        },
+        "forms": {
+          "dateField": {
+            "choose-date-53d4fd": "Choose date",
+            "previous-month-ea0ace": "Previous month",
+            "month-183643": "Month",
+            "year-a230df": "Year",
+            "next-month-6d9176": "Next month",
+            "today-efec34": "Today",
+            "clear-28561e": "Clear",
+            "close-58a3d3": "Close"
+          }
+        }
+      },
+      "features": {
+        "calendars": {
+          "calendarCollaborationPanel": {
+            "invitation-expires-after-661fa1": "Invitation expires after"
+          },
+          "calendarForm": {
+            "calendar-name-d15119": "Calendar name",
+            "add-a-description-a2784d": "Add a description…",
+            "min-aca00d": "min",
+            "private-calendar-0877d6": "Private calendar",
+            "share-access-after-creation-95bebc": "Share access after creation"
+          }
+        },
+        "dashboard": {
+          "dashboard": {
+            "event-saved-3dcbd0": "Event saved",
+            "status-updated-62300a": "Status updated",
+            "d-5c6d0f": "d ",
+            "h-22c59b": "h",
+            "h-b9eed1": "h ",
+            "m-f05cf6": "m",
+            "min-bdc51d": " min",
+            "selected-day-31d17c": "Selected day",
+            "dismiss-78d1fb": "Dismiss",
+            "daily-schedule-b60425": "Daily schedule",
+            "open-schedule-9a4275": "Open schedule",
+            "events-00d6ba": "events",
+            "overdue-tasks-106bfc": "Overdue tasks",
+            "tasks-for-the-day-3e0514": "Tasks for the day",
+            "all-tasks-aadf5d": "All tasks",
+            "task-period-05d4b2": "Task period",
+            "day-1db578": "Day",
+            "week-0783dd": "Week",
+            "overdue-133ee6": "Overdue",
+            "past-365-days-ec4db7": "Past 365 days",
+            "all-tasks-completed-7141c5": "All tasks completed",
+            "no-tasks-in-the-selected-period-7ff624": "No tasks in the selected period",
+            "hide-completed-6a372e": "Hide completed",
+            "show-completed-5c7f68": "Show completed",
+            "quick-actions-06d006": "Quick actions",
+            "new-task-4ef11e": "New task",
+            "upcoming-fc1310": "Upcoming",
+            "next-7-days-5680b8": "Next 7 days",
+            "next-meeting-in-e2bc10": "Next meeting in",
+            "nothing-upcoming-b3bddb": "Nothing upcoming",
+            "this-week-55f3fc": "This week",
+            "selected-week-6c5a2f": "Selected week",
+            "meetings-ed34f0": "meetings",
+            "reminders-484624": "reminders",
+            "discard-unsaved-changes-2c34c5": "Discard unsaved changes?"
+          }
+        },
+        "events": {
+          "calendarEventActions": {
+            "reopen-task-a83a23": "Reopen task",
+            "mark-as-done-02da6d": "Mark as done",
+            "drag-to-resize-4737bf": "Drag to resize"
+          },
+          "calendarOverview": {
+            "meeting-6beab3": "Meeting",
+            "all-day-764727": "All day",
+            "nothing-planned-for-this-day-9b2588": "Nothing planned for this day",
+            "task-d191db": "Task",
+            "deadline-127756": "Deadline",
+            "status-f94deb": "Status",
+            "no-tasks-this-week-be11f3": "No tasks this week",
+            "no-events-this-week-db4989": "No events this week",
+            "completed-47c1c2": "completed",
+            "done-c96d81": "done",
+            "left-80a3dc": "left",
+            "weekly-task-progress-3c1ffe": "Weekly task progress",
+            "meetings-8a60cc": "Meetings",
+            "tasks-cbae4f": "Tasks",
+            "reminders-c5ceca": "Reminders",
+            "schedule-116140": "Schedule",
+            "open-day-bb61fc": "Open day",
+            "tasks-this-week-3e5622": "Tasks this week",
+            "open-agenda-41feb6": "Open agenda",
+            "meetings-reminders-34a8f4": "Meetings & reminders",
+            "weekly-activity-69c4c0": "Weekly activity",
+            "open-week-6ccf47": "Open week",
+            "task-completion-babfd8": "Task completion"
+          },
+          "clockField": {
+            "hour-1a6e3c": "hour",
+            "minutes-cf51b3": "minutes"
+          },
+          "dayPlanner": {
+            "meetings-8a60cc": "Meetings",
+            "tasks-cbae4f": "Tasks",
+            "reminders-c5ceca": "Reminders",
+            "holidays-dc95a8": "Holidays",
+            "h-22c59b": "h",
+            "m-f05cf6": "m",
+            "meeting-6beab3": "Meeting",
+            "day-1db578": "Day",
+            "calendars-e5ecf1": "Calendars",
+            "events-00d6ba": "events",
+            "choose-calendars-to-display-2d6e41": "Choose calendars to display",
+            "task-f11dbd": "Task",
+            "reminder-38b3ef": "Reminder",
+            "done-b41efe": "Done",
+            "day-in-numbers-d7936e": "Day in numbers",
+            "meeting-time-45689b": "Meeting time",
+            "daily-agenda-4dc976": "Daily agenda",
+            "nothing-planned-for-this-day-8e1f5f": "Nothing planned for this day",
+            "all-day-1ca8fc": "All day"
+          },
+          "eventDetails": {
+            "event-sections-f10027": "Event sections",
+            "info-e1da4a": "Info",
+            "notes-ed63a1": "Notes",
+            "no-notes-yet-f9e4ba": "No notes yet",
+            "actions-2df5dc": "Actions"
+          },
+          "eventDialog": {
+            "discard-unsaved-changes-3060b5": "Discard unsaved changes?"
+          },
+          "eventEditor": {
+            "discard-unsaved-changes-3060b5": "Discard unsaved changes?",
+            "edit-task-7e8cf4": "Edit task",
+            "new-task-4ef11e": "New task",
+            "date-afd6c6": "date",
+            "task-name-2f1592": "Task name",
+            "event-name-70a413": "Event name",
+            "event-sections-f10027": "Event sections",
+            "info-e1da4a": "Info",
+            "notes-ed63a1": "Notes",
+            "remove-10c95f": "Remove ",
+            "more-options-73a3f4": "More options",
+            "add-details-04e8cd": "Add details…",
+            "create-task-a42d32": "Create task",
+            "create-event-bf5ffa": "Create event"
+          },
+          "eventPreviewButton": {
+            "due-aaaf74": "Due: "
+          },
+          "eventQuickMenu": {
+            "close-58a3d3": "Close",
+            "title-350010": "Title",
+            "date-and-time-a608f5": "Date and time",
+            "date-4d64e3": "Date",
+            "time-b39586": "Time",
+            "duration-min-493627": "Duration (min)",
+            "save-957488": "Save",
+            "quick-edit-64f0f1": "Quick edit",
+            "open-details-7a3e23": "Open details",
+            "copy-event-29d1aa": "Copy event",
+            "duplicate-event-d94379": "Duplicate event"
+          },
+          "mobileAgenda": {
+            "week-days-bfbc06": "Week days",
+            "events-00d6ba": "events",
+            "add-56b548": "Add",
+            "nothing-planned-for-this-day-8e1f5f": "Nothing planned for this day",
+            "some-calendars-could-not-be-loaded-592a12": "Some calendars could not be loaded",
+            "create-event-bf5ffa": "Create event",
+            "all-day-764727": "All day"
+          },
+          "monthPlanner": {
+            "labels": [
+              "Meetings",
+              "Tasks",
+              "Reminders",
+              "Holidays"
+            ],
+            "events-this-month-5a6dce": "events this month",
+            "more-ea0be7": "more",
+            "daily-agenda-4dc976": "Daily agenda",
+            "nothing-planned-for-this-day-9b2588": "Nothing planned for this day",
+            "all-day-1ca8fc": "All day",
+            "month-in-numbers-5ead6e": "Month in numbers",
+            "new-events-in-c57f35": "New events in"
+          },
+          "plannerGrid": {
+            "calendar-625b8d": "Calendar",
+            "events-00d6ba": "events",
+            "all-day-1ca8fc": "All day"
+          },
+          "yearPlanner": {
+            "days-with-events-97c9c5": "Days with events"
+          }
+        },
+        "integrations": {
+          "integrationConnectionsPanel": {
+            "retry-21560b": "Retry",
+            "refresh-74c25c": "Refresh"
+          },
+          "ownedIntegrationsPanel": {
+            "manage-d332ab": "Manage",
+            "create-an-integration-to-manage-ac-315fc5": "Create an integration to manage access through the API.",
+            "name-of-your-application-or-servic-fdd2b6": "Name of your application or service",
+            "api-keys-and-permissions-can-be-co-208c91": "API keys and permissions can be configured after creation.",
+            "integration-5f26d7": "Integration",
+            "integration-management-ccc8ba": "Integration management",
+            "settings-87f8dc": "Settings",
+            "dismiss-key-7ee723": "Dismiss key",
+            "status-f94deb": "Status",
+            "api-keys-fdfa45": "API keys",
+            "no-api-keys-726d67": "No API keys"
+          }
+        },
+        "tasks": {
+          "taskCard": {
+            "select-79a73b": "Select ",
+            "participants-2f62e1": "Participants"
+          }
+        },
+        "ui": {
+          "activityCenter": {
+            "groupLabels": {
+              "today": "Today",
+              "yesterday": "Yesterday",
+              "earlier": "Earlier"
+            },
+            "filters": {
+              "all": "All",
+              "unread": "Unread",
+              "read": "Read"
+            },
+            "no-unread-notifications-cb22a0": "No unread notifications",
+            "no-read-notifications-8cfb98": "No read notifications",
+            "no-notifications-yet-a0864b": "No notifications yet",
+            "notifications-209a92": "Notifications",
+            "reminders-updates-and-access-reque-29654e": "Reminders, updates and access requests",
+            "close-58a3d3": "Close",
+            "inbox-1d43dd": "Inbox",
+            "mark-all-read-682184": "Mark all read",
+            "could-not-update-notifications-d5b613": "Could not update notifications",
+            "read-status-b36529": "Read status",
+            "unread-86f772": "Unread",
+            "some-data-could-not-be-loaded-0e4562": "Some data could not be loaded",
+            "integration-requests-29891c": "Integration requests",
+            "no-pending-requests-a74090": "No pending requests",
+            "access-request-4ebdef": "Access request",
+            "upcoming-reminders-next-7-days-e5cd2d": "Upcoming reminders · next 7 days",
+            "no-reminders-scheduled-20c6af": "No reminders scheduled",
+            "refresh-74c25c": "Refresh"
+          },
+          "commandMenu": {
+            "page-3aac30": "Page",
+            "new-event-537cda": "New event",
+            "new-task-4ef11e": "New task",
+            "calendar-625b8d": "Calendar",
+            "quick-commands-cf4227": "Quick commands",
+            "search-or-type-a-command-cd66ff": "Search or type a command…",
+            "search-46872d": "Search",
+            "close-58a3d3": "Close",
+            "search-events-across-active-calend-9e7e45": "Search events across active calendars",
+            "from-1a1695": "From",
+            "to-bb70fa": "To",
+            "could-not-load-data-check-the-date-e8912c": "Could not search events. Try again.",
+            "some-calendars-could-not-be-search-250dc8": "Some calendars could not be searched",
+            "results-d397a3": "Results",
+            "no-results-d7c5f8": "No results"
+          },
+          "notificationToast": {
+            "new-notification-368765": "New notification",
+            "view-notifications-e0ac9b": "View notifications",
+            "dismiss-78d1fb": "Dismiss"
+          }
+        }
+      },
+      "pages": {
+        "accountPage": {
+          "settings-87f8dc": "Settings",
+          "changes-saved-3b7eed": "Changes saved",
+          "manage-your-profile-and-preference-efce43": "Manage your profile and preferences",
+          "profile-136916": "Profile",
+          "add-a-bio-95490a": "Add a bio…",
+          "change-7bd6ee": "Change",
+          "email-verification-6adeae": "Email verification",
+          "discard-f4eada": "Discard",
+          "save-changes-56853d": "Save changes"
+        },
+        "applicationPage": {
+          "sign-out-without-saving-changes-b9e37f": "Sign out without saving changes?",
+          "profile-136916": "Profile"
+        },
+        "calendarInvitationPage": {
+          "calendar-invitation-a635a0": "Calendar invitation",
+          "sign-in-or-create-an-account-to-jo-ab7028": "Sign in or create an account to join the calendar"
+        },
+        "calendarSharePage": {
+          "shared-calendar-92c4c4": "Shared calendar"
+        },
+        "calendarsPage": {
+          "settings-87f8dc": "Settings",
+          "share-links-5314b5": "Share links",
+          "invitations-059073": "Invitations",
+          "members-e5bbfa": "Members",
+          "manage-your-calendars-and-access-2d4ceb": "Manage your calendars and access",
+          "calendar-filter-cefc70": "Calendar filter",
+          "all-484217": "All",
+          "active-741ec2": "Active",
+          "archived-d46676": "Archived",
+          "retry-21560b": "Retry",
+          "access-aa7d67": "Access",
+          "no-calendars-match-these-filters-e551c2": "No calendars match these filters",
+          "reset-filters-23b4fc": "Reset filters",
+          "new-calendar-be64b9": "New calendar",
+          "manage-calendar-174a92": "Manage calendar",
+          "calendar-management-618ce8": "Calendar management"
+        },
+        "createEventPage": {
+          "leave-without-saving-39ac82": "Leave without saving?",
+          "back-to-calendar-2772d9": "Back to calendar",
+          "you-do-not-have-permission-to-crea-791fe3": "You do not have permission to create events"
+        },
+        "integrationsPage": {
+          "manage-integrations-and-calendar-a-50f5b4": "Manage integrations and calendar access"
+        },
+        "publicProfilePage": {
+          "about-d9b962": "About"
+        },
+        "tasksPage": {
+          "moveOverduePrompt": "Move {count} visible overdue tasks to today?",
+          "status-updated-62300a": "Status updated",
+          "task-saved-38c908": "Task saved",
+          "task-added-5df1a0": "Task added",
+          "moved-bcc9cd": "Moved: ",
+          "failed-128e81": " · Failed: ",
+          "updated-c6cd50": "Updated: ",
+          "tasks-cbae4f": "Tasks",
+          "tasks-206218": "tasks",
+          "done-c6312e": "done",
+          "new-task-4ef11e": "New task",
+          "calendars-e5ecf1": "Calendars",
+          "all-calendars-0fae4d": "All calendars",
+          "filters-d084b9": "Filters",
+          "category-d5f97f": "Category",
+          "all-484217": "All",
+          "from-1a1695": "From",
+          "to-bb70fa": "To",
+          "reset-filters-23b4fc": "Reset filters",
+          "overdue-133ee6": "Overdue",
+          "move-visible-to-today-f1a351": "Move visible to today",
+          "sort-0637e2": "Sort",
+          "due-date-a42ba8": "Due date",
+          "newest-a4d188": "Newest",
+          "name-478045": "Name",
+          "select-0c5ab6": "Select",
+          "selected-1d4ffb": "selected",
+          "select-all-7394c3": "Select all",
+          "new-status-d610c1": "New status",
+          "apply-status-5be784": "Apply status",
+          "new-date-ee17d7": "New date",
+          "move-b380b4": "Move",
+          "some-calendars-could-not-be-loaded-3139e8": "Some calendars could not be loaded",
+          "no-tasks-9f043c": "No tasks",
+          "quick-task-66db50": "Quick task",
+          "task-name-2e414a": "Task name…",
+          "today-23-59-58d65c": "Today, 23:59",
+          "add-56b548": "Add",
+          "add-task-725e36": "Add task",
+          "dismiss-78d1fb": "Dismiss",
+          "calendar-625b8d": "Calendar",
+          "datePreset": {
+            "default": "Default period",
+            "today": "Today",
+            "tomorrow": "Tomorrow",
+            "week": "This week",
+            "overdue": "Overdue"
+          },
+          "closeFilters": "Done",
+          "bulkDeletePrompt": "Delete {count} selected tasks? This cannot be undone.",
+          "deletedCount": "Deleted: ",
+          "deleteSelected": "Delete selected tasks"
+        }
+      }
+    }
+  },
+  "authValidation": {
+    "required": "Fill in this field.",
+    "email": "Enter a valid email address.",
+    "passwordShort": "Use at least 10 characters.",
+    "tooLong": "This value is too long.",
+    "invalid": "Check the value in this field."
+  },
+  "chronosUx": {
+    "inboxEmptyHint": "New notifications will appear here.",
+    "upcomingReminders": "Reminders for the next 7 days",
+    "taskDescription": "Add a description…",
+    "moreTaskOptions": "More options",
+    "repeatTask": "Repeat task",
+    "saveTask": "Save",
+    "taskTitleRequired": "Enter a task name.",
+    "notificationsUnavailable": "Notifications unavailable. Check the server version.",
+    "meetingLink": "Link",
+    "backToToday": "Back to today",
+    "optionalDescription": "Description (optional)",
+    "chooseDeadline": "Choose date",
+    "openCalendar": "Open",
+    "calendarViewShort": "View",
+    "calendarDurationShort": "Event duration",
+    "privateCalendarHint": "Share access after creation.",
+    "registerTitle": "Create your account",
+    "registerSubtitle": "Make time for what matters with Chronos.",
+    "registerPasswordHint": "At least 10 characters.",
+    "registerAlready": "Already have an account?"
+  },
+  "eventAttachments": {
+    "title": "Attachments",
+    "add": "Add file",
+    "download": "Download",
+    "remove": "Remove",
+    "limitError": "Up to 3 files, 5 MB total. Images, PDF, Office, TXT, CSV and ZIP are supported.",
+    "readError": "Could not read the file.",
+    "downloadError": "Could not download the file.",
+    "seriesHint": "Attachments for recurring events are edited for the entire series."
   }
 }

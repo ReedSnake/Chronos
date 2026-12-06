@@ -16,7 +16,7 @@ const calendarShareLinkSchema = new Schema({
   },
   role: {
     type: String,
-    enum: ['viewer', 'editor', 'admin'],
+    enum: ['viewer'],
     required: true,
   },
   prefix: {

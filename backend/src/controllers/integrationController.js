@@ -3,6 +3,7 @@ const {
   validateIntegrationCreate,
   validateIntegrationUpdate,
   validateApiKeyCreate,
+  validateApiKeyUpdate,
   validateObjectId,
 } = require('../validators/integrationValidators');
 
@@ -41,8 +42,18 @@ async function listApiKeys(req, res) {
   res.status(200).json({ keys });
 }
 
-async function revokeApiKey(req, res) {
-  await integrationService.revokeApiKey(
+async function updateApiKey(req, res) {
+  const key = await integrationService.updateApiKey(
+    req.authUser._id,
+    validateObjectId(req.params.id, 'integration ID'),
+    validateObjectId(req.params.keyId, 'API key ID'),
+    validateApiKeyUpdate(req.body).status,
+  );
+  res.status(200).json({ key });
+}
+
+async function deleteApiKey(req, res) {
+  await integrationService.deleteApiKey(
     req.authUser._id,
     validateObjectId(req.params.id, 'integration ID'),
     validateObjectId(req.params.keyId, 'API key ID'),
@@ -56,5 +67,6 @@ module.exports = {
   updateIntegration,
   createApiKey,
   listApiKeys,
-  revokeApiKey,
+  updateApiKey,
+  deleteApiKey,
 };

@@ -82,7 +82,7 @@ test('bulk invitations acknowledge queued emails before SMTP completes and track
       parseCalendarInvitationToken: () => null,
       matchesCalendarInvitationToken: () => false,
     },
-    './calendarService': { getUserCalendarAccess: async () => ({ calendar: { name: 'Team calendar' } }) },
+    './calendarService': { getUserCalendarAccess: async () => ({ calendar: { name: 'Team calendar' }, role: 'owner' }) },
   });
   const result = await service.createBulkCalendarInvitations('owner-id', 'calendar-id', {
     emails: ['one@example.test', 'one@example.test', 'two@example.test'],
@@ -113,7 +113,7 @@ test('a single invitation does not duplicate an active invitation', async () => 
     '../config/mail': { ensureMailConfigured: () => {} },
     './emailDeliveryQueue': {},
     '../utils/calendarInvitation': {},
-    './calendarService': { getUserCalendarAccess: async () => ({ calendar: { name: 'Team calendar' } }) },
+    './calendarService': { getUserCalendarAccess: async () => ({ calendar: { name: 'Team calendar' }, role: 'owner' }) },
   });
   await assert.rejects(
     service.createCalendarInvitation('owner-id', 'calendar-id', {
@@ -121,6 +121,56 @@ test('a single invitation does not duplicate an active invitation', async () => 
     }),
     (error) => error.statusCode === 409 && error.code === 'CALENDAR_INVITATION_ALREADY_PENDING',
   );
+});
+
+test('admins cannot create or revoke admin-role invitations, while owners can revoke them', async () => {
+  let revokeFilter;
+  let mailConfigurationChecked = false;
+  const adminService = loadWithMocks('../src/services/calendarInvitationService.js', {
+    '../config/config': { auth: { secureCookies: false }, mail: { frontendUrl: 'https://chronos.example.test' } },
+    '../config/logger': { warn: () => {}, error: () => {} },
+    '../models/Calendar': {},
+    '../models/User': {},
+    '../models/CalendarMember': {},
+    '../models/CalendarInvitation': {
+      findOneAndUpdate: async (filter) => { revokeFilter = filter; return null; },
+      findOne: async () => ({ role: 'admin' }),
+    },
+    '../config/mail': { ensureMailConfigured: () => { mailConfigurationChecked = true; } },
+    './emailDeliveryQueue': {},
+    '../utils/calendarInvitation': {},
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { name: 'Team calendar' }, role: 'admin' }),
+    },
+  });
+  const forbidden = (error) => error.statusCode === 403 && error.code === 'CALENDAR_ADMIN_ROLE_FORBIDDEN';
+  await assert.rejects(adminService.createCalendarInvitation('admin-id', 'calendar-id', {
+    email: 'member@example.test', role: 'admin', expiresInMinutes: 60,
+  }), forbidden);
+  await assert.rejects(adminService.createBulkCalendarInvitations('admin-id', 'calendar-id', {
+    emails: ['member@example.test'], role: 'admin', expiresInMinutes: 60,
+  }), forbidden);
+  await assert.rejects(adminService.revokeCalendarInvitation('admin-id', 'calendar-id', 'invite-id'), forbidden);
+  assert.equal(mailConfigurationChecked, false);
+  assert.deepEqual(revokeFilter.role, { $ne: 'admin' });
+
+  const ownerService = loadWithMocks('../src/services/calendarInvitationService.js', {
+    '../config/config': { auth: { secureCookies: false }, mail: { frontendUrl: 'https://chronos.example.test' } },
+    '../config/logger': { warn: () => {}, error: () => {} },
+    '../models/Calendar': {},
+    '../models/User': {},
+    '../models/CalendarMember': {},
+    '../models/CalendarInvitation': {
+      findOneAndUpdate: async (filter) => ({ _id: 'invite-id', ...filter, role: 'admin' }),
+    },
+    '../config/mail': {},
+    './emailDeliveryQueue': {},
+    '../utils/calendarInvitation': {},
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { name: 'Team calendar' }, role: 'owner' }),
+    },
+  });
+  await ownerService.revokeCalendarInvitation('owner-id', 'calendar-id', 'invite-id');
 });
 
 test('remembered invitation only creates membership for the invited email and clears its cookie', async () => {

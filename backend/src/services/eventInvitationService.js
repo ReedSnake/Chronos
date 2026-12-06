@@ -32,7 +32,12 @@ function recipientEmail(value) {
 }
 
 async function sendInvitation(userId, calendarId, eventId, recipient, locale) {
-  const { calendar } = await getUserCalendarAccess(userId, calendarId, 'editor');
+  const { role } = await getUserCalendarAccess(userId, calendarId, 'editor');
+  const existingEvent = await Event.findOne({ _id: eventId, calendarId }).select('createdByUserId');
+  if (!existingEvent) throw new AppError('Event not found', 404, 'EVENT_NOT_FOUND');
+  if (role === 'editor' && String(existingEvent.createdByUserId) !== String(userId)) {
+    throw new AppError('Editors can only modify events they created', 403, 'EVENT_EDIT_FORBIDDEN');
+  }
   const email = recipientEmail(recipient);
   ensureMailConfigured();
   reserve(userId);
@@ -49,7 +54,7 @@ async function sendInvitation(userId, calendarId, eventId, recipient, locale) {
   try {
     await enqueueEmailDelivery(async () => {
       if (!await Event.exists(current)) throw invalid();
-      await sendEventInvitationEmail(email, { token, title: event.title, startsAt: event.startsAt, type: event.type, isRecurring: event.isRecurring, timeZone: event.type === 'holiday' ? 'UTC' : calendar.timeZone }, locale);
+      await sendEventInvitationEmail(email, { token, title: event.title, startsAt: event.startsAt, type: event.type, isRecurring: event.isRecurring }, locale);
     });
   } catch {
     await Event.updateOne(current, { $set: { 'attendees.$.inviteToken': null, 'attendees.$.expiresAt': null }, $inc: { __v: 1 } });

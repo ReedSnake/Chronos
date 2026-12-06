@@ -15,6 +15,38 @@ function validateEventId(value) {
   return value;
 }
 
+function validateOccurrenceId(value, eventId) {
+  if (value === undefined) return null;
+  if (typeof value !== 'string') invalid('Invalid occurrence ID');
+  const prefix = `${eventId.toLowerCase()}@`;
+  if (!value.toLowerCase().startsWith(prefix)) invalid('Occurrence does not belong to this event');
+  const occurrenceStartAt = parseDate(value.slice(prefix.length), 'occurrenceId');
+  if (value.slice(prefix.length) !== occurrenceStartAt.toISOString()) {
+    invalid('Invalid occurrence ID');
+  }
+  return { occurrenceId: value, occurrenceStartAt };
+}
+
+function validateEventMutationScope(body, eventId) {
+  const data = requireObject(body);
+  const selector = { applyTo: data.applyTo, occurrenceId: data.occurrenceId };
+  if (selector.applyTo !== undefined && !['series', 'occurrence'].includes(selector.applyTo)) {
+    invalid('applyTo must be series or occurrence');
+  }
+  const occurrence = validateOccurrenceId(selector.occurrenceId, eventId);
+  if (selector.applyTo === 'occurrence' && !occurrence) {
+    invalid('occurrenceId is required when applyTo is occurrence');
+  }
+  if (selector.applyTo === 'series' && occurrence) {
+    invalid('occurrenceId cannot be used when applyTo is series');
+  }
+  if (!selector.applyTo && occurrence) invalid('applyTo is required when occurrenceId is provided');
+  const values = { ...data };
+  delete values.applyTo;
+  delete values.occurrenceId;
+  return { values, applyTo: selector.applyTo || null, occurrence };
+}
+
 function parseDate(value, field, endOfDay = false) {
   if (value === null) return null;
   if (typeof value !== 'string') invalid(`${field} must be an ISO date or date-time`);
@@ -67,15 +99,25 @@ function parsePositiveInteger(value, field, defaultValue, maximum) {
 
 function validateEventFilters(query, { allowTargetUserId = false } = {}) {
   const data = query && typeof query === 'object' ? query : {};
-  const allowed = ['from', 'to', 'types', 'categories', 'page', 'limit', ...(allowTargetUserId ? ['targetUserId'] : [])];
+  const allowed = ['from', 'to', 'types', 'categories', 'page', 'limit', ...(allowTargetUserId ? ['targetUserId', 'title', 'searchTypes'] : [])];
   if (Object.keys(data).some((field) => !allowed.includes(field))) invalid(`Allowed filters: ${allowed.join(', ')}`);
   const from = data.from === undefined ? null : parseDate(data.from, 'from');
   const to = data.to === undefined ? null : parseDate(data.to, 'to', true);
   if (from && to && from > to) invalid('from must be before or equal to to');
   // Range-bounded recurrence expansion keeps list requests predictable.
-  if (from && to && to - from > 370 * 86400000) invalid('The event range cannot exceed 370 days');
+  if (from && to && to - from > 3653 * 86400000) invalid('The event range cannot exceed 3653 days');
+  let title;
+  if (data.title !== undefined) {
+    if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 200) invalid('title must be a non-empty string up to 200 characters');
+    if (from || to) invalid('Title search does not accept a date range');
+    title = data.title.trim();
+  }
+  const searchTypes = data.searchTypes === undefined ? [] : parseTypes(data.searchTypes);
+  if (searchTypes.length && !title) invalid('searchTypes requires title search');
   return {
     from, to,
+    ...(title ? { title } : {}),
+    ...(searchTypes.length ? { searchTypes } : {}),
     types: data.types === undefined ? [] : parseTypes(data.types),
     categories: data.categories === undefined ? [] : parseCategories(data.categories),
     page: parsePositiveInteger(data.page, 'page', 1, 100000),
@@ -83,7 +125,7 @@ function validateEventFilters(query, { allowTargetUserId = false } = {}) {
   };
 }
 
-const COMMON_FIELDS = ['title', 'description', 'color', 'isRecurring', 'recurrenceInterval', 'recurrenceEndDate', 'attendees', 'categories'];
+const COMMON_FIELDS = ['title', 'description', 'color', 'isRecurring', 'recurrenceInterval', 'recurrenceEndDate', 'attendees', 'categories', 'attachments'];
 const SPECIFIC_FIELDS = {
   arrangement: ['startsAt', 'endsAt', 'locationUrl', 'status'],
   task: ['deadline', 'status'],
@@ -142,6 +184,9 @@ function validateEventPayload(body, { existingType } = {}) {
       const emails = value.map((item) => typeof item === 'string' ? item.trim().toLowerCase() : '');
       if (emails.some((email) => email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) invalid('attendees must contain valid email addresses');
       values.attendees = [...new Set(emails)].map((email) => ({ email, inviteStatus: 'pending' }));
+    } else if (field === 'attachments') {
+      if (!Array.isArray(value) || value.length > 3) invalid('attachments must be an array of at most three files');
+      values.attachments = value;
     } else if (field === 'categories') {
       if (!Array.isArray(value) || value.length > 20) invalid('categories must be an array with at most 20 values');
       values.categories = value.length ? parseCategories(value) : [];
@@ -163,5 +208,16 @@ function validateEventPayload(body, { existingType } = {}) {
 
 function validateEventCreate(body) { return validateEventPayload(body); }
 function validateEventUpdate(body, existingType) { return validateEventPayload(body, { existingType }); }
+function validateEventOccurrenceUpdate(body, existingType) {
+  const data = requireObject(body);
+  if (['isRecurring', 'recurrenceInterval', 'recurrenceEndDate'].some((field) => Object.hasOwn(data, field))) {
+    invalid('An individual occurrence cannot change recurrence settings');
+  }
+  if (Object.hasOwn(data,'attachments')) invalid('Attachments belong to the recurring series');
+  return validateEventUpdate(data, existingType);
+}
 
-module.exports = { validateEventCreate, validateEventUpdate, validateEventId, validateEventFilters };
+module.exports = {
+  validateEventCreate, validateEventUpdate, validateEventOccurrenceUpdate,
+  validateEventId, validateOccurrenceId, validateEventMutationScope, validateEventFilters,
+};

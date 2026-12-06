@@ -31,9 +31,14 @@ function hasCalendarRole(actualRole, requiredRole) {
   return ROLE_RANK[actualRole] >= ROLE_RANK[requiredRole];
 }
 
+function canManageCalendarAdminRole(actorRole) {
+  return actorRole === 'owner';
+}
+
 module.exports = {
   CALENDAR_ROLES,
   ROLE_RANK,
   CALENDAR_ROLE_CAPABILITIES,
+  canManageCalendarAdminRole,
   hasCalendarRole,
 };

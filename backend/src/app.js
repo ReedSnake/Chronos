@@ -58,12 +58,19 @@ app.use(cors({
   maxAge: 86400,
   credentials: true,
 }));
-app.use(express.json({ limit: '1mb' }));
+const normalJson=express.json({limit:'1mb'});
+const eventJson=express.json({limit:'8mb'});
+app.use((req,res,next)=>{
+  const eventMutation=/^\/api\/calendars\/[0-9a-f]{24}\/events(?:\/[0-9a-f]{24})?\/?$/i.test(req.path)
+    && ['POST','PATCH'].includes(req.method);
+  (eventMutation?eventJson:normalJson)(req,res,next);
+});
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
+app.use('/api/notifications', require('./routes/notificationRoutes'));
 app.use('/api/calendars', calendarRoutes);
 app.use('/api/integrations', integrationRoutes);
 app.use('/api/me', integrationAccessRoutes);

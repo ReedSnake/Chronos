@@ -12,21 +12,7 @@ function requireObject(value) {
   return value;
 }
 
-function validateTimeZone(value) {
-  if (typeof value !== 'string' || !value.trim() || value.trim().length > 100) {
-    invalid('Calendar timeZone must be a valid IANA time zone');
-  }
-  const timeZone = value.trim();
-  try {
-    Intl.DateTimeFormat('en-US', { timeZone }).format();
-  } catch {
-    invalid('Calendar timeZone must be a valid IANA time zone');
-  }
-  return timeZone;
-}
-
 function validateCalendarPreferences(data, values) {
-  if (Object.hasOwn(data, 'timeZone')) values.timeZone = validateTimeZone(data.timeZone);
   if (Object.hasOwn(data, 'defaultView')) {
     if (!['month', 'agenda'].includes(data.defaultView)) invalid('Calendar defaultView must be month or agenda');
     values.defaultView = data.defaultView;
@@ -46,7 +32,7 @@ function validateCalendarPreferences(data, values) {
 
 function validateCalendarCreate(body, { allowTargetUserId = false, requireTargetUserId = false } = {}) {
   const data = requireObject(body);
-  const allowed = ['name', 'description', 'color', 'countryCode', 'isMain', 'timeZone', 'defaultView', 'isArchived', 'defaultEventDurationMinutes', ...(allowTargetUserId ? ['targetUserId'] : [])];
+  const allowed = ['name', 'description', 'color', 'countryCode', 'isMain', 'defaultView', 'isArchived', 'defaultEventDurationMinutes', ...(allowTargetUserId ? ['targetUserId'] : [])];
   const fields = Object.keys(data);
   if (!fields.includes('name') || fields.some((field) => !allowed.includes(field))) {
     invalid(`Allowed fields: ${allowed.join(', ')}`);
@@ -98,7 +84,7 @@ function validateCalendarCreate(body, { allowTargetUserId = false, requireTarget
 
 function validateCalendarUpdate(body) {
   const data = requireObject(body);
-  const allowed = ['name', 'description', 'color', 'countryCode', 'isMain', 'timeZone', 'defaultView', 'isArchived', 'defaultEventDurationMinutes'];
+  const allowed = ['name', 'description', 'color', 'countryCode', 'isMain', 'defaultView', 'isArchived', 'defaultEventDurationMinutes'];
   const fields = Object.keys(data);
   if (!fields.length || fields.some((field) => !allowed.includes(field))) {
     invalid(`Allowed fields: ${allowed.join(', ')}`);
@@ -136,19 +122,16 @@ function validateCalendarUpdate(body) {
 
 function validateCalendarShareCreate(body) {
   const data = requireObject(body);
-  const allowed = ['role', 'expiresInMinutes'];
+  const allowed = ['expiresInMinutes'];
   const fields = Object.keys(data);
-  if (fields.length !== 2 || fields.some((field) => !allowed.includes(field))) {
+  if (fields.length !== 1 || fields.some((field) => !allowed.includes(field))) {
     invalid(`Allowed fields: ${allowed.join(', ')}`);
-  }
-  if (!CALENDAR_ROLES.includes(data.role)) {
-    invalid(`Calendar share role must be one of: ${CALENDAR_ROLES.join(', ')}`);
   }
   if (data.expiresInMinutes !== null
     && (!Number.isInteger(data.expiresInMinutes) || data.expiresInMinutes < 5 || data.expiresInMinutes > 43200)) {
     invalid('Calendar share expiry must be between 5 minutes and 30 days');
   }
-  return { role: data.role, expiresInMinutes: data.expiresInMinutes };
+  return { expiresInMinutes: data.expiresInMinutes };
 }
 
 function validateCalendarInvitationCreate(body) {

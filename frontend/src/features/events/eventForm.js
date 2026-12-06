@@ -1,5 +1,15 @@
 export const EVENT_TYPES = Object.freeze(['arrangement', 'task', 'reminder', 'holiday']);
 export const RECURRENCE_INTERVALS = Object.freeze(['daily', 'weekly', 'monthly', 'yearly']);
+export const EVENT_TYPE_COLORS = Object.freeze({
+  arrangement: '#8EB1D7',
+  task: '#F5BC5A',
+  reminder: '#A69BC8',
+  holiday: '#65A982',
+});
+
+export function eventColorForType(type) {
+  return EVENT_TYPE_COLORS[type] || EVENT_TYPE_COLORS.arrangement;
+}
 
 const pad = (number) => String(number).padStart(2, '0');
 const formatterCache = new Map();
@@ -48,7 +58,7 @@ export function defaultEventDraft(type = 'arrangement', timeZone = 'UTC', durati
   const endsAt = toCalendarInput(new Date(now + (15 + durationMinutes) * 60000), timeZone);
   const date = startsAt.slice(0, 10);
   return {
-    type, title: '', description: '', color: '#3B82F6', startsAt, endsAt,
+    type, title: '', description: '', color: eventColorForType(type), startsAt, endsAt,
     deadline: startsAt, remindAt: startsAt, date,
     status: type === 'task' ? 'todo' : 'scheduled', locationUrl: '', internationalName: '',
     isRecurring: false, recurrenceInterval: 'weekly', recurrenceEndDate: '', attendeesText: '', categoriesText: '',
@@ -104,7 +114,7 @@ export function buildEventPayload(draft, timeZone = 'UTC') {
     if (!payload.internationalName) throw new Error('internationalNameRequired');
   }
   if (payload.isRecurring && payload.recurrenceEndDate) {
-    const firstDay = (draft.type === 'arrangement' ? draft.startsAt : draft.type === 'task' ? draft.deadline : draft.type === 'reminder' ? draft.remindAt : draft.date).slice(0, 10);
+    const firstDay = payload.date || new Date(payload.startsAt || payload.deadline || payload.remindAt).toISOString().slice(0, 10);
     if (payload.recurrenceEndDate < firstDay) throw new Error('recurrenceEndTooEarly');
   }
   return payload;
@@ -112,15 +122,17 @@ export function buildEventPayload(draft, timeZone = 'UTC') {
 
 export function eventDayKey(event, timeZone = 'UTC') {
   if (event.type === 'holiday') return event.date?.slice(0, 10) || null;
-  const date = event.startsAt || event.deadline || event.remindAt;
-  if (!date) return null;
+  const date = event.type==='task'?event.deadline:event.type==='reminder'?event.remindAt:(event.startsAt||event.deadline||event.remindAt);
+  if (!date || !Number.isFinite(new Date(date).getTime())) return null;
   const part = parts(new Date(date), timeZone);
   return `${part.year}-${pad(part.month)}-${pad(part.day)}`;
 }
 
-export function eventDateLabel(event, locale, timeZone) {
+export function eventDateLabel(event, locale, timeZone, timeFormat) {
   if (event.type === 'holiday') return eventDayKey(event, timeZone);
-  const date = new Date(event.startsAt);
+  const value = event.type === 'task' ? event.deadline : event.type === 'reminder' ? event.remindAt : event.startsAt;
+  if (!value) return '';
+  const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
+  return date.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone, ...(timeFormat?{hour12:timeFormat==='12h'}:{}) });
 }

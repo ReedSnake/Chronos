@@ -5,8 +5,10 @@ export class CalendarService {
 
   list() { return this.httpClient.get('/calendars'); }
   get(id) { return this.httpClient.get(`/calendars/${encodeURIComponent(id)}`); }
-  listEvents(id, { from, to, types = [], categories = [], page, limit } = {}) {
+  listEvents(id, { from, to, types = [], categories = [], page, limit, title, searchTypes = [] } = {}) {
     const query = new URLSearchParams();
+    if (title) query.set('title', title);
+    if (searchTypes.length) query.set('searchTypes', searchTypes.join(','));
     if (from) query.set('from', from);
     if (to) query.set('to', to);
     if (types.length) query.set('types', types.join(','));
@@ -16,13 +18,28 @@ export class CalendarService {
     const suffix = query.size ? `?${query.toString()}` : '';
     return this.httpClient.get(`/calendars/${encodeURIComponent(id)}/events${suffix}`);
   }
-  getEvent(id, eventId) { return this.httpClient.get(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`); }
+  getEvent(id, eventId, occurrenceId) {
+    const query = occurrenceId ? `?occurrenceId=${encodeURIComponent(occurrenceId)}` : '';
+    return this.httpClient.get(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}${query}`);
+  }
   sendEventInvitation(id, eventId, email) { return this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/invitations`, { email }, { timeoutMs: 30000 }); }
   previewEventInvitation(token) { return this.httpClient.post('/event-invitations/preview', { token }); }
   respondEventInvitation(token, response) { return this.httpClient.post('/event-invitations/respond', { token, response }); }
-  createEvent(id, values) { return this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events`, values); }
-  updateEvent(id, eventId, values) { return this.httpClient.patch(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`, values); }
-  deleteEvent(id, eventId) { return this.httpClient.delete(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`); }
+  createEvent(id, values) { return values.attachments?this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events`, values,{timeoutMs:30000}):this.httpClient.post(`/calendars/${encodeURIComponent(id)}/events`,values); }
+  downloadAttachment(id,eventId,attachmentId) { return this.httpClient.download(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}/attachments/${encodeURIComponent(attachmentId)}`); }
+  updateEvent(id, eventId, values, applyTo, occurrenceId) {
+    const body = { ...values };
+    if (applyTo) body.applyTo = applyTo;
+    if (occurrenceId) body.occurrenceId = occurrenceId;
+    return values.attachments?this.httpClient.patch(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,body,{timeoutMs:30000}):this.httpClient.patch(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}`,body);
+  }
+  deleteEvent(id, eventId, applyTo, occurrenceId) {
+    const params = new URLSearchParams();
+    if (applyTo) params.set('applyTo', applyTo);
+    if (occurrenceId) params.set('occurrenceId', occurrenceId);
+    const query = params.size ? `?${params.toString()}` : '';
+    return this.httpClient.delete(`/calendars/${encodeURIComponent(id)}/events/${encodeURIComponent(eventId)}${query}`);
+  }
   create(values) { return this.httpClient.post('/calendars', values); }
   update(id, values) { return this.httpClient.patch(`/calendars/${encodeURIComponent(id)}`, values); }
   remove(id) { return this.httpClient.delete(`/calendars/${encodeURIComponent(id)}`); }
@@ -52,5 +69,4 @@ export class CalendarService {
     const suffix = query.size ? `?${query.toString()}` : '';
     return this.httpClient.get(`/calendar-share/events${suffix}`, { headers: { Authorization: `CalendarLink ${token}` } });
   }
-  updateShared(token, values) { return this.httpClient.patch('/calendar-share', values, { headers: { Authorization: `CalendarLink ${token}` } }); }
 }

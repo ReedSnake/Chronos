@@ -15,6 +15,7 @@ router.post('/', authOrigin, requireAuth, asyncHandler(integrationController.cre
 router.patch('/:id', authOrigin, requireAuth, asyncHandler(integrationController.updateIntegration));
 router.post('/:id/keys', authOrigin, requireAuth, asyncHandler(integrationController.createApiKey));
 router.get('/:id/keys', requireAuth, asyncHandler(integrationController.listApiKeys));
-router.delete('/:id/keys/:keyId', authOrigin, requireAuth, asyncHandler(integrationController.revokeApiKey));
+router.patch('/:id/keys/:keyId', authOrigin, requireAuth, asyncHandler(integrationController.updateApiKey));
+router.delete('/:id/keys/:keyId', authOrigin, requireAuth, asyncHandler(integrationController.deleteApiKey));
 
 module.exports = router;

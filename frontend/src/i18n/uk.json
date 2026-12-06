@@ -37,6 +37,8 @@
     "PAIRING_REQUEST_SENT": "Якщо адреса належить підтвердженому користувачу Chronos, лист для схвалення надіслано."
   },
   "apiErrors": {
+    "INVALID_ATTACHMENTS": "До 3 файлів, разом до 5 МБ. Підтримуються зображення, PDF, Office, TXT, CSV та ZIP.",
+    "ATTACHMENT_NOT_FOUND": "Не вдалося завантажити файл.",
     "REQUEST_FAILED": "Не вдалося виконати запит.",
     "REQUEST_TIMEOUT": "Вичерпано час очікування відповіді. Спробуйте ще раз.",
     "INTERNAL_ERROR": "Сталася помилка сервера. Спробуйте пізніше.",
@@ -71,10 +73,13 @@
     "CALENDAR_INVITATION_NOT_FOUND": "Запрошення до календаря не знайдено.",
     "CALENDAR_INVITATION_RATE_LIMITED": "Забагато запрошень. Спробуйте пізніше.",
     "INVALID_CALENDAR_INVITATION": "Запрошення до календаря недійсне або прострочене.",
+    "CALENDAR_ADMIN_ROLE_FORBIDDEN": "Лише власник календаря може керувати учасниками й запрошеннями з роллю адміністратора.",
     "CALENDAR_MEMBER_EXISTS": "Цей користувач уже є учасником календаря.",
     "CALENDAR_MEMBER_IS_OWNER": "Власник не керується як учасник.",
     "CALENDAR_MEMBER_NOT_FOUND": "Учасника календаря не знайдено.",
     "CALENDAR_MEMBER_USER_NOT_FOUND": "Користувача з цією email-адресою не знайдено.",
+    "CALENDAR_MEMBER_UPDATE_CONFLICT": "Дані учасника змінилися під час оновлення. Оновіть сторінку й спробуйте ще раз.",
+    "CALENDAR_MEMBER_REMOVE_CONFLICT": "Дані учасника змінилися під час видалення. Оновіть сторінку й спробуйте ще раз.",
     "CALENDAR_OWNER_REMOVE_FORBIDDEN": "Власника календаря не можна видалити.",
     "CALENDAR_OWNER_ROLE_FORBIDDEN": "Роль власника календаря не можна змінити.",
     "INTEGRATION_NOT_FOUND": "Інтеграцію не знайдено.",
@@ -126,6 +131,10 @@
     "error": "Не вдалося увійти."
   },
   "register": {
+    "timeZone": "Часовий пояс",
+    "locationRequired": "Оберіть країну та коректний часовий пояс.",
+    "locationLoading": "Завантаження країн і часових поясів...",
+    "locationUnavailable": "Не вдалося завантажити налаштування місця. Спробуйте ще раз.",
     "title": "Реєстрація",
     "name": "Ім'я",
     "password": "Пароль",
@@ -201,6 +210,7 @@
     "preferences": {
       "title": "Налаштування",
       "timeZone": "Часовий пояс (IANA)",
+      "useDeviceTimeZone": "Часовий пояс пристрою ({timeZone})",
       "timeZonesLoading": "Завантаження часових поясів...",
       "timeZonesUnavailable": "Не вдалося завантажити часові пояси. Спробуйте пізніше або оновіть сторінку.",
       "savedTimeZone": "{timeZone} (збережене значення)",
@@ -291,11 +301,13 @@
     "updateError": "Не вдалося оновити календар.",
     "deleteError": "Не вдалося видалити календар.",
     "confirmDelete": "Видалити {name} назавжди?",
+    "deleteWarning": "Цю дію неможливо скасувати.",
     "signInBefore": "Будь ласка, ",
     "signInAfter": ", щоб керувати календарями.",
     "editTitle": "Редагувати налаштування календаря"
   },
   "calendarView": {
+    "goToToday": "Перейти на сьогодні",
     "title": "Огляд календаря",
     "manageCalendars": "Керувати календарями",
     "chooseCalendar": "Оберіть календар",
@@ -317,13 +329,13 @@
     "eventsTitle": "Події у вибраному проміжку",
     "noEvents": "Подій за цими фільтрами немає.",
     "country": "Країна",
-    "timeZone": "Часовий пояс",
     "defaultView": "Стандартний вигляд",
     "defaultDuration": "Стандартна тривалість",
     "durationMinutes": "{minutes} хв.",
     "createdAt": "Створено",
     "notSet": "Не вказано",
     "loadError": "Не вдалося завантажити цей календар.",
+    "unavailable": "Календар недоступний або у вас більше немає до нього доступу.",
     "eventsError": "Не вдалося завантажити події календаря.",
     "signInBefore": "Будь ласка, ",
     "signInAfter": ", щоб переглядати календарі.",
@@ -344,7 +356,11 @@
     },
     "view": {
       "month": "Місяць",
+      "year": "Рік",
       "agenda": "Список"
+    },
+    "year": {
+      "events": "подій"
     },
     "event": {
       "editorTitle": "Форма події",
@@ -377,8 +393,13 @@
         "monthly": "Щомісяця",
         "yearly": "Щороку"
       },
-      "seriesNote": "Повторення з’являються автоматично в календарі.",
+      "seriesNote": "Повторення формуються за часом UTC; дата завершення задається за UTC.",
       "editSeriesOnly": "Редагування чи видалення змінить усю серію повторень. Окремі вхождения поки не редагуються.",
+      "editOccurrence": "Редагувати повторення",
+      "editOccurrenceOnly": "Зміни стосуватимуться лише цього повторення.",
+      "editSeries": "Редагувати серію",
+      "deleteOccurrence": "Видалити повторення",
+      "deleteSeries": "Видалити серію",
       "viewSwitch": "Вигляд календаря",
       "save": "Зберегти",
       "cancel": "Скасувати",
@@ -386,10 +407,12 @@
       "delete": "Видалити",
       "confirmDelete": "Видалити цю подію?",
       "confirmDeleteSeries": "Видалити всю серію повторюваних подій?",
+      "confirmDeleteOccurrence": "Видалити лише це повторення?",
+      "confirmEditSeries": "Застосувати цю зміну до всіх повторень серії?",
       "loadError": "Не вдалося відкрити подію.",
       "saveError": "Не вдалося зберегти подію.",
       "deleteError": "Не вдалося видалити подію.",
-      "invalidDate": "Перевірте дату й час (вибраний час може не існувати у цьому часовому поясі).",
+      "invalidDate": "Перевірте дату й час (вибраний час може не існувати у вашому часовому поясі).",
       "titleRequired": "Введіть назву події.",
       "invalidAttendees": "Вкажіть коректні email-адреси (не більше 50).",
       "invalidCategories": "Перевірте категорії (до 20).",
@@ -399,6 +422,10 @@
     }
   },
   "calendarShare": {
+    "guestTitle": "Створіть акаунт Chronos",
+    "guestDescription": "Ви можете переглядати цей календар без акаунта. Зареєструйтеся, щоб створювати власні календарі, керувати завданнями та користуватися всіма можливостями Chronos.",
+    "guestRegister": "Створити акаунт",
+    "guestContinue": "Продовжити перегляд",
     "invalid": "Це посилання на календар недійсне, прострочене або відкликане.",
     "saveError": "Не вдалося оновити календар.",
     "deleteError": "Не вдалося видалити календар.",
@@ -442,6 +469,9 @@
     "showKeys": "Показати API-ключі",
     "revokeKey": "Відкликати ключ",
     "confirmRevokeKey": "Відкликати цей API-ключ?",
+    "restoreKey": "Відновити ключ",
+    "deleteKey": "Видалити назавжди",
+    "confirmDeleteKey": "Назавжди видалити цей API-ключ? Цю дію неможливо скасувати.",
     "save": "Зберегти назву",
     "disable": "Вимкнути",
     "enable": "Увімкнути",
@@ -455,7 +485,7 @@
     "revoke": "Відключити",
     "loadError": "Не вдалося завантажити інтеграції.",
     "createError": "Не вдалося створити інтеграцію.",
-    "keyError": "Не вдалося створити API-ключ.",
+    "keyError": "Не вдалося керувати API-ключами.",
     "revokeError": "Не вдалося відключити застосунок.",
     "updateError": "Не вдалося оновити інтеграцію.",
     "requestError": "Не вдалося обробити запит на підключення.",
@@ -479,6 +509,8 @@
     "back": "Повернутися на головну"
   },
   "calendarBasics": {
+    "hideHolidays": "Приховати",
+    "activateHolidays": "Активувати",
     "main": "Основний",
     "holidays": "Національні свята",
     "holidayNote": "Календар свят за країною у профілі (лише перегляд)",
@@ -498,5 +530,589 @@
     "accepted": "Ви прийняли запрошення",
     "declined": "Ви відхилили запрошення",
     "series": "Відповідь стосується всієї серії подій"
+  },
+  "workspace": {
+    "searchEvents": "Пошук за назвою…",
+    "dashboard": "Огляд",
+    "schedule": "Розклад",
+    "tasks": "Завдання",
+    "settings": "Налаштування",
+    "activity": "Нагадування та запити",
+    "collapse": "Згорнути меню",
+    "expand": "Розгорнути меню",
+    "discard": "Вийти без збереження змін?",
+    "pageError": "Не вдалося відобразити сторінку",
+    "pageErrorDescription": "Спробуйте відкрити її ще раз або перейдіть до іншого розділу."
+  },
+  "ui": {
+    "dashboard": {
+      "welcome": "Вітаємо",
+      "week": "Розклад тижня",
+      "today": "Сьогодні",
+      "add": "Нова подія",
+      "previous": "Попередній тиждень",
+      "next": "Наступний тиждень",
+      "agenda": "Розклад дня",
+      "all": "Усі події",
+      "meetings": "Зустрічі",
+      "tasks": "Завдання",
+      "reminders": "Нагадування",
+      "holidays": "Свята",
+      "noEvents": "На цей день немає подій",
+      "noTasks": "На цей тиждень немає завдань",
+      "calendars": "Мої календарі",
+      "noCalendars": "Немає активних календарів",
+      "manage": "Керувати",
+      "done": "виконано",
+      "close": "Закрити",
+      "selectCalendar": "Календар",
+      "allDay": "Увесь день",
+      "partial": "Деякі календарі не завантажилися. Огляд неповний.",
+      "error": "Не вдалося завантажити огляд.",
+      "noEditable": "Створи календар із правом редагування, щоб додавати події.",
+      "lookup": "Знайти користувача",
+      "profileId": "ID користувача",
+      "find": "Знайти",
+      "weekTasks": "Завдання за тиждень",
+      "weekMeetings": "Зустрічі за тиждень",
+      "weekReminders": "Нагадування за тиждень",
+      "open": "Відкрити"
+    },
+    "publicHome": {
+      "start": "Почати",
+      "login": "Увійти",
+      "eyebrow": "Трохи більше часу на важливе",
+      "title": [
+        "Час на все.",
+        "Простір для себе."
+      ],
+      "description": "Об’єднуй плани, завдання й зустрічі в одному календарі. Залишай більше часу на те, що справді важливе.",
+      "demo": "Приклад планування в календарі",
+      "today": "Завдання на сьогодні",
+      "completed": "Виконано 2 з 3",
+      "tasks": [
+        "Переглянути цілі тижня",
+        "Надіслати оновлення",
+        "Спланувати завтра"
+      ],
+      "meeting": "Зустріч команди",
+      "work": "Робота",
+      "meetingTime": "10:00 – 10:45",
+      "reminder": "Маленьке нагадування",
+      "reminderText": "Час на перерву",
+      "reminderTime": "Через 15 хвилин",
+      "week": "Твій тиждень",
+      "weekdays": [
+        "П",
+        "В",
+        "С",
+        "Ч",
+        "П",
+        "С",
+        "Н"
+      ],
+      "focus": "Час для фокусу",
+      "focusTime": "14:00 – 15:30",
+      "calendar": "Календарі",
+      "task": "Завдання",
+      "events": "Зустрічі",
+      "reminders": "Нагадування"
+    },
+    "calendarWorkspace": {
+      "allDay": "День",
+      "previousPage": "Попередня сторінка",
+      "nextPage": "Наступна сторінка",
+      "selectedCalendar": "Обраний календар",
+      "overlapSave": "Зустріч перетинається з подією у завантаженому розкладі. Зберегти?",
+      "saveCanceled": "Збереження скасовано",
+      "overlapContinue": "Є перетин із зустріччю у завантаженому розкладі. Продовжити?",
+      "eventSaved": "Подію збережено",
+      "changesSaved": "Зміни збережено",
+      "changeUndone": "Зміни скасовано",
+      "undoFailed": "Не вдалося скасувати зміни",
+      "changesNotSaved": "Зміни не збережено",
+      "invalidTimeDuration": "Неприпустимий час або тривалість",
+      "checkDateTime": "Перевірте дату й час",
+      "copyCreated": "Копію створено",
+      "eventDeleted": "Подію видалено",
+      "statusUpdated": "Статус оновлено",
+      "overview": "Огляд",
+      "day": "День",
+      "week": "Тиждень",
+      "meetings": "Зустрічі",
+      "calendar": "Календар",
+      "myCalendars": "Мої календарі",
+      "showGrid": "Показати сітку",
+      "showList": "Показати список",
+      "grid": "Сітка",
+      "list": "Список",
+      "pasteEvent": "Вставити подію",
+      "calendars": "Календарі",
+      "date": "Дата",
+      "additionalCalendars": "Додаткові календарі",
+      "previous": "Назад",
+      "next": "Далі",
+      "horizontal": "Горизонтально",
+      "twentyFourHours": "24 год",
+      "workingHours": "Робочі години",
+      "start": "Початок",
+      "end": "Кінець",
+      "outsideWorkingHours": "Події поза цими годинами залишаються видимими",
+      "reset": "Скинути",
+      "filters": "Фільтри",
+      "display": "Відображення",
+      "hidePast": "Приховати минулі зустрічі й нагадування",
+      "hideCompleted": "Приховати виконані завдання",
+      "partialCalendars": "Деякі календарі не завантажилися",
+      "events": "подій",
+      "partialData": "неповні дані",
+      "creatingIn": "Створення в",
+      "copiedSelectDate": "Подію скопійовано. Виберіть дату й натисніть «Вставити подію»",
+      "undo": "Скасувати",
+      "dismiss": "Закрити"
+    },
+    "notificationText": {
+      "welcomeTitle": "Вітаємо в Chronos!",
+      "welcomeBody": "Дякуємо, що обрали нас! Плануйте свій час, створюйте події та зосереджуйтеся на важливому. Нехай кожен день буде продуктивним!",
+      "taskDeadlineTitle": "Наближається дедлайн",
+      "duePrefix": "До",
+      "eventCreated": "Нова подія у спільному календарі",
+      "eventUpdated": "Подію оновлено",
+      "eventCanceled": "Подію скасовано",
+      "eventDeleted": "Подію видалено",
+      "calendarUpdated": "Спільний календар оновлено",
+      "reminderTitle": "Час нагадування"
+    },
+    "inline": {
+      "components": {
+        "auth": {
+          "interactiveAuth": {
+            "hidePassword": "Приховати пароль",
+            "showPassword": "Показати пароль"
+          }
+        },
+        "forms": {
+          "dateField": {
+            "choose-date-53d4fd": "Вибрати дату",
+            "previous-month-ea0ace": "Попередній місяць",
+            "month-183643": "Місяць",
+            "year-a230df": "Рік",
+            "next-month-6d9176": "Наступний місяць",
+            "today-efec34": "Сьогодні",
+            "clear-28561e": "Очистити",
+            "close-58a3d3": "Закрити"
+          }
+        }
+      },
+      "features": {
+        "calendars": {
+          "calendarCollaborationPanel": {
+            "invitation-expires-after-661fa1": "Термін дії запрошення"
+          },
+          "calendarForm": {
+            "calendar-name-d15119": "Назва календаря",
+            "add-a-description-a2784d": "Додати опис…",
+            "min-aca00d": "хв",
+            "private-calendar-0877d6": "Приватний календар",
+            "share-access-after-creation-95bebc": "Налаштуйте спільний доступ після створення"
+          }
+        },
+        "dashboard": {
+          "dashboard": {
+            "event-saved-3dcbd0": "Подію збережено",
+            "status-updated-62300a": "Статус оновлено",
+            "d-5c6d0f": " д ",
+            "h-22c59b": " год",
+            "h-b9eed1": " год ",
+            "m-f05cf6": " хв",
+            "min-bdc51d": " хв",
+            "selected-day-31d17c": "Обраний день",
+            "dismiss-78d1fb": "Закрити",
+            "daily-schedule-b60425": "Розклад дня",
+            "open-schedule-9a4275": "Відкрити календар",
+            "events-00d6ba": "подій",
+            "overdue-tasks-106bfc": "Прострочені завдання",
+            "tasks-for-the-day-3e0514": "Завдання дня",
+            "all-tasks-aadf5d": "Усі завдання",
+            "task-period-05d4b2": "Період завдань",
+            "day-1db578": "День",
+            "week-0783dd": "Тиждень",
+            "overdue-133ee6": "Прострочені",
+            "past-365-days-ec4db7": "За останні 365 днів",
+            "all-tasks-completed-7141c5": "Усі завдання виконано",
+            "no-tasks-in-the-selected-period-7ff624": "Немає завдань на обраний період",
+            "hide-completed-6a372e": "Приховати виконані",
+            "show-completed-5c7f68": "Показати виконані",
+            "quick-actions-06d006": "Швидкі дії",
+            "new-task-4ef11e": "Нове завдання",
+            "upcoming-fc1310": "Найближчі справи",
+            "next-7-days-5680b8": "Наступні 7 днів",
+            "next-meeting-in-e2bc10": "Наступна зустріч через",
+            "nothing-upcoming-b3bddb": "Немає найближчих справ",
+            "this-week-55f3fc": "Цей тиждень",
+            "selected-week-6c5a2f": "Обраний тиждень",
+            "meetings-ed34f0": "зустрічей",
+            "reminders-484624": "нагадувань",
+            "discard-unsaved-changes-2c34c5": "Закрити без збереження?"
+          }
+        },
+        "events": {
+          "calendarEventActions": {
+            "reopen-task-a83a23": "Повернути в завдання",
+            "mark-as-done-02da6d": "Позначити виконаним",
+            "drag-to-resize-4737bf": "Перетягніть для зміни тривалості"
+          },
+          "calendarOverview": {
+            "meeting-6beab3": "Зустріч",
+            "all-day-764727": "День",
+            "nothing-planned-for-this-day-9b2588": "На цей день нічого не заплановано",
+            "task-d191db": "Назва",
+            "deadline-127756": "Термін",
+            "status-f94deb": "Статус",
+            "no-tasks-this-week-be11f3": "Немає завдань цього тижня",
+            "no-events-this-week-db4989": "Немає подій цього тижня",
+            "completed-47c1c2": "виконано",
+            "done-c96d81": "готово",
+            "left-80a3dc": "залишилось",
+            "weekly-task-progress-3c1ffe": "Завдання за тиждень",
+            "meetings-8a60cc": "Зустрічі",
+            "tasks-cbae4f": "Завдання",
+            "reminders-c5ceca": "Нагадування",
+            "schedule-116140": "Розклад",
+            "open-day-bb61fc": "Відкрити день",
+            "tasks-this-week-3e5622": "Завдання тижня",
+            "open-agenda-41feb6": "Список подій",
+            "meetings-reminders-34a8f4": "Зустрічі та нагадування",
+            "weekly-activity-69c4c0": "Події за тиждень",
+            "open-week-6ccf47": "Відкрити тиждень",
+            "task-completion-babfd8": "Виконання завдань"
+          },
+          "clockField": {
+            "hour-1a6e3c": "година",
+            "minutes-cf51b3": "хвилини"
+          },
+          "dayPlanner": {
+            "meetings-8a60cc": "Зустрічі",
+            "tasks-cbae4f": "Завдання",
+            "reminders-c5ceca": "Нагадування",
+            "holidays-dc95a8": "Свята",
+            "h-22c59b": " год",
+            "m-f05cf6": " хв",
+            "meeting-6beab3": "Зустріч",
+            "day-1db578": "День",
+            "calendars-e5ecf1": "Календарі",
+            "events-00d6ba": "подій",
+            "choose-calendars-to-display-2d6e41": "Оберіть календарі у фільтрі",
+            "task-f11dbd": "Завдання",
+            "reminder-38b3ef": "Нагадування",
+            "done-b41efe": "Виконано",
+            "day-in-numbers-d7936e": "День у цифрах",
+            "meeting-time-45689b": "Час зустрічей",
+            "daily-agenda-4dc976": "План дня",
+            "nothing-planned-for-this-day-8e1f5f": "На цей день немає подій",
+            "all-day-1ca8fc": "Увесь день"
+          },
+          "eventDetails": {
+            "event-sections-f10027": "Розділи події",
+            "info-e1da4a": "Інформація",
+            "notes-ed63a1": "Нотатки",
+            "no-notes-yet-f9e4ba": "Нотаток поки немає",
+            "actions-2df5dc": "Дії"
+          },
+          "eventDialog": {
+            "discard-unsaved-changes-3060b5": "Закрити без збереження змін?"
+          },
+          "eventEditor": {
+            "discard-unsaved-changes-3060b5": "Закрити без збереження змін?",
+            "edit-task-7e8cf4": "Редагувати завдання",
+            "new-task-4ef11e": "Нове завдання",
+            "date-afd6c6": "дата",
+            "task-name-2f1592": "Назва завдання",
+            "event-name-70a413": "Назва події",
+            "event-sections-f10027": "Розділи події",
+            "info-e1da4a": "Інформація",
+            "notes-ed63a1": "Нотатки",
+            "remove-10c95f": "Видалити ",
+            "more-options-73a3f4": "Додаткові налаштування",
+            "add-details-04e8cd": "Додати деталі…",
+            "create-task-a42d32": "Створити завдання",
+            "create-event-bf5ffa": "Створити подію"
+          },
+          "eventPreviewButton": {
+            "due-aaaf74": "Термін: "
+          },
+          "eventQuickMenu": {
+            "close-58a3d3": "Закрити",
+            "title-350010": "Назва",
+            "date-and-time-a608f5": "Дата й час",
+            "date-4d64e3": "Дата",
+            "time-b39586": "Час",
+            "duration-min-493627": "Тривалість (хв)",
+            "save-957488": "Зберегти",
+            "quick-edit-64f0f1": "Швидке редагування",
+            "open-details-7a3e23": "Відкрити деталі",
+            "copy-event-29d1aa": "Копіювати",
+            "duplicate-event-d94379": "Дублювати"
+          },
+          "mobileAgenda": {
+            "week-days-bfbc06": "Дні тижня",
+            "events-00d6ba": "подій",
+            "add-56b548": "Додати",
+            "nothing-planned-for-this-day-8e1f5f": "На цей день немає подій",
+            "some-calendars-could-not-be-loaded-592a12": "Не всі календарі завантажено",
+            "create-event-bf5ffa": "Створити подію",
+            "all-day-764727": "День"
+          },
+          "monthPlanner": {
+            "labels": [
+              "Зустрічі",
+              "Завдання",
+              "Нагадування",
+              "Свята"
+            ],
+            "events-this-month-5a6dce": "подій цього місяця",
+            "more-ea0be7": "ще",
+            "daily-agenda-4dc976": "План дня",
+            "nothing-planned-for-this-day-9b2588": "На цей день нічого не заплановано",
+            "all-day-1ca8fc": "Увесь день",
+            "month-in-numbers-5ead6e": "Статистика місяця",
+            "new-events-in-c57f35": "Нові події в"
+          },
+          "plannerGrid": {
+            "calendar-625b8d": "Календар",
+            "events-00d6ba": "подій",
+            "all-day-1ca8fc": "Увесь день"
+          },
+          "yearPlanner": {
+            "days-with-events-97c9c5": "Дні з подіями"
+          }
+        },
+        "integrations": {
+          "integrationConnectionsPanel": {
+            "retry-21560b": "Повторити",
+            "refresh-74c25c": "Оновити"
+          },
+          "ownedIntegrationsPanel": {
+            "manage-d332ab": "Керування",
+            "create-an-integration-to-manage-ac-315fc5": "Створіть інтеграцію, щоб керувати доступом через API.",
+            "name-of-your-application-or-servic-fdd2b6": "Назва вашого застосунку або сервісу",
+            "api-keys-and-permissions-can-be-co-208c91": "Ключі API та дозволи можна налаштувати після створення.",
+            "integration-5f26d7": "Інтеграція",
+            "integration-management-ccc8ba": "Керування інтеграцією",
+            "settings-87f8dc": "Налаштування",
+            "dismiss-key-7ee723": "Приховати ключ",
+            "status-f94deb": "Статус",
+            "api-keys-fdfa45": "Ключі API",
+            "no-api-keys-726d67": "Ключів немає"
+          }
+        },
+        "tasks": {
+          "taskCard": {
+            "select-79a73b": "Вибрати ",
+            "participants-2f62e1": "Учасники"
+          }
+        },
+        "ui": {
+          "activityCenter": {
+            "groupLabels": {
+              "today": "Сьогодні",
+              "yesterday": "Вчора",
+              "earlier": "Раніше"
+            },
+            "filters": {
+              "all": "Усі",
+              "unread": "Непрочитані",
+              "read": "Прочитані"
+            },
+            "no-unread-notifications-cb22a0": "Немає непрочитаних сповіщень",
+            "no-read-notifications-8cfb98": "Немає прочитаних сповіщень",
+            "no-notifications-yet-a0864b": "Поки немає сповіщень",
+            "notifications-209a92": "Сповіщення",
+            "reminders-updates-and-access-reque-29654e": "Нагадування, новини та запити доступу",
+            "close-58a3d3": "Закрити",
+            "inbox-1d43dd": "Вхідні",
+            "mark-all-read-682184": "Прочитати всі",
+            "could-not-update-notifications-d5b613": "Не вдалося оновити сповіщення",
+            "read-status-b36529": "Статус прочитання",
+            "unread-86f772": "Непрочитане",
+            "some-data-could-not-be-loaded-0e4562": "Деякі дані не завантажилися",
+            "integration-requests-29891c": "Запити інтеграцій",
+            "no-pending-requests-a74090": "Немає нових запитів",
+            "access-request-4ebdef": "Запит доступу",
+            "upcoming-reminders-next-7-days-e5cd2d": "Майбутні нагадування · наступні 7 днів",
+            "no-reminders-scheduled-20c6af": "Немає нагадувань",
+            "refresh-74c25c": "Оновити"
+          },
+          "commandMenu": {
+            "page-3aac30": "Сторінка",
+            "new-event-537cda": "Нова подія",
+            "new-task-4ef11e": "Нове завдання",
+            "calendar-625b8d": "Календар",
+            "quick-commands-cf4227": "Швидкі команди",
+            "search-or-type-a-command-cd66ff": "Пошук або команда…",
+            "search-46872d": "Пошук",
+            "close-58a3d3": "Закрити",
+            "search-events-across-active-calend-9e7e45": "Шукати події у всіх активних календарях",
+            "from-1a1695": "Від",
+            "to-bb70fa": "До",
+            "could-not-load-data-check-the-date-e8912c": "Не вдалося знайти події. Спробуйте ще раз.",
+            "some-calendars-could-not-be-search-250dc8": "Результати неповні",
+            "results-d397a3": "Результати",
+            "no-results-d7c5f8": "Нічого не знайдено"
+          },
+          "notificationToast": {
+            "new-notification-368765": "Нове сповіщення",
+            "view-notifications-e0ac9b": "Переглянути сповіщення",
+            "dismiss-78d1fb": "Закрити"
+          }
+        }
+      },
+      "pages": {
+        "accountPage": {
+          "settings-87f8dc": "Налаштування",
+          "changes-saved-3b7eed": "Зміни збережено",
+          "manage-your-profile-and-preference-efce43": "Керуйте профілем та налаштуваннями",
+          "profile-136916": "Профіль",
+          "add-a-bio-95490a": "Додати опис…",
+          "change-7bd6ee": "Змінити",
+          "email-verification-6adeae": "Підтвердження пошти",
+          "discard-f4eada": "Скасувати",
+          "save-changes-56853d": "Зберегти зміни"
+        },
+        "applicationPage": {
+          "sign-out-without-saving-changes-b9e37f": "Вийти без збереження змін?",
+          "profile-136916": "Профіль"
+        },
+        "calendarInvitationPage": {
+          "calendar-invitation-a635a0": "Запрошення до календаря",
+          "sign-in-or-create-an-account-to-jo-ab7028": "Увійдіть або створіть обліковий запис, щоб приєднатися до календаря"
+        },
+        "calendarSharePage": {
+          "shared-calendar-92c4c4": "Спільний календар"
+        },
+        "calendarsPage": {
+          "settings-87f8dc": "Налаштування",
+          "share-links-5314b5": "Посилання",
+          "invitations-059073": "Запрошення",
+          "members-e5bbfa": "Учасники",
+          "manage-your-calendars-and-access-2d4ceb": "Керуйте календарями та доступом до них",
+          "calendar-filter-cefc70": "Фільтр календарів",
+          "all-484217": "Усі",
+          "active-741ec2": "Активні",
+          "archived-d46676": "Архів",
+          "retry-21560b": "Повторити",
+          "access-aa7d67": "Доступ",
+          "no-calendars-match-these-filters-e551c2": "Календарів за цим фільтром немає",
+          "reset-filters-23b4fc": "Скинути фільтри",
+          "new-calendar-be64b9": "Новий календар",
+          "manage-calendar-174a92": "Керування календарем",
+          "calendar-management-618ce8": "Керування календарем"
+        },
+        "createEventPage": {
+          "leave-without-saving-39ac82": "Вийти без збереження?",
+          "back-to-calendar-2772d9": "До календаря",
+          "you-do-not-have-permission-to-crea-791fe3": "Немає дозволу на створення подій"
+        },
+        "integrationsPage": {
+          "manage-integrations-and-calendar-a-50f5b4": "Керуйте інтеграціями та доступом до календарів"
+        },
+        "publicProfilePage": {
+          "about-d9b962": "Про себе"
+        },
+        "tasksPage": {
+          "moveOverduePrompt": "Перенести {count} видимих прострочених завдань на сьогодні?",
+          "status-updated-62300a": "Статус оновлено",
+          "task-saved-38c908": "Завдання збережено",
+          "task-added-5df1a0": "Завдання додано",
+          "moved-bcc9cd": "Перенесено: ",
+          "failed-128e81": " · Помилки: ",
+          "updated-c6cd50": "Оновлено: ",
+          "tasks-cbae4f": "Завдання",
+          "tasks-206218": "завдань",
+          "done-c6312e": "виконано",
+          "new-task-4ef11e": "Нове завдання",
+          "calendars-e5ecf1": "Календарі",
+          "all-calendars-0fae4d": "Усі календарі",
+          "filters-d084b9": "Фільтри",
+          "category-d5f97f": "Категорія",
+          "all-484217": "Усі",
+          "from-1a1695": "Від",
+          "to-bb70fa": "До",
+          "reset-filters-23b4fc": "Скинути фільтри",
+          "overdue-133ee6": "Прострочені",
+          "move-visible-to-today-f1a351": "Перенести видимі на сьогодні",
+          "sort-0637e2": "Сортування",
+          "due-date-a42ba8": "За дедлайном",
+          "newest-a4d188": "За новизною",
+          "name-478045": "За назвою",
+          "select-0c5ab6": "Вибрати",
+          "selected-1d4ffb": "вибрано",
+          "select-all-7394c3": "Вибрати всі",
+          "new-status-d610c1": "Новий статус",
+          "apply-status-5be784": "Змінити статус",
+          "new-date-ee17d7": "Нова дата",
+          "move-b380b4": "Перенести",
+          "some-calendars-could-not-be-loaded-3139e8": "Деякі календарі не завантажилися",
+          "no-tasks-9f043c": "Немає завдань",
+          "quick-task-66db50": "Швидке завдання",
+          "task-name-2e414a": "Назва завдання…",
+          "today-23-59-58d65c": "Сьогодні, 23:59",
+          "add-56b548": "Додати",
+          "add-task-725e36": "Додати завдання",
+          "dismiss-78d1fb": "Закрити",
+          "calendar-625b8d": "Календар",
+          "datePreset": {
+            "default": "Типовий період",
+            "today": "Сьогодні",
+            "tomorrow": "Завтра",
+            "week": "Цей тиждень",
+            "overdue": "Прострочені"
+          },
+          "closeFilters": "Готово",
+          "bulkDeletePrompt": "Видалити вибрані завдання ({count})? Цю дію не можна скасувати.",
+          "deletedCount": "Видалено: ",
+          "deleteSelected": "Видалити вибрані завдання"
+        }
+      }
+    }
+  },
+  "authValidation": {
+    "required": "Заповніть це поле.",
+    "email": "Введіть коректну електронну адресу.",
+    "passwordShort": "Пароль має містити щонайменше 10 символів.",
+    "tooLong": "Забагато символів. Скоротіть текст.",
+    "invalid": "Перевірте значення поля."
+  },
+  "chronosUx": {
+    "inboxEmptyHint": "Нові сповіщення з’являться тут.",
+    "upcomingReminders": "Нагадування на 7 днів",
+    "taskDescription": "Додати опис…",
+    "moreTaskOptions": "Ще параметри",
+    "repeatTask": "Повторювати завдання",
+    "saveTask": "Зберегти",
+    "taskTitleRequired": "Введіть назву завдання.",
+    "notificationsUnavailable": "Сповіщення недоступні. Перевірте версію сервера.",
+    "meetingLink": "Посилання",
+    "backToToday": "До сьогодні",
+    "optionalDescription": "Опис (необов’язково)",
+    "chooseDeadline": "Обрати дату",
+    "openCalendar": "Відкрити",
+    "calendarViewShort": "Вигляд",
+    "calendarDurationShort": "Тривалість подій",
+    "privateCalendarHint": "Доступ можна надати після створення.",
+    "registerTitle": "Створити акаунт",
+    "registerSubtitle": "Організуйте свій час із Chronos.",
+    "registerPasswordHint": "Щонайменше 10 символів.",
+    "registerAlready": "Вже маєте акаунт?"
+  },
+  "eventAttachments": {
+    "title": "Файли",
+    "add": "Додати файл",
+    "download": "Завантажити",
+    "remove": "Видалити",
+    "limitError": "До 3 файлів, разом до 5 МБ. Підтримуються зображення, PDF, Office, TXT, CSV та ZIP.",
+    "readError": "Не вдалося прочитати файл.",
+    "downloadError": "Не вдалося завантажити файл.",
+    "seriesHint": "Файли повторюваної події змінюються для всієї серії."
   }
 }

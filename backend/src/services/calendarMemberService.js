@@ -3,6 +3,13 @@ const CalendarMember = require('../models/CalendarMember');
 const CalendarInvitation = require('../models/CalendarInvitation');
 const AppError = require('../utils/AppError');
 const { getUserCalendarAccess } = require('./calendarService');
+const { canManageCalendarAdminRole } = require('../constants/calendarRoles');
+
+function assertCanManageAdminRole(actorRole) {
+  if (!canManageCalendarAdminRole(actorRole)) {
+    throw new AppError('Only the calendar owner can manage admin roles', 403, 'CALENDAR_ADMIN_ROLE_FORBIDDEN');
+  }
+}
 
 function memberResponse(member, user) {
   return {
@@ -41,7 +48,8 @@ async function listCalendarMembers(actorUserId, calendarId) {
 }
 
 async function createCalendarMember(actorUserId, calendarId, { email, role }) {
-  const { calendar } = await getUserCalendarAccess(actorUserId, calendarId, 'admin');
+  const { calendar, role: actorRole } = await getUserCalendarAccess(actorUserId, calendarId, 'admin');
+  if (role === 'admin') assertCanManageAdminRole(actorRole);
   const user = await User.findOne({ email, emailVerifiedAt: { $ne: null } }).select('name email');
   if (!user) {
     throw new AppError('A verified Chronos account is required. Send an email invitation instead.', 404, 'CALENDAR_MEMBER_USER_NOT_FOUND');
@@ -51,6 +59,11 @@ async function createCalendarMember(actorUserId, calendarId, { email, role }) {
   }
   const existing = await CalendarMember.findOne({ calendarId, userId: user._id });
   if (existing) throw new AppError('User is already a calendar member', 409, 'CALENDAR_MEMBER_EXISTS');
+  if (!canManageCalendarAdminRole(actorRole) && await CalendarInvitation.exists({
+    calendarId, email, status: 'pending', role: 'admin',
+  })) {
+    assertCanManageAdminRole(actorRole);
+  }
 
   try {
     const member = await CalendarMember.create({
@@ -63,6 +76,7 @@ async function createCalendarMember(actorUserId, calendarId, { email, role }) {
       calendarId,
       email,
       status: 'pending',
+      ...(canManageCalendarAdminRole(actorRole) ? {} : { role: { $ne: 'admin' } }),
     }, {
       $set: { status: 'revoked', respondedAt: new Date() },
     });
@@ -74,29 +88,51 @@ async function createCalendarMember(actorUserId, calendarId, { email, role }) {
 }
 
 async function updateCalendarMember(actorUserId, calendarId, memberId, { role }) {
-  const { calendar } = await getUserCalendarAccess(actorUserId, calendarId, 'admin');
+  const { calendar, role: actorRole } = await getUserCalendarAccess(actorUserId, calendarId, 'admin');
   const member = await CalendarMember.findOne({ _id: memberId, calendarId });
   if (!member) throw new AppError('Calendar member not found', 404, 'CALENDAR_MEMBER_NOT_FOUND');
   if (String(member.userId) === String(calendar.ownerUserId)) {
     throw new AppError('The calendar owner role cannot be changed', 403, 'CALENDAR_OWNER_ROLE_FORBIDDEN');
   }
-  const updated = await CalendarMember.findByIdAndUpdate(
-    memberId,
+  if (member.role === 'admin' || role === 'admin') assertCanManageAdminRole(actorRole);
+  const updated = await CalendarMember.findOneAndUpdate(
+    {
+      _id: memberId,
+      calendarId,
+      ...(canManageCalendarAdminRole(actorRole) ? {} : { role: { $ne: 'admin' } }),
+    },
     { $set: { role } },
     { new: true, runValidators: true },
   );
+  if (!updated) {
+    const current = await CalendarMember.findOne({ _id: memberId, calendarId });
+    if (!current) throw new AppError('Calendar member not found', 404, 'CALENDAR_MEMBER_NOT_FOUND');
+    if (current.role === 'admin') assertCanManageAdminRole(actorRole);
+    throw new AppError('Calendar member changed while it was being updated', 409, 'CALENDAR_MEMBER_UPDATE_CONFLICT');
+  }
   const user = await User.findById(updated.userId).select('name email');
   return memberResponse(updated, user);
 }
 
 async function removeCalendarMember(actorUserId, calendarId, memberId) {
-  const { calendar } = await getUserCalendarAccess(actorUserId, calendarId, 'admin');
+  const { calendar, role: actorRole } = await getUserCalendarAccess(actorUserId, calendarId, 'admin');
   const member = await CalendarMember.findOne({ _id: memberId, calendarId });
   if (!member) throw new AppError('Calendar member not found', 404, 'CALENDAR_MEMBER_NOT_FOUND');
   if (String(member.userId) === String(calendar.ownerUserId)) {
     throw new AppError('The calendar owner cannot be removed', 403, 'CALENDAR_OWNER_REMOVE_FORBIDDEN');
   }
-  await CalendarMember.deleteOne({ _id: member._id });
+  if (member.role === 'admin') assertCanManageAdminRole(actorRole);
+  const result = await CalendarMember.deleteOne({
+    _id: member._id,
+    calendarId,
+    ...(canManageCalendarAdminRole(actorRole) ? {} : { role: { $ne: 'admin' } }),
+  });
+  if (!result.deletedCount) {
+    const current = await CalendarMember.findOne({ _id: memberId, calendarId });
+    if (!current) throw new AppError('Calendar member not found', 404, 'CALENDAR_MEMBER_NOT_FOUND');
+    if (current.role === 'admin') assertCanManageAdminRole(actorRole);
+    throw new AppError('Calendar member changed while it was being removed', 409, 'CALENDAR_MEMBER_REMOVE_CONFLICT');
+  }
 }
 
 module.exports = {

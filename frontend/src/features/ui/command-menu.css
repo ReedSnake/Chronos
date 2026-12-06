@@ -1,0 +1,128 @@
+.workspace-event-search {
+  position: relative;
+  width: 280px;
+  min-width: 0;
+}
+
+.workspace-event-search .workspace-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--chronos-surface);
+  color: var(--chronos-ink);
+  box-sizing: border-box;
+}
+
+.workspace-search > svg {
+  flex: none;
+}
+
+.workspace-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+.workspace-search input::placeholder {
+  color: var(--chronos-muted);
+}
+
+.workspace-event-search .workspace-search input:is(:focus, :focus-visible) {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.workspace-search:focus-within > svg {
+  color: var(--chronos-focus);
+}
+
+.workspace-search-dropdown {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 100;
+  top: calc(100% + 6px);
+  right: 0;
+  width: max(100%, min(340px, calc(100vw - 32px)));
+  max-height: min(50dvh, 360px);
+  overflow: auto;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--chronos-surface);
+  box-shadow: 0 8px 30px #30303020;
+  border: 1px solid #3030300d;
+}
+
+.workspace-topbar .workspace-search-dropdown button {
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  gap: 10px;
+}
+
+.workspace-topbar .workspace-search-dropdown button[aria-selected=true],
+.workspace-topbar .workspace-search-dropdown button:hover {
+  background: var(--chronos-background);
+}
+
+.workspace-search-dropdown button > svg {
+  flex: none;
+}
+
+.workspace-search-dropdown button span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.workspace-search-dropdown strong,
+.workspace-search-dropdown small {
+  display: block;
+}
+
+.workspace-search-dropdown strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.workspace-search-dropdown small {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--chronos-muted);
+}
+
+.workspace-search-dropdown p {
+  padding: 10px;
+  margin: 0;
+  color: var(--chronos-muted);
+  font-size: 12px;
+}
+
+.workspace-search-dropdown p[role=alert] {
+  color: var(--chronos-danger);
+}
+
+@media (max-width: 540px) {
+  .workspace-event-search {
+    flex: 1;
+    width: auto;
+  }
+  .workspace-search-dropdown {
+    width: 100%;
+  }
+}

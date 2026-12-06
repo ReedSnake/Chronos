@@ -14,6 +14,5 @@ managementRouter.delete('/:id/share-links/:linkId', authOrigin, requireAuth, asy
 const sharedCalendarRouter = Router();
 sharedCalendarRouter.get('/events', requireCalendarShareLink('viewer'), asyncHandler(eventController.listShared));
 sharedCalendarRouter.get('/', requireCalendarShareLink('viewer'), asyncHandler(controller.getSharedCalendar));
-sharedCalendarRouter.patch('/', authOrigin, requireCalendarShareLink('editor'), asyncHandler(controller.updateSharedCalendar));
 
 module.exports = { managementRouter, sharedCalendarRouter };
