@@ -51,3 +51,47 @@ These are default working agreements, not absolute rules. Explicit user instruct
 - Run the focused tests, build, lint, or configuration validation relevant to changed code.
 - Update concise operational or API documentation only when behavior, configuration, or commands change.
 - Report what changed, verification performed, and any limitation or unverified integration.
+
+## Repository map
+
+### Backend (`backend/src/`)
+- `assets/` — server-served static assets.
+- `config/` — runtime configuration, logging, mail, and API docs setup.
+- `constants/` — shared domain constants and enumerations.
+- `controllers/` — HTTP request handlers.
+- `database/` — database connection, lifecycle, migrations, and seeders.
+- `middlewares/` — request authentication, validation flow, and error handling.
+- `models/` — Mongoose schemas and persistence models.
+- `routes/` — Express routers and endpoint registration.
+- `scripts/` — backend maintenance and database scripts.
+- `services/` — business logic and integrations used by controllers.
+- `utils/` — shared helpers and error/response utilities.
+- `validators/` — request input validation, commonly grouped by domain.
+- Entity flow: `routes/*Routes.js` connect endpoints to validators and `*Controller.js` handlers.
+- Controllers delegate domain work to `*Service.js`; services use relevant `models/<Entity>.js`.
+- Backend behavior tests live in `backend/tests/<area>.test.js` and cover domain/API flows.
+
+### Frontend (`frontend/src/`)
+- `app/` — top-level application composition.
+- `api/` — shared HTTP client.
+- `components/` — reusable UI, form, and layout components.
+- `config/` — frontend runtime configuration.
+- `features/` — domain-focused modules and feature-specific UI/state.
+- `hooks/` — reusable custom React hooks.
+- `i18n/` — locale provider, translations, and formatting.
+- `pages/` — route-level screens.
+- `routes/` — client-side route definitions and path helpers.
+- `services/` — domain API services and data-loading helpers.
+- `styles/` — global and shared stylesheets.
+- `utils/` — shared non-UI helpers.
+- `assets/` — frontend static assets.
+
+### Entry points and commands
+- Primary runtime: Docker Compose (`docker-compose.yml`, `docker-compose.dev.yml`); full container setup and commands are documented in `docs/operations.md`.
+- Backend server entry: `backend/src/server.js`; Express app and API route mounts: `backend/src/app.js`.
+- Frontend entry: `frontend/src/main.jsx` → `frontend/src/App.jsx` → `frontend/src/app/Application.jsx`.
+- Frontend route definitions: `frontend/src/routes/AppRoutes.jsx`.
+- Run backend tests from `backend/`: `npm test` (`node --test`).
+- Run frontend tests from `frontend/`: `npm test` (`node --test`).
+- Frontend build script: `npm run build` (`vite build`); neither package defines a local `start` or `dev` script outside Docker.
+- Any dependency, port, env, or startup change must remain compatible with the Docker setup and `docs/operations.md`.
