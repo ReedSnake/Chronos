@@ -53,6 +53,7 @@ export class CalendarService {
   listMembers(id) { return this.httpClient.get(`/calendars/${encodeURIComponent(id)}/members`); }
   createMember(id, values) { return this.httpClient.post(`/calendars/${encodeURIComponent(id)}/members`, values); }
   updateMember(id, memberId, values) { return this.httpClient.patch(`/calendars/${encodeURIComponent(id)}/members/${encodeURIComponent(memberId)}`, values); }
+  leave(id) { return this.httpClient.delete(`/calendars/${encodeURIComponent(id)}/members/me`); }
   removeMember(id, memberId) { return this.httpClient.delete(`/calendars/${encodeURIComponent(id)}/members/${encodeURIComponent(memberId)}`); }
   rememberInvitation(token) { return this.httpClient.post('/calendar-invitations/remember', { token }); }
   claimInvitation() { return this.httpClient.post('/calendar-invitations/claim', {}); }

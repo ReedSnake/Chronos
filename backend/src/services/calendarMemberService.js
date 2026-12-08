@@ -2,7 +2,7 @@ const User = require('../models/User');
 const CalendarMember = require('../models/CalendarMember');
 const CalendarInvitation = require('../models/CalendarInvitation');
 const AppError = require('../utils/AppError');
-const { getUserCalendarAccess } = require('./calendarService');
+const { getUserCalendarAccess, deleteCalendarForUser } = require('./calendarService');
 const { canManageCalendarAdminRole } = require('../constants/calendarRoles');
 
 function assertCanManageAdminRole(actorRole) {
@@ -135,7 +135,23 @@ async function removeCalendarMember(actorUserId, calendarId, memberId) {
   }
 }
 
+async function leaveCalendar(actorUserId, calendarId) {
+  const { calendar, role } = await getUserCalendarAccess(actorUserId, calendarId);
+  if (calendar.isHolidayCalendar) {
+    throw new AppError('National holidays are read-only', 403, 'HOLIDAY_CALENDAR_READ_ONLY');
+  }
+  // Preserve the documented owner-departure rule and its main-calendar protection.
+  if (role === 'owner') return deleteCalendarForUser(actorUserId, calendarId);
+
+  // The authenticated user's membership is the only record removed, regardless of role.
+  const result = await CalendarMember.deleteOne({ calendarId, userId: actorUserId });
+  if (!result.deletedCount) {
+    throw new AppError('Calendar member not found', 404, 'CALENDAR_MEMBER_NOT_FOUND');
+  }
+}
+
 module.exports = {
+  leaveCalendar,
   createCalendarMember,
   listCalendarMembers,
   removeCalendarMember,

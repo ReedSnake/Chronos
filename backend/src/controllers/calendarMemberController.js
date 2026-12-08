@@ -42,4 +42,9 @@ async function remove(req, res) {
   res.status(204).end();
 }
 
-module.exports = { create, list, remove, update };
+async function leave(req, res) {
+  await calendarMemberService.leaveCalendar(req.authUser._id, validateCalendarId(req.params.id));
+  res.status(204).end();
+}
+
+module.exports = { create, list, remove, update, leave };

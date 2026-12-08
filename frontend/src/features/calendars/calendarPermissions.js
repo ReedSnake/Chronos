@@ -26,3 +26,9 @@ export function canDeleteCalendar(calendar) {
     && !calendar.isHolidayCalendar
     && calendar.role === 'owner');
 }
+
+export function canLeaveCalendar(calendar) {
+  return Boolean(calendar
+    && !calendar.isHolidayCalendar
+    && ['admin', 'editor', 'viewer'].includes(calendar.role));
+}

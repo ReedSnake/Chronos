@@ -445,7 +445,7 @@ const options = {
         delete: {
           tags: ['Calendars'], summary: 'Leave a calendar. Owner departure deletes the owned calendar under the current rule.', security: session,
           parameters: [calendarId],
-          responses: { 204: response('Membership or owned calendar removed.'), 404: error('Calendar membership unavailable.') },
+          responses: { 204: response('Membership or owned calendar removed.'), 403: error('Main and holiday calendars cannot be deleted.'), 404: error('Calendar membership unavailable.') },
         },
       },
       '/api/calendars/{id}/invitations': {

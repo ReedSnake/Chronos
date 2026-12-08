@@ -9,7 +9,7 @@ import { getLocalizedApiError } from '../i18n/apiErrors';
 import { CalendarCollaborationPanel } from '../features/calendars/CalendarCollaborationPanel';
 import { CalendarForm } from '../features/calendars/CalendarForm';
 import { EventDialog } from '../features/events/EventDialog';
-import { canDeleteCalendar } from '../features/calendars/calendarPermissions';
+import { canDeleteCalendar, canLeaveCalendar } from '../features/calendars/calendarPermissions';
 import '../features/calendars/calendar-management.css';
 
 const service = applicationContainer.calendarService;
@@ -33,6 +33,8 @@ export function CalendarsPage() {
   const [filter, setFilter] = useState('all');
   const [modal, setModal] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [leavingId, setLeavingId] = useState(null);
+  const [leaveError, setLeaveError] = useState('');
   const [draft, setDraft] = useState(defaultDraft);
   const [error, setError] = useState('');
   const [modalError, setModalError] = useState('');
@@ -40,6 +42,7 @@ export function CalendarsPage() {
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const selected = calendars.find(c => c.id === modal?.id);
+  const leavingCalendar = calendars.find(c => c.id === leavingId);
   const createMode = modal?.section === 'create';
 
   async function loadCalendars() {
@@ -107,6 +110,25 @@ export function CalendarsPage() {
     finally { lock.current = false; setBusy(false); }
   }
 
+  function openLeave(calendar) {
+    if (lock.current || !canLeaveCalendar(calendar)) return;
+    setLeaveError(''); setLeavingId(calendar.id);
+  }
+  function cancelLeave() {
+    if (lock.current) return;
+    setLeavingId(null); setLeaveError('');
+  }
+  async function leaveCalendar(calendar) {
+    if (lock.current || leavingId !== calendar.id || !canLeaveCalendar(calendar)) return;
+    lock.current = true; setBusy(true); setLeaveError('');
+    try {
+      await service.leave(calendar.id);
+      setCalendars(old => old.filter(c => c.id !== calendar.id));
+      setLeavingId(null);
+    } catch (err) { setLeaveError(getLocalizedApiError(err, t, 'calendars.leaveError')); }
+    finally { lock.current = false; setBusy(false); }
+  }
+
   if (status === 'loading') return <PageTemplate><p role="status">{t('common.loading')}</p></PageTemplate>;
   if (status !== 'authenticated') return <PageTemplate><p>{t('calendars.signInBefore')}<Link to={localizedPath('/login')}>{t('common.signIn')}</Link>{t('calendars.signInAfter')}</p></PageTemplate>;
 
@@ -134,6 +156,7 @@ export function CalendarsPage() {
         <div className="cm-card-actions">{!(calendar.isHolidayCalendar && calendar.isArchived) && <Link className="cm-open" to={localizedPath('/calendars/view/' + calendar.id)}>{t('chronosUx.openCalendar')}<Icon name="arrow-up-right" size={16}/></Link>}
           {calendar.isHolidayCalendar && <button type="button" className={calendar.isArchived ? 'cm-secondary cm-holiday-activate' : 'cm-secondary'} disabled={busy} onClick={() => toggleHolidayCalendar(calendar)}><Icon name={calendar.isArchived ? 'eye' : 'eye-off'} size={16}/>{t(calendar.isArchived ? 'calendarBasics.activateHolidays' : 'calendarBasics.hideHolidays')}</button>}
           {canManage(calendar) && <button type="button" className="cm-secondary" onClick={() => openManage(calendar, 'members')}><Icon name="users" size={16}/>{t('ui.inline.pages.calendarsPage.access-aa7d67')}</button>}
+          {canLeaveCalendar(calendar) && <button type="button" className="cm-secondary cm-leave-button" disabled={busy} onClick={() => openLeave(calendar)}><Icon name="logout" size={16}/>{t('calendars.leave')}</button>}
         </div>
       </article>)}
       {!visible.length && <div className="cm-empty"><span className="cm-calendar-icon"><Icon name="calendar" size={26}/></span><p>{calendars.length ? (t('ui.inline.pages.calendarsPage.no-calendars-match-these-filters-e551c2')) : t('calendars.empty')}</p><button type="button" className="cm-secondary" onClick={calendars.length ? () => {  setFilter('all'); } : openCreate}>{calendars.length ? (t('ui.inline.pages.calendarsPage.reset-filters-23b4fc')) : t('calendars.createTitle')}</button></div>}
@@ -146,6 +169,14 @@ export function CalendarsPage() {
         {(createMode || modal.section === 'settings' && !selected.isHolidayCalendar) && <CalendarForm draft={draft} setDraft={setDraft} calendar={selected} busy={busy} onSave={save} onClose={close} onDelete={!createMode && canDeleteCalendar(selected) ? () => { setModalError(''); setConfirmingDelete(true); } : undefined}/>}
         {!createMode && canManage(selected) && <div className="cm-collaboration" hidden={modal.section === 'settings'}><CalendarCollaborationPanel key={selected.id} calendar={selected} section={modal.section}/></div>}
       </div>
+    </EventDialog>}
+    {leavingCalendar && canLeaveCalendar(leavingCalendar) && <EventDialog className="event-dialog cm-delete-dialog" label={t('calendars.confirmLeave', { name: nameOf(leavingCalendar) })} onClose={cancelLeave} busy={busy}>
+      <section className="cm-delete-confirm" aria-labelledby="calendar-leave-title">
+        <span className="cm-delete-icon" aria-hidden="true"><Icon name="logout" size={20}/></span>
+        <div><h3 id="calendar-leave-title">{t('calendars.confirmLeave', { name: nameOf(leavingCalendar) })}</h3><p>{t('calendars.leaveWarning')}</p></div>
+        {leaveError && <p className="cm-error" role="alert">{leaveError}</p>}
+        <div className="cm-delete-actions"><button type="button" autoFocus disabled={busy} onClick={cancelLeave}>{t('calendarView.event.cancel')}</button><button type="button" className="cm-delete-confirm-button" disabled={busy} onClick={() => void leaveCalendar(leavingCalendar)}>{busy ? t('common.loading') : t('calendars.leave')}</button></div>
+      </section>
     </EventDialog>}
     {modal && selected && confirmingDelete && canDeleteCalendar(selected) && <EventDialog className="event-dialog cm-delete-dialog" label={t('calendars.confirmDelete', { name: nameOf(selected) })} onClose={cancelDelete} busy={busy}>
       <section className="cm-delete-confirm" aria-labelledby="calendar-delete-title">

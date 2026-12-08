@@ -1503,3 +1503,9 @@
     gap: 5px;
   }
 }
+.cm-page .cm-card-actions .cm-leave-button {
+  color: #a33232;
+}
+.cm-page .cm-card-actions .cm-leave-button:hover:not(:disabled) {
+  background: #fff1f1;
+}

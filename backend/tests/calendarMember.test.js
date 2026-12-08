@@ -175,3 +175,67 @@ test('admins cannot add a member when it would cancel an admin-role invitation',
   }), (error) => error.statusCode === 403 && error.code === 'CALENDAR_ADMIN_ROLE_FORBIDDEN');
   assert.equal(created, false);
 });
+
+for (const role of ['viewer', 'editor', 'admin']) {
+  test(`a ${role} can leave a calendar without deleting events or other memberships`, async () => {
+    const memberships = [{ calendarId: 'calendar-id', userId: 'self', role }, { calendarId: 'calendar-id', userId: 'other', role: 'editor' }, { calendarId: 'other-calendar', userId: 'self', role }];
+    const service = loadWithMocks('../src/services/calendarMemberService.js', {
+      '../models/User': {}, '../models/CalendarInvitation': {},
+      '../models/CalendarMember': { deleteOne: async (filter) => {
+        assert.deepEqual(filter, { calendarId: 'calendar-id', userId: 'self' });
+        const index = memberships.findIndex(m => m.calendarId === filter.calendarId && m.userId === filter.userId);
+        if (index < 0) return { deletedCount: 0 };
+        memberships.splice(index, 1); return { deletedCount: 1 };
+      } },
+      './calendarService': {
+        getUserCalendarAccess: async (user, id, requiredRole) => {
+          assert.equal(user, 'self'); assert.equal(id, 'calendar-id');
+          assert.ok(requiredRole === undefined || requiredRole === 'viewer');
+          if (!memberships.some(m => m.userId === user && m.calendarId === id)) {
+            throw new (require('../src/utils/AppError'))('Calendar not found', 404, 'CALENDAR_NOT_FOUND');
+          }
+          return { calendar: { ownerUserId: 'owner-id', isArchived: true }, role };
+        },
+        deleteCalendarForUser: async () => assert.fail('Only an owner may delete a calendar'),
+      },
+    });
+    await service.leaveCalendar('self', 'calendar-id');
+    assert.deepEqual(memberships.map(m => [m.calendarId, m.userId]), [['calendar-id', 'other'], ['other-calendar', 'self']]);
+    await assert.rejects(service.leaveCalendar('self', 'calendar-id'), { code: 'CALENDAR_NOT_FOUND' });
+  });
+}
+
+test('country holiday access is not a membership and cannot be left', async () => {
+  const service = loadWithMocks('../src/services/calendarMemberService.js', {
+    '../models/User': {}, '../models/CalendarInvitation': {}, '../models/CalendarMember': {},
+    './calendarService': { getUserCalendarAccess: async () => ({ calendar: { isHolidayCalendar: true }, role: 'viewer' }) },
+  });
+  await assert.rejects(service.leaveCalendar('self', 'holiday-id'), { code: 'HOLIDAY_CALENDAR_READ_ONLY' });
+});
+
+test('owner departure delegates to the existing protected calendar deletion service', async () => {
+  const service = loadWithMocks('../src/services/calendarMemberService.js', {
+    '../models/User': {}, '../models/CalendarInvitation': {}, '../models/CalendarMember': {},
+    './calendarService': {
+      getUserCalendarAccess: async () => ({ calendar: { isMain: true }, role: 'owner' }),
+      deleteCalendarForUser: async (user, id) => {
+        assert.equal(user, 'owner-id'); assert.equal(id, 'main-id');
+        throw new (require('../src/utils/AppError'))('Main calendar protected', 403, 'CALENDAR_MAIN_FORBIDDEN');
+      },
+    },
+  });
+  await assert.rejects(service.leaveCalendar('owner-id', 'main-id'), { code: 'CALENDAR_MAIN_FORBIDDEN' });
+});
+
+test('self-leave route is registered before the generic member-id route and requires session authentication', () => {
+  const routes = [];
+  const router = Object.fromEntries(['get', 'post', 'patch', 'delete'].map(method => [method, (...args) => routes.push([method, ...args])]));
+  const auth = () => {}; const origin = () => {}; const leave = () => {}; const remove = () => {};
+  loadWithMocks('../src/routes/calendarMemberRoutes.js', {
+    express: { Router: () => router }, '../controllers/calendarMemberController': { leave, remove },
+    '../middlewares/requireAuth': auth, '../middlewares/authOrigin': origin, '../utils/asyncHandler': handler => handler,
+  });
+  assert.deepEqual(routes.filter(([method]) => method === 'delete'), [
+    ['delete', '/:id/members/me', origin, auth, leave], ['delete', '/:id/members/:memberId', origin, auth, remove],
+  ]);
+});

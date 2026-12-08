@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   canWriteCalendar,
   canDeleteCalendar,
+  canLeaveCalendar,
   canDeleteCalendarEvent,
   canEditCalendarEvent,
 } from './calendarPermissions.js';
@@ -34,4 +35,16 @@ test('only admins and owners can delete events, and only owners can delete ordin
   assert.equal(canDeleteCalendar({ role: 'admin' }), false);
   assert.equal(canDeleteCalendar({ role: 'owner' }), true);
   assert.equal(canDeleteCalendar({ role: 'owner', isMain: true }), false);
+});
+
+test('all direct member roles can leave, including archived calendars, but owners and holiday viewers cannot', () => {
+  for (const role of ['viewer', 'editor', 'admin']) {
+    assert.equal(canLeaveCalendar({ role }), true);
+    assert.equal(canLeaveCalendar({ role, isArchived: true }), true);
+  }
+  assert.equal(canLeaveCalendar({ role: 'viewer', isMain: true }), true);
+  assert.equal(canLeaveCalendar({ role: 'viewer', isHolidayCalendar: true }), false);
+  assert.equal(canLeaveCalendar({ role: 'owner' }), false);
+  assert.equal(canLeaveCalendar({ role: 'owner', isMain: true }), false);
+  assert.equal(canLeaveCalendar(null), false);
 });

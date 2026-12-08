@@ -62,3 +62,9 @@ test('changing date filters resets pagination while paging preserves filters', (
   assert.deepEqual(updateSharedEventFilters(state, 'page', 3), { ...state, page: 3 });
   assert.deepEqual(updateSharedEventFilters(state, 'other', 'skip'), state);
 });
+
+test('leaving a calendar addresses only the current membership, not the calendar or another member', async () => {
+  const http = fakeHttp();
+  await new CalendarService(http).leave('calendar/#1');
+  assert.deepEqual(http.calls, [['DELETE', '/calendars/calendar%2F%231/members/me']]);
+});
