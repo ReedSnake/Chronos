@@ -517,32 +517,41 @@
 .cm-delete-confirm {
   display: grid;
   grid-template-columns: auto minmax(0,1fr);
-  gap: 12px;
+  gap: 8px;
   align-items: start;
-  padding: 20px;
-  background: white;
+  padding: 11px;
+  background: #fff;
+  border: 1px solid #30303018;
+  border-radius: 11px;
+  box-shadow: 0 2px 8px #30303006;
+}
+
+.cm-form-confirmation {
+  padding: 0 20px 12px;
 }
 
 .cm-delete-confirm h3 {
   margin: 0;
-  font-size: 15px;
+  font-size: 13px;
+  line-height: 1.4;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .cm-delete-confirm p {
-  margin: 5px 0 0;
-  color: #30303099;
+  margin: 4px 0 0;
+  color: #303030a6;
   font-size: 12px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .cm-delete-icon {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
   background: var(--chronos-danger-soft);
   color: var(--chronos-danger);
 }
@@ -551,22 +560,21 @@
   grid-column: 1/-1;
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
-.cm-delete-actions button {
+.cm-page .cm-delete-actions button,.cm-dialog .cm-delete-actions button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
   border: 0;
-  border-radius: 8px;
-  padding: 10px 14px;
+  border-radius: 7px;
+  padding: 8px 11px;
+  min-height: 32px;
   background: #E8EFF6;
   color: var(--chronos-ink);
-  font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
@@ -576,30 +584,16 @@
   cursor: not-allowed;
 }
 
-.cm-delete-actions button:focus-visible {
-  outline: 2px solid #b7832d;
-  outline-offset: 2px;
-}
-
-.cm-delete-actions .cm-delete-confirm-button {
+.cm-page .cm-delete-actions .cm-delete-confirm-button,.cm-dialog .cm-delete-actions .cm-delete-confirm-button {
   background: var(--chronos-danger);
   color: #fff;
-}
-
-.event-dialog.cm-delete-dialog {
-  width: min(360px,calc(100% - 28px));
-  border-radius: 16px;
-}
-
-.event-dialog.cm-delete-dialog::backdrop {
-  background: #30303030;
-  backdrop-filter: none;
 }
 
 .cm-delete-confirm .cm-error {
   grid-column: 1/-1;
   color: var(--chronos-danger);
   margin: 0;
+  padding: 7px;
 }
 
 .cm-collaboration .account-form {
@@ -701,8 +695,8 @@
   .cm-field-pair {
     grid-template-columns: 1fr;
   }
-  .cm-delete-confirm {
-    padding: 16px;
+  .cm-form-confirmation {
+    padding-inline: 14px;
   }
   .cm-delete-actions button {
     flex: 1;

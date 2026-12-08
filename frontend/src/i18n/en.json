@@ -224,6 +224,9 @@
       "updated": "Preferences saved."
     },
     "actions": {
+      "confirmSignOut": "Sign out of your account?",
+      "signOutDescription": "You can sign in again at any time.",
+      "signOutUnsaved": "You have unsaved changes. They will be lost if you sign out.",
       "title": "Account actions",
       "signOut": "Sign out",
       "delete": "Delete account permanently",
@@ -283,7 +286,8 @@
     "showMembers": "Show members",
     "leave": "Leave calendar",
     "confirmLeave": "Leave {name}?",
-    "leaveWarning": "You will lose access to this calendar. Its events and other members will remain. To return, ask to be invited again.",
+    "leaveConfirmAction": "Leave",
+    "leaveWarning": "You will lose access. Events and other members will remain. A new invitation is needed to return.",
     "leaveError": "Could not leave the calendar.",
     "removeMember": "Remove access",
     "confirmRemoveMember": "Remove calendar access for {email}?",
@@ -1109,6 +1113,7 @@
   },
   "authValidation": {
     "required": "Fill in this field.",
+    "countryRequired": "Select a country.",
     "email": "Enter a valid email address.",
     "passwordShort": "Use at least 10 characters.",
     "tooLong": "This value is too long.",

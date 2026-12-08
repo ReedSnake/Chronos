@@ -1,0 +1,73 @@
+.account-sign-out-confirmation {
+  position: fixed;
+  z-index: 2400;
+  box-sizing: border-box;
+  width: min(290px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--chronos-border, #30303018);
+  border-radius: 12px;
+  background: var(--chronos-surface, #fff);
+  color: var(--chronos-ink, #303030);
+  box-shadow: 0 6px 24px #30303019;
+}
+.account-sign-out-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--chronos-danger-soft);
+  color: var(--chronos-danger);
+}
+.account-sign-out-confirmation h3 {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.account-sign-out-confirmation p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--chronos-muted);
+  overflow-wrap: anywhere;
+}
+.account-sign-out-confirmation .account-sign-out-error {
+  grid-column: 1 / -1;
+  color: var(--chronos-danger);
+}
+.account-sign-out-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+.account-sign-out-actions button {
+  font: inherit;
+  font-size: 12px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 12px;
+  background: #E8EFF6;
+  color: var(--chronos-ink);
+  cursor: pointer;
+}
+.account-sign-out-actions .account-sign-out-confirm {
+  background: var(--chronos-danger);
+  color: white;
+}
+.account-sign-out-actions button:disabled { opacity: .55; cursor: default; }
+.account-sign-out-actions button:focus-visible { outline: 2px solid var(--chronos-ink); outline-offset: 2px; }
+@media (max-width: 540px) {
+  .account-sign-out-actions button { min-height: 44px; }
+}

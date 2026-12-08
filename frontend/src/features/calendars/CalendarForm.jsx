@@ -7,7 +7,7 @@ function canManage(calendar) {
   return !calendar.isHolidayCalendar && ['owner', 'admin'].includes(calendar.role);
 }
 
-export function CalendarForm({ draft, setDraft, calendar, busy, onSave, onClose, onDelete }) {
+export function CalendarForm({ draft, setDraft, calendar, busy, onSave, onClose, onDelete, deleteTriggerRef, deleteConfirmation }) {
   const { t, locale } = useLocale();
   
   const set = (field, value) => setDraft(old => ({ ...old, [field]: value }));
@@ -29,6 +29,7 @@ export function CalendarForm({ draft, setDraft, calendar, busy, onSave, onClose,
       </div>
       {!calendar && <div className="cm-private-note"><Icon name="lock" size={17}/><div><strong>{t('ui.inline.features.calendars.calendarForm.private-calendar-0877d6')}</strong><p>{t('chronosUx.privateCalendarHint')}</p></div></div>}
     </div>
-    <footer className="cm-modal-footer">{onDelete && <button type="button" className="cm-delete-trigger" disabled={busy} onClick={onDelete}><Icon name="trash" size={15}/>{t('calendars.delete')}</button>}<button className="cm-primary" type="submit" disabled={busy || !draft.name.trim()}>{busy ? t('common.loading') : t(calendar ? 'calendars.save' : 'calendars.create')}</button></footer>
+    {deleteConfirmation && <div className="cm-form-confirmation">{deleteConfirmation}</div>}
+    <footer className="cm-modal-footer">{onDelete && <button type="button" className="cm-delete-trigger" ref={deleteTriggerRef} disabled={busy} aria-expanded={!!deleteConfirmation} aria-controls={deleteConfirmation ? 'calendar-delete-confirmation' : undefined} onClick={onDelete}><Icon name="trash" size={15}/>{t('calendars.delete')}</button>}<button className="cm-primary" type="submit" disabled={busy || !!deleteConfirmation || !draft.name.trim()}>{busy ? t('common.loading') : t(calendar ? 'calendars.save' : 'calendars.create')}</button></footer>
   </form>;
 }

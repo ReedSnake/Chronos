@@ -3,7 +3,7 @@ export function validateAuthForm(form, t) {
   for (const field of form.elements) {
     if (!field.willValidate || field.validity.valid) continue;
     const v = field.validity;
-    const key = v.valueMissing ? 'required' : v.typeMismatch && field.type === 'email' ? 'email' : v.tooShort && field.id === 'register-password' ? 'passwordShort' : v.tooLong ? 'tooLong' : 'invalid';
+    const key = v.valueMissing ? (field.id === 'register-country' ? 'countryRequired' : 'required') : v.typeMismatch && field.type === 'email' ? 'email' : v.tooShort && field.id === 'register-password' ? 'passwordShort' : v.tooLong ? 'tooLong' : 'invalid';
     field.focus();
     return t('authValidation.' + key);
   }

@@ -10,10 +10,11 @@ import '../styles/notifications.css';
 import { useLocalPreference } from '../features/ui/useLocalPreference';
 import { useMediaQuery } from '../features/ui/useMediaQuery';
 import '../styles/ux-polish.css';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { TablerIcon } from '../components/layout/TablerIcon';
 import { GuestAccountPrompt } from '../features/auth/GuestAccountPrompt';
+import { SignOutConfirmation } from '../features/auth/SignOutConfirmation';
 import { applicationContainer } from '../app/applicationContainer';
 import '../styles/workspace.css';
 import '../styles/secondary-surfaces.css';
@@ -35,6 +36,9 @@ export function ApplicationPage() {
   const { locale, t, localizedPath } = useLocale();
   const [signOutPending, setSignOutPending] = useState(false);
   const [signOutError, setSignOutError] = useState('');
+  const [signOutAnchor, setSignOutAnchor] = useState(null);
+  const [signOutDirty, setSignOutDirty] = useState(false);
+  const signOutAnchorRef = useRef(null);
   const [accountExitState, setAccountExitState] = useState({ dirty: false, busy: false });
   const signOutLock = useRef(false);
   const [collapsed,setCollapsed]=useLocalPreference(user?.id?'sidebar:'+user.id:null,false);
@@ -67,14 +71,40 @@ export function ApplicationPage() {
     return()=>animation.cancel();
   },[pathname,inWorkspace]);
   const isSupportScreen = isSharedScreen || ['/verify-email','/calendar-invite','/event-invite','/integrations/approve'].includes(workspaceRoute) || (!inWorkspace && !isAuthScreen && !isPublicHome && workspaceRoute !== '');
-  async function signOut() {
+  const closeSignOut = useCallback((restoreFocus = true) => {
+    if (signOutLock.current) return;
+    const anchor = signOutAnchorRef.current;
+    signOutAnchorRef.current = null;
+    setSignOutAnchor(null);
+    setSignOutError('');
+    if (restoreFocus && anchor?.isConnected) anchor.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => { closeSignOut(false); }, [pathname, status, closeSignOut]);
+  function hasUnsavedChanges() {
+    return accountExitState.dirty || !!document.querySelector('[data-unsaved="true"]');
+  }
+  function openSignOut(event) {
     if (signOutLock.current || accountExitState.busy) return;
-    if ((accountExitState.dirty || document.querySelector('[data-unsaved="true"]')) && !window.confirm(t('ui.inline.pages.applicationPage.sign-out-without-saving-changes-b9e37f'))) return;
+    if (signOutAnchorRef.current === event.currentTarget) { closeSignOut(); return; }
+    signOutAnchorRef.current = event.currentTarget;
+    setSignOutDirty(hasUnsavedChanges());
+    setSignOutError('');
+    setSignOutAnchor(event.currentTarget);
+  }
+  async function signOut() {
+    if (!signOutAnchorRef.current || signOutLock.current || accountExitState.busy) return;
+    // If a draft changed while the panel was open, show the warning before proceeding.
+    if (hasUnsavedChanges() && !signOutDirty && !accountExitState.dirty) {
+      setSignOutDirty(true);
+      return;
+    }
     signOutLock.current = true;
     setSignOutPending(true);
     setSignOutError('');
     try {
       await applicationContainer.authService.logout();
+      signOutAnchorRef.current = null;
+      setSignOutAnchor(null);
       setAnonymous();
       navigate(localizedPath('/login'), { replace: true });
     } catch (error) {
@@ -89,8 +119,11 @@ export function ApplicationPage() {
     const signOutLabel = t('account.actions.signOut');
     const signInLabel = t('common.signIn');
     const signInState = { returnTo: `${pathname}${search}${hash}` };
-    const signOutButton = (
-      <button type="button" className="workspace-sign-out" onClick={signOut}
+    const signOutButton = (placement) => (
+      <button type="button" className="workspace-sign-out" onClick={openSignOut}
+        data-sign-out-placement={placement} aria-haspopup="dialog"
+        aria-expanded={!!signOutAnchor && signOutAnchor.dataset.signOutPlacement === placement}
+        aria-controls={signOutAnchor?.dataset.signOutPlacement === placement ? "account-sign-out-confirmation" : undefined}
         disabled={signOutPending || accountExitState.busy}
         aria-label={signOutLabel} title={signOutLabel} aria-busy={signOutPending}>
         <TablerIcon name="logout" size={20}/><span>{signOutLabel}</span>
@@ -118,13 +151,13 @@ export function ApplicationPage() {
         <div className="workspace-side-bottom">
           <LanguagePicker className="workspace-language" compact={shortLanguageLabels}/>
           {signedIn ? <Link className="workspace-user" aria-label={profileLabel} title={profileLabel} to={localizedPath('/account')}><span className="workspace-avatar">{avatar?<img src={avatar} alt=""/>:String(user?.name||'?').trim().slice(0,1).toUpperCase()}</span><span className="workspace-user-name"><strong>{user?.name}</strong><small>{profileLabel}</small></span><TablerIcon name="chevron-right" size={16}/></Link> : <button type="button" className="workspace-user workspace-guest-action" aria-label={signInLabel} title={signInLabel} aria-haspopup="dialog" onClick={openGuestPrompt}><span className="workspace-avatar"><TablerIcon name="user" size={20}/></span><span className="workspace-user-name"><strong>{signInLabel}</strong><small>{t('calendarShare.guestTitle')}</small></span><TablerIcon name="chevron-right" size={16}/></button>}
-          {signedIn && signOutButton}
+          {signedIn && signOutButton('sidebar')}
         </div>
       </aside>
       <div ref={mainRef} className={'workspace-main'+(showTopbar?' has-topbar':'')+(workspaceRoute===''?' is-dashboard-route':'')}>
         {showTopbar&&<header className="workspace-topbar"><div className="workspace-topbar-actions">{canSearch&&<CommandMenu key={pathname+search+user.id} user={user}/>}{signedIn ? <div className="notification-anchor"><button className="workspace-notifications" aria-expanded={activity} aria-haspopup="dialog" type="button" onClick={()=>{notifications.dismissToast();setActivity(v=>!v);}} title={t('workspace.activity')} aria-label={`${t('workspace.activity')}${notifications.unreadCount ? ` (${notifications.unreadCount})` : ''}`}><TablerIcon name="bell" size={21}/>{notifications.unreadCount>0&&<span className="notification-count" aria-hidden="true">{notifications.unreadCount>99?'99+':notifications.unreadCount}</span>}</button>{activity&&<ActivityCenter user={user} notifications={notifications} onClose={()=>setActivity(false)}/>}</div> : <button type="button" className="workspace-sign-out" aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></button>}</div></header>}
-        <div className="workspace-mobile-actions"><LanguagePicker className="workspace-language workspace-mobile-language"/>{signedIn ? signOutButton : <button type="button" className="workspace-sign-out" aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></button>}</div>
-        {signOutError && <p className="workspace-sign-out-error" role="alert">{signOutError}</p>}
+        <div className="workspace-mobile-actions"><LanguagePicker className="workspace-language workspace-mobile-language"/>{signedIn ? signOutButton('mobile') : <button type="button" className="workspace-sign-out" aria-haspopup="dialog" onClick={openGuestPrompt}><TablerIcon name="login" size={20}/><span>{signInLabel}</span></button>}</div>
+
         <WorkspaceErrorBoundary key={pathname} title={t('workspace.pageError')} description={t('workspace.pageErrorDescription')} retry={t('common.retry')}>
           <Outlet context={{ setAccountExitState, signOutPending }}/>
         </WorkspaceErrorBoundary>
@@ -132,6 +165,7 @@ export function ApplicationPage() {
       {activity&&!showTopbar&&<div className="notification-anchor notification-anchor-fallback"><ActivityCenter user={user} notifications={notifications} onClose={()=>setActivity(false)}/></div>}
       {!activity&&<NotificationToast timeZone={getUserTimeZone(user)} timeFormat={user?.settings?.timeFormat} notification={notifications.toast} onOpen={()=>{notifications.dismissToast();setActivity(true);}} onDismiss={notifications.dismissToast}/>}
       {guestPrompt&&isSharedScreen&&!signedIn&&<GuestAccountPrompt returnTo={signInState.returnTo} onClose={()=>setGuestPrompt(false)}/>}
+      {signedIn && signOutAnchor && <SignOutConfirmation anchor={signOutAnchor} dirty={signOutDirty || accountExitState.dirty} busy={signOutPending} blocked={accountExitState.busy} error={signOutError} onCancel={closeSignOut} onConfirm={signOut}/>}
       <IconTooltips/>
     </main>;
   }
