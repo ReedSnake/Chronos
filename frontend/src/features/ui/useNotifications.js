@@ -19,11 +19,11 @@ export function useNotifications(userId) {
       const result = await service.list();
       if (currentUser.current !== userId || version !== sequence.current) return;
       setState({ ...result, error: false, errorStatus: null, loading: false });
-      const fresh = result.notifications.filter(n => !n.readAt && !seen.current.has(n.id));
+      const fresh = result.notifications.filter(n => !n.read && !seen.current.has(n.id));
       if (fresh.length) {
         fresh.forEach(n => seen.current.add(n.id));
         // One preview per new batch; all notifications remain in the inbox.
-        setToast(fresh.find(n => n.kind === 'welcome') || fresh[0]);
+        setToast(fresh.find(n => n.kind === 'system' && n.title === 'welcome') || fresh[0]);
         try { localStorage.setItem(`chronos:notification-previews:${userId}`, JSON.stringify([...seen.current].slice(-200))); } catch { /* storage can be disabled */ }
       }
     } catch (error) {

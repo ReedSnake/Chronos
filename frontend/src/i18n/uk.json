@@ -672,16 +672,43 @@
       "dismiss": "Закрити"
     },
     "notificationText": {
-      "welcomeTitle": "Вітаємо в Chronos!",
       "welcomeBody": "Дякуємо, що обрали нас! Плануйте свій час, створюйте події та зосереджуйтеся на важливому. Нехай кожен день буде продуктивним!",
-      "taskDeadlineTitle": "Наближається дедлайн",
-      "duePrefix": "До",
-      "eventCreated": "Нова подія у спільному календарі",
-      "eventUpdated": "Подію оновлено",
-      "eventCanceled": "Подію скасовано",
-      "eventDeleted": "Подію видалено",
-      "calendarUpdated": "Спільний календар оновлено",
-      "reminderTitle": "Час нагадування"
+      "system": {
+        "welcome": "Вітаємо в Chronos!"
+      },
+      "actions": {
+        "created": {
+          "event": "Нова подія у спільному календарі",
+          "calendar": "Створено спільний календар",
+          "reminder": "Створено нагадування",
+          "recurringEvent": "Створено повторювану подію"
+        },
+        "updated": {
+          "event": "Подію оновлено",
+          "calendar": "Спільний календар оновлено",
+          "reminder": "Нагадування оновлено",
+          "recurringEvent": "Повторювану подію оновлено"
+        },
+        "deleted": {
+          "event": "Подію видалено",
+          "calendar": "Календар видалено",
+          "reminder": "Нагадування видалено",
+          "recurringEvent": "Повторювану подію видалено"
+        },
+        "canceled": {
+          "event": "Подію скасовано",
+          "calendar": "Календар скасовано",
+          "reminder": "Нагадування скасовано",
+          "recurringEvent": "Повторювану подію скасовано"
+        },
+        "timeCome": {
+          "event": "Наближається дедлайн",
+          "calendar": "Активність календаря",
+          "reminder": "Час нагадування",
+          "recurringEvent": "Наближається повторювана подія"
+        },
+        "unknown": "Сповіщення Chronos"
+      }
     },
     "inline": {
       "components": {
@@ -1092,6 +1119,7 @@
     "saveTask": "Зберегти",
     "taskTitleRequired": "Введіть назву завдання.",
     "notificationsUnavailable": "Сповіщення недоступні. Перевірте версію сервера.",
+    "notificationTargetUnavailable": "Цей об’єкт видалено або він більше вам недоступний.",
     "meetingLink": "Посилання",
     "backToToday": "До сьогодні",
     "optionalDescription": "Опис (необов’язково)",

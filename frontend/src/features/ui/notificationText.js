@@ -9,25 +9,24 @@ export function formatNotificationDate(value, locale, timeZone = 'UTC', timeForm
 }
 
 export function notificationText(notification, locale, timeZone = 'UTC', t, timeFormat = '24h') {
-  if (notification.kind === 'welcome') return {
-    title: t('ui.notificationText.welcomeTitle'),
-    body: t('ui.notificationText.welcomeBody'),
-  };
-  const eventBody = [notification.title, notification.calendarName].filter(Boolean).join(' · ');
-  if (notification.kind === 'task_deadline') {
-    const date = formatNotificationDate(notification.eventAt, locale, timeZone, timeFormat);
+  if (notification.kind === 'system') {
     return {
-      title: t('ui.notificationText.taskDeadlineTitle'),
-      body: [eventBody, date && `${t('ui.notificationText.duePrefix')} ${date}`].filter(Boolean).join(' · '),
+      title: t(`ui.notificationText.system.${notification.title}`),
+      body: t(`ui.notificationText.welcomeBody`),
+      subtitle: '',
+      date: '',
     };
   }
-  const changes = {
-    event_created: 'eventCreated',
-    event_updated: 'eventUpdated',
-    event_canceled: 'eventCanceled',
-    event_deleted: 'eventDeleted',
-    calendar_updated: 'calendarUpdated',
+  const action = notification.targetType || 'unknown';
+  const actionKey = `ui.notificationText.actions.${notification.kind}.${action}`;
+  const fallbackTitle = t('ui.notificationText.actions.unknown');
+  const title = t(actionKey);
+  return {
+    title: title === actionKey ? fallbackTitle : title,
+    body: notification.title || '',
+    subtitle: notification.message || '',
+    date: notification.kind === 'timeCome'
+      ? formatNotificationDate(notification.eventAt, locale, timeZone, timeFormat)
+      : '',
   };
-  if (changes[notification.kind]) return { title: t(`ui.notificationText.${changes[notification.kind]}`), body: eventBody };
-  return { title: t('ui.notificationText.reminderTitle'), body: notification.title };
 }

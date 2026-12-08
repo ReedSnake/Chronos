@@ -11,7 +11,7 @@ function loadWithMocks(relativePath, replacements) {
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
   replacements = {
-    '../models/Notification': { deleteMany: async () => {} },
+    '../models/Notification': { deleteMany: async () => {}, updateMany: async () => {} },
     '../models/EventOccurrenceException': { deleteMany: async () => {} },
     ...replacements,
   };
@@ -34,7 +34,7 @@ function emptyCalendarCleanupMocks() {
     '../models/CalendarMember': { deleteMany: async () => {}, updateMany: async () => {} },
     '../models/CalendarShareLink': { deleteMany: async () => {} },
     '../models/CalendarInvitation': { deleteMany: async () => {} },
-    '../models/Event': { deleteMany: async () => {}, updateMany: async () => {} },
+    '../models/Event': { find: () => ({ select: () => ({ lean: async () => [] }) }), deleteMany: async () => {}, updateMany: async () => {} },
     '../models/Integration': {
       find: () => ({ select: () => ({ lean: async () => [] }) }),
       deleteMany: async () => {},
@@ -361,6 +361,7 @@ test('account deletion clears owned records and external references to the delet
   const userId = '0123456789abcdef01234567';
   const email = 'maya@example.test';
   const calendarId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  const eventId = 'cccccccccccccccccccccccc';
   const integrationId = 'bbbbbbbbbbbbbbbbbbbbbbbb';
   const queries = {};
   const capture = (key) => async (filter, update) => { (queries[key] ||= []).push({ filter, update }); };
@@ -380,8 +381,15 @@ test('account deletion clears owned records and external references to the delet
     '../models/CalendarMember': { deleteMany: capture('members'), updateMany: capture('memberReferences') },
     '../models/CalendarShareLink': { deleteMany: capture('links') },
     '../models/CalendarInvitation': { deleteMany: capture('invitations') },
-    '../models/Event': { updateMany: capture('attendeeReferences'), deleteMany: capture('events') },
-    '../models/Notification': { deleteMany: capture('notifications') },
+    '../models/Event': {
+      find: (filter) => {
+        assert.deepEqual(filter, { calendarId: { $in: [calendarId] } });
+        return { select: () => ({ lean: async () => [{ _id: eventId }] }) };
+      },
+      updateMany: capture('attendeeReferences'),
+      deleteMany: capture('events'),
+    },
+    '../models/Notification': { deleteMany: capture('notifications'), updateMany: capture('clearedTargets') },
     '../models/ApiKey': { deleteMany: capture('keys') },
     '../models/Integration': {
       find: () => ({ select: () => ({ lean: async () => [{ _id: integrationId }] }) }),
@@ -401,7 +409,14 @@ test('account deletion clears owned records and external references to the delet
     filter: { 'attendees.email': email }, update: { $pull: { attendees: { email } } },
   });
   assert.deepEqual(queries.events[0].filter, { calendarId: { $in: [calendarId] } });
-  assert.deepEqual(queries.notifications.map(({ filter }) => filter), [{ userId }, { calendarId: { $in: [calendarId] } }]);
+  assert.deepEqual(queries.notifications.map(({ filter }) => filter), [{ userId }]);
+  assert.deepEqual(queries.clearedTargets, [{
+    filter: {
+      targetType: { $in: ['calendar', 'event', 'reminder', 'recurringEvent'] },
+      targetId: { $in: [calendarId, eventId] },
+    },
+    update: { $set: { targetId: null } },
+  }]);
   assert.deepEqual(queries.pairings[0].filter, { $or: [
     { targetUserId: userId }, { targetEmail: email }, { integrationId: { $in: [integrationId] } },
   ] });

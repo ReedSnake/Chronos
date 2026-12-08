@@ -198,6 +198,21 @@ const options = {
           createdAt: utcDateTime,
           updatedAt: utcDateTime,
         }, ['id', 'calendarId', 'createdBy', 'type', 'title', 'startsAt']),
+        Notification: object({
+          id: { type: 'string', description: 'Deterministic user-scoped notification identifier.' },
+          kind: { type: 'string', enum: ['created', 'updated', 'deleted', 'canceled', 'timeCome', 'system'] },
+          targetType: { type: 'string', enum: ['event', 'calendar', 'reminder', 'recurringEvent'], nullable: true },
+          targetId: { ...id, nullable: true },
+          title: { type: 'string' },
+          message: { type: 'string' },
+          eventAt: { ...utcDateTime, nullable: true },
+          dueAt: utcDateTime,
+          read: { type: 'boolean' },
+        }, ['id', 'kind', 'targetType', 'targetId', 'title', 'message', 'eventAt', 'dueAt', 'read']),
+        NotificationInbox: object({
+          notifications: { type: 'array', items: { $ref: '#/components/schemas/Notification' } },
+          unreadCount: { type: 'integer', minimum: 0 },
+        }, ['notifications', 'unreadCount']),
         Pagination: object({
           page: { type: 'integer', minimum: 1 },
           limit: { type: 'integer', minimum: 1, maximum: 100 },
@@ -359,13 +374,13 @@ const options = {
         },
       },
       '/api/notifications': {
-        get: { tags: ['Notifications'], summary: 'List the current user\'s notification inbox.', security: session, responses: { 200: response('Notifications and unread count.'), 401: error('Authentication required.') } },
+        get: { tags: ['Notifications'], summary: 'List the current user\'s notification inbox.', security: session, responses: { 200: response('Notifications and unread count.', { $ref: '#/components/schemas/NotificationInbox' }), 401: error('Authentication required.') } },
       },
       '/api/notifications/read-all': {
         patch: { tags: ['Notifications'], summary: 'Mark all of the current user\'s notifications as read.', security: session, responses: { 200: response('Notifications updated.'), 401: error('Authentication required.') } },
       },
       '/api/notifications/{id}/read': {
-        patch: { tags: ['Notifications'], summary: 'Mark one current-user notification as read.', security: session, parameters: [{ name: 'id', in: 'path', required: true, schema: id }], responses: { 200: response('Notification updated.'), 401: error('Authentication required.'), 404: error('Notification unavailable.') } },
+        patch: { tags: ['Notifications'], summary: 'Mark one current-user notification as read.', security: session, parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }], responses: { 200: response('Notification updated.'), 401: error('Authentication required.'), 404: error('No notification owned by the current user matches this ID (NOTIFICATION_NOT_FOUND).') } },
       },
       '/api/calendars': {
         get: {

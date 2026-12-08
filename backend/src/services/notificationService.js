@@ -1,17 +1,17 @@
 const mongoose = require('mongoose');
-const { randomUUID } = require('node:crypto');
 const Notification = require('../models/Notification');
 const Calendar = require('../models/Calendar');
 const CalendarMember = require('../models/CalendarMember');
 const Event = require('../models/Event');
 const EventOccurrenceException = require('../models/EventOccurrenceException');
 const logger = require('../config/logger');
+const AppError = require('../utils/AppError');
 const { CATCH_UP_MS, DEADLINE_LEAD_MS, dueReminders, reminderRecord, welcomeRecord,
   upcomingDeadlines, deadlineRecord, calendarRecipients, changeRecord } = require('./notificationModel');
 
 async function insertOnce(record) {
   try {
-    await Notification.updateOne({ _id: record._id }, { $setOnInsert: { ...record, createdAt: new Date(), updatedAt: new Date() } }, { upsert: true, timestamps: false });
+    await Notification.updateOne({ _id: record._id }, { $setOnInsert: record }, { upsert: true, timestamps: false });
   } catch (error) {
     if (error.code !== 11000) throw error;
   }
@@ -21,25 +21,37 @@ async function ensureWelcome(user) {
   if (user.welcomeNotificationEnabled && user.emailVerifiedAt) await insertOnce(welcomeRecord(user));
 }
 
-async function accessFilter(userId) {
-  const memberships = await CalendarMember.find({ userId }).select('calendarId').lean();
-  const calendars = await Calendar.find({ $or: [{ ownerUserId: userId }, { _id: { $in: memberships.map(m => m.calendarId) } }] }).select('_id').lean();
-  return { userId, $or: [{ kind: 'welcome' }, { calendarId: { $in: calendars.map(c => c._id) } }] };
-}
-
 async function list(user) {
   await ensureWelcome(user);
-  const filter = await accessFilter(user._id);
   const [rows, unreadCount] = await Promise.all([
-    Notification.find(filter).sort({ readAt: 1, dueAt: -1, _id: -1 }).limit(100).lean(),
-    Notification.countDocuments({ ...filter, readAt: null }),
+    Notification.find({ userId: user._id }).sort({ read: 1, dueAt: -1, _id: -1 }).limit(100).lean(),
+    Notification.countDocuments({ userId: user._id, read: false }),
   ]);
-  return { notifications: rows.map(row => ({ id: row._id, kind: row.kind, title: row.title, calendarName: row.calendarName || '', eventAt: row.eventAt || null, calendarId: row.calendarId, eventId: row.eventId, occurrenceId: row.occurrenceId, dueAt: row.dueAt, readAt: row.readAt || null })), unreadCount };
+  return {
+    notifications: rows.map(row => ({
+      id: row._id,
+      kind: row.kind,
+      targetType: row.targetType,
+      targetId: row.targetId,
+      title: row.title,
+      message: row.message,
+      eventAt: row.eventAt || null,
+      dueAt: row.dueAt,
+      read: row.read,
+    })),
+    unreadCount,
+  };
 }
 
 async function markRead(userId, id) {
-  const filter = await accessFilter(userId);
-  await Notification.updateMany({ ...filter, readAt: null, ...(id ? { _id: id } : {}) }, { $set: { readAt: new Date() } });
+  if (!id) {
+    await Notification.updateMany({ userId, read: false }, { $set: { read: true } });
+    return;
+  }
+  const result = await Notification.updateOne({ userId, _id: id }, { $set: { read: true } });
+  if (result.matchedCount === 0) {
+    throw new AppError('Notification not found', 404, 'NOTIFICATION_NOT_FOUND');
+  }
 }
 
 async function movedOccurrenceEventIds(from, to) {
@@ -61,7 +73,7 @@ async function generateDueReminders(from, to) {
   ] };
   // Process a bounded cursor rather than loading every event into memory.
   for await (const event of Event.find(query).lean().cursor()) {
-    const calendar = await Calendar.findOne({ _id: event.calendarId, isArchived: { $ne: true } }).select('ownerUserId').lean();
+    const calendar = await Calendar.findOne({ _id: event.calendarId, isArchived: { $ne: true } }).select('ownerUserId name').lean();
     if (!calendar) continue;
     const exceptions = event.isRecurring
       ? await EventOccurrenceException.find({ eventId: event._id }).lean()
@@ -71,7 +83,7 @@ async function generateDueReminders(from, to) {
     const members = await CalendarMember.find({ calendarId: calendar._id }).select('userId createdAt').lean();
     for (const occurrence of due) {
       const recipients = new Set([String(calendar.ownerUserId), ...members.filter(member => !member.createdAt || member.createdAt <= occurrence.startsAt).map(member => String(member.userId))]);
-      for (const userId of recipients) await insertOnce(reminderRecord(userId, occurrence));
+      for (const userId of recipients) await insertOnce(reminderRecord(userId, occurrence, calendar));
     }
   }
 }
@@ -105,10 +117,9 @@ async function notifyCalendarChange(calendar, actorUserId, kind, event = null) {
   try {
     const members = await CalendarMember.find({ calendarId: calendar._id }).select('userId').lean();
     if (!members.length) return;
-    const changeId = randomUUID();
     const now = new Date();
     for (const userId of calendarRecipients(calendar, members, actorUserId)) {
-      await insertOnce(changeRecord(userId, calendar, kind, event, changeId, now));
+      await insertOnce(changeRecord(userId, calendar, kind, event, now));
     }
   } catch (error) {
     logger.warn({ code: error.code || 'CALENDAR_NOTIFICATION_FAILED' }, 'Calendar change notification delivery failed');

@@ -145,10 +145,15 @@ async function removeCalendarData(userId, email) {
   ] });
   await Event.updateMany({ 'attendees.email': email }, { $pull: { attendees: { email } } });
   if (!ownedCalendarIds.length) return;
+  const events = await Event.find({ calendarId: { $in: ownedCalendarIds } }).select('_id').lean();
+  const targetIds = [...ownedCalendarIds, ...events.map((event) => event._id)];
+  await Notification.updateMany({
+    targetType: { $in: ['calendar', 'event', 'reminder', 'recurringEvent'] },
+    targetId: { $in: targetIds },
+  }, { $set: { targetId: null } });
   await CalendarMember.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await CalendarShareLink.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await CalendarInvitation.deleteMany({ calendarId: { $in: ownedCalendarIds } });
-  await Notification.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await Event.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await EventOccurrenceException.deleteMany({ calendarId: { $in: ownedCalendarIds } });
   await Calendar.deleteMany({ _id: { $in: ownedCalendarIds } });

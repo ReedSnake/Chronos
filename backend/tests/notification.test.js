@@ -1,9 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const Notification = require('../src/models/Notification');
 const { dueReminders, reminderRecord, welcomeRecord } = require('../src/services/notificationModel');
 const event = { _id: 'event', calendarId: 'calendar', title: 'Meeting preparation', type: 'reminder', startsAt: new Date('2026-11-24T09:00:00Z'), remindAt: new Date('2026-11-24T09:00:00Z'), createdAt: new Date('2026-11-23T09:00:00Z') };
 const from = new Date('2026-11-24T08:00:00Z');
 const to = new Date('2026-11-24T10:00:00Z');
+
+test('notification schema contains only the inbox contract fields and indexes', () => {
+  assert.deepEqual(Object.keys(Notification.schema.paths).sort(), [
+    '_id', 'dueAt', 'eventAt', 'kind', 'message', 'read', 'targetId', 'targetType', 'title', 'userId',
+  ]);
+  assert.deepEqual(Notification.schema.indexes().map(([fields]) => fields), [
+    { userId: 1, dueAt: -1 },
+    { userId: 1, read: 1 },
+  ]);
+  assert.notEqual(Notification.schema.options.timestamps, true);
+});
 
 test('reminders trigger at their due time, not before it', () => {
   assert.equal(dueReminders(event, from, new Date('2026-11-24T08:59:59Z'), 'UTC').length, 0);
@@ -16,10 +28,14 @@ test('repeating reminders have distinct occurrence keys; repeat scans have ident
   const recurring = { ...event, isRecurring: true, recurrenceInterval: 'daily' };
   const occurrences = dueReminders(recurring, from, new Date('2026-11-25T10:00:00Z'), 'Europe/Kyiv');
   assert.equal(occurrences.length, 2);
-  const first = reminderRecord('user', occurrences[0]);
-  assert.equal(first._id, reminderRecord('user', occurrences[0])._id);
-  assert.notEqual(first._id, reminderRecord('user', occurrences[1])._id);
-  assert.notEqual(first._id, reminderRecord('other', occurrences[0])._id);
+  const first = reminderRecord('user', occurrences[0], { name: 'Team' });
+  assert.equal(first._id, reminderRecord('user', occurrences[0], { name: 'Team' })._id);
+  assert.notEqual(first._id, reminderRecord('user', occurrences[1], { name: 'Team' })._id);
+  assert.notEqual(first._id, reminderRecord('other', occurrences[0], { name: 'Team' })._id);
+  assert.equal(first.kind, 'timeCome');
+  assert.equal(first.targetType, 'reminder');
+  assert.equal(first.targetId, event._id);
+  assert.equal(first.message, 'Team');
 });
 test('expired recurrence does not generate an extra notification', () => {
   assert.equal(dueReminders({ ...event, isRecurring: true, recurrenceInterval: 'daily', recurrenceEndDate: to }, new Date('2026-11-25T08:00:00Z'), new Date('2026-11-25T10:00:00Z'), 'UTC').length, 0);
@@ -28,6 +44,10 @@ test('welcome identity is stable across logins and unique to the account', () =>
   const user = { _id: 'user', emailVerifiedAt: from };
   assert.equal(welcomeRecord(user)._id, welcomeRecord({ ...user, emailVerifiedAt: to })._id);
   assert.notEqual(welcomeRecord(user)._id, welcomeRecord({ ...user, _id: 'other' })._id);
+  assert.deepEqual(
+    { kind: welcomeRecord(user).kind, targetType: welcomeRecord(user).targetType, targetId: welcomeRecord(user).targetId, title: welcomeRecord(user).title, message: welcomeRecord(user).message },
+    { kind: 'system', targetType: null, targetId: null, title: 'welcome', message: '' },
+  );
 });
 
 const Module = require('node:module');
@@ -67,15 +87,83 @@ test('welcome only for newly registered verified users; repeated scans upsert wi
   assert.equal(writes[0][1].$set, undefined);
 });
 
-test('mark read scopes the write to authenticated user and currently accessible calendars', async () => {
+test('mark read scopes directly to the user and reports missing or foreign IDs as not found', async () => {
   let filter;
-  const chain = records => ({ select: () => ({ lean: async () => records }) });
-  const service = mockService({ mongoose: {}, '../models/Notification': { updateMany: async f => { filter = f; } }, '../models/Calendar': { find: () => chain([{ _id: 'allowed' }]) }, '../models/CalendarMember': { find: () => chain([]) }, '../models/Event': {}, '../config/logger': {} });
-  await service.markRead('current', 'other:welcome');
-  assert.equal(filter.userId, 'current');
-  assert.equal(filter._id, 'other:welcome');
-  assert.equal(filter.readAt, null);
-  assert.deepEqual(filter.$or, [{ kind: 'welcome' }, { calendarId: { $in: ['allowed'] } }]);
+  const service = mockService({
+    mongoose: {},
+    '../models/Notification': {
+      updateOne: async (f) => { filter = f; return { matchedCount: 1 }; },
+      updateMany: async (f) => { filter = f; },
+    },
+    '../models/Calendar': {},
+    '../models/CalendarMember': {},
+    '../models/Event': {},
+    '../config/logger': {},
+  });
+  await service.markRead('current', 'current:system:global:welcome');
+  assert.deepEqual(filter, { userId: 'current', _id: 'current:system:global:welcome' });
+  await service.markRead('current');
+  assert.deepEqual(filter, { userId: 'current', read: false });
+
+  const missingService = mockService({
+    mongoose: {},
+    '../models/Notification': { updateOne: async () => ({ matchedCount: 0 }) },
+    '../models/Calendar': {},
+    '../models/CalendarMember': {},
+    '../models/Event': {},
+    '../config/logger': {},
+  });
+  await assert.rejects(missingService.markRead('current', 'someone-elses-id'), {
+    statusCode: 404,
+    code: 'NOTIFICATION_NOT_FOUND',
+  });
+});
+
+test('inbox returns notifications with deleted targets and uses ownership-only unread filtering', async () => {
+  const row = {
+    _id: 'u:updated:calendar:calendar:1',
+    kind: 'updated',
+    targetType: 'calendar',
+    targetId: null,
+    title: 'Team',
+    message: '',
+    eventAt: null,
+    dueAt: from,
+    read: false,
+  };
+  let listFilter;
+  let countFilter;
+  const service = mockService({
+    mongoose: {},
+    '../models/Notification': {
+      find: (filter) => {
+        listFilter = filter;
+        return { sort: () => ({ limit: () => ({ lean: async () => [row] }) }) };
+      },
+      countDocuments: async (filter) => { countFilter = filter; return 1; },
+    },
+    '../models/Calendar': {},
+    '../models/CalendarMember': {},
+    '../models/Event': {},
+    '../config/logger': {},
+  });
+  const result = await service.list({ _id: 'u' });
+  assert.deepEqual(listFilter, { userId: 'u' });
+  assert.deepEqual(countFilter, { userId: 'u', read: false });
+  assert.deepEqual(result, {
+    notifications: [{
+      id: row._id,
+      kind: row.kind,
+      targetType: row.targetType,
+      targetId: row.targetId,
+      title: row.title,
+      message: row.message,
+      eventAt: null,
+      dueAt: from,
+      read: false,
+    }],
+    unreadCount: 1,
+  });
 });
 
 const { upcomingDeadlines, deadlineRecord, calendarRecipients, changeRecord } = require('../src/services/notificationModel');
@@ -98,16 +186,30 @@ test('recurring task warnings use each occurrence deadline and stable per-user I
   assert.equal(record._id, deadlineRecord('owner', first, calendar, new Date(to.getTime()+1000))._id);
   assert.notEqual(record._id, deadlineRecord('owner', second, calendar, to)._id);
   assert.notEqual(record._id, deadlineRecord('other', first, calendar, to)._id);
-  assert.ok(record.occurrenceId);
+  assert.equal(record.kind, 'timeCome');
+  assert.equal(record.targetType, 'recurringEvent');
+  assert.equal(record.targetId, task._id);
+  assert.equal(record.message, 'Team');
+  assert.match(record._id, /recurringEvent:.*@2026-11-25T09:00:00\.000Z:/);
 });
 test('calendar change recipients are unique current members and owner, excluding actor', () => {
   const members = [{ userId: 'editor' }, { userId: 'viewer' }, { userId: 'owner' }];
   assert.deepEqual(calendarRecipients(calendar, members, 'editor'), ['owner', 'viewer']);
   assert.deepEqual(calendarRecipients(calendar, members, 'owner'), ['editor', 'viewer']);
-  const deleted = changeRecord('viewer', calendar, 'event_deleted', task, 'change-id', to);
-  assert.equal(deleted.eventId, null);
+  const deleted = changeRecord('viewer', calendar, 'event_deleted', task, to);
+  assert.equal(deleted.kind, 'deleted');
+  assert.equal(deleted.targetId, null);
   assert.equal(deleted.title, task.title);
-  assert.equal(deleted.calendarName, 'Team');
+  assert.equal(deleted.message, 'Team');
+});
+test('change notification identifiers are deterministic and versioned by update timestamp', () => {
+  const changedEvent = { ...task, updatedAt: from };
+  const first = changeRecord('viewer', calendar, 'event_updated', changedEvent, to);
+  const repeat = changeRecord('viewer', calendar, 'event_updated', changedEvent, new Date(to.getTime() + 1000));
+  const nextVersion = changeRecord('viewer', calendar, 'event_updated', { ...changedEvent, updatedAt: to }, to);
+  assert.equal(first._id, repeat._id);
+  assert.notEqual(first._id, nextVersion._id);
+  assert.match(first._id, /^viewer:updated:event:event:/);
 });
 test('shared calendar changes persist for others only; private calendars send nothing', async () => {
   const writes = [];
@@ -115,7 +217,7 @@ test('shared calendar changes persist for others only; private calendars send no
   const service = mockService({ mongoose: {}, '../models/Notification': { updateOne: async (_, update) => writes.push(update.$setOnInsert) }, '../models/Calendar': {}, '../models/CalendarMember': { find: () => ({ select: () => ({ lean: async () => members }) }) }, '../models/Event': {}, '../config/logger': { warn: () => assert.fail('unexpected error') } });
   await service.notifyCalendarChange(calendar, 'editor', 'event_updated', task);
   assert.deepEqual(writes.map(n => n.userId), ['owner','viewer']);
-  assert.ok(writes.every(n => n.kind === 'event_updated' && n.eventId === task._id));
+  assert.ok(writes.every(n => n.kind === 'updated' && n.targetId === task._id && n.message === 'Team'));
   members = [];
   await service.notifyCalendarChange(calendar, 'owner', 'event_created', task);
   assert.equal(writes.length, 2);
@@ -128,5 +230,5 @@ test('deadline worker uses upcoming task window and skips inaccessible archived 
   await service.generateUpcomingDeadlines(to);
   assert.deepEqual(query.status.$in, ['todo', 'in_progress']);
   assert.deepEqual(writes.map(n => n.userId), ['owner','viewer']);
-  assert.ok(writes.every(n => n.kind === 'task_deadline'));
+  assert.ok(writes.every(n => n.kind === 'timeCome' && n.targetType === 'event'));
 });

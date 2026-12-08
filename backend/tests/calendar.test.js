@@ -210,9 +210,12 @@ test('calendar deletion removes its event records with other calendar data', asy
     '../models/CalendarMember': { deleteMany: async () => {}, findOne: async () => null },
     '../models/CalendarShareLink': { deleteMany: async () => {} },
     '../models/CalendarInvitation': { deleteMany: async () => {} },
-    '../models/Event': { deleteMany: async (filter) => { deletedEvents = filter; } },
+    '../models/Event': {
+      find: () => ({ select() { return this; }, lean: async () => [{ _id: 'calendar-event' }] }),
+      deleteMany: async (filter) => { deletedEvents = filter; },
+    },
     '../models/EventOccurrenceException': { deleteMany: async (filter) => { deletedExceptions = filter; } },
-    '../models/Notification': { deleteMany: async () => {} },
+    '../models/Notification': { updateMany: async (filter, update) => { assert.deepEqual(filter.targetId.$in, ['calendar-id', 'calendar-event']); assert.deepEqual(update, { $set: { targetId: null } }); } },
   });
   await service.deleteCalendarForUser('owner-id', 'calendar-id');
   assert.deepEqual(deletedEvents, { calendarId: 'calendar-id' });
