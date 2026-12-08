@@ -65,10 +65,8 @@ function validateSecretPair(idName, id, secretName, secret) {
 }
 
 const port = getInteger('PORT', process.env.PORT, 3000, { min: 1, max: 65535 });
-const frontendPort = getInteger('FRONTEND_PORT', process.env.FRONTEND_PORT, 5173, { min: 1, max: 65535 });
 const host = process.env.HOST || '0.0.0.0';
 const publicApiUrl = validateUrl('PUBLIC_API_URL', process.env.PUBLIC_API_URL || `http://localhost:${port}`);
-const frontendApiUrl = validateUrl('FRONTEND_API_URL', process.env.FRONTEND_API_URL || `${publicApiUrl}/api`);
 const mongodbUsername = getOptionalValue(process.env.MONGODB_USERNAME);
 const mongodbPassword = getOptionalValue(process.env.MONGODB_PASSWORD);
 const externalServiceClientId = getOptionalValue(process.env.EXTERNAL_SERVICE_CLIENT_ID);
@@ -116,10 +114,6 @@ const config = Object.freeze({
   rootEnvPath,
   logLevel,
   corsOrigins: getOrigins(process.env.CORS_ORIGIN),
-  frontend: {
-    port: frontendPort,
-    apiUrl: frontendApiUrl,
-  },
   documentation: {
     serverUrl: publicApiUrl,
   },
