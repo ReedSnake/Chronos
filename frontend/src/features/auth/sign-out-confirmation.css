@@ -22,8 +22,8 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--chronos-danger-soft);
-  color: var(--chronos-danger);
+  background: var(--chronos-background, #F1F5F9);
+  color: var(--chronos-ink);
 }
 .account-sign-out-confirmation h3 {
   margin: 0;
@@ -58,13 +58,13 @@
   border: 0;
   border-radius: 7px;
   padding: 8px 12px;
-  background: #E8EFF6;
+  background: var(--chronos-background, #F1F5F9);
   color: var(--chronos-ink);
   cursor: pointer;
 }
 .account-sign-out-actions .account-sign-out-confirm {
-  background: var(--chronos-danger);
-  color: white;
+  background: var(--chronos-accent, #F5BC5A);
+  color: var(--chronos-ink);
 }
 .account-sign-out-actions button:disabled { opacity: .55; cursor: default; }
 .account-sign-out-actions button:focus-visible { outline: 2px solid var(--chronos-ink); outline-offset: 2px; }

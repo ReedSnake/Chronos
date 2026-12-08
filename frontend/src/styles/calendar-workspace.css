@@ -211,8 +211,12 @@
 }
 
 .chrono-calendar .chrono-source input {
-  width: 14px;
-  height: 14px;
+  appearance: auto;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
   padding: 0;
   margin: 0;
   flex: none;
@@ -399,8 +403,13 @@
 }
 
 .chrono-calendar .chrono-filter-pop input[type=checkbox] {
-  width: 14px;
-  height: 14px;
+  appearance: auto;
+  box-sizing: border-box;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
   padding: 0;
   margin: 0;
 }

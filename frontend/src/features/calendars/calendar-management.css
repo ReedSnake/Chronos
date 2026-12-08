@@ -1503,3 +1503,10 @@
 .cm-page .cm-card-actions .cm-leave-button:hover:not(:disabled) {
   background: #fff1f1;
 }
+
+/* Shared confirmation colors: neutral cancel, amber leave, red delete. */
+.cm-delete-actions button { background: var(--chronos-background, #F1F5F9); }
+.cm-page .cm-leave-confirm .cm-delete-icon,
+.cm-dialog .cm-leave-confirm .cm-delete-icon { background: var(--chronos-background, #F1F5F9); color: var(--chronos-ink); }
+.cm-page .cm-leave-confirm .cm-delete-confirm-button,
+.cm-dialog .cm-leave-confirm .cm-delete-confirm-button { background: var(--chronos-accent, #F5BC5A); color: var(--chronos-ink); }

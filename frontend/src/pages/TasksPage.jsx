@@ -45,7 +45,6 @@ export function TasksPage() {
   const [data, setData] = useState(emptyData), [loading, setLoading] = useState(true), [error, setError] = useState(''), [reload, setReload] = useState(0);
   const [hidden,setHidden]=useLocalPreference(user?.id?'task-calendars:'+user.id:null,[]);
   const [category,setCategory]=useLocalPreference(user?.id?'task-category:'+user.id:null,'');
-  const [statusFilter,setStatusFilter]=useLocalPreference(user?.id?'task-status:'+user.id:null,'');
   const [sort,setSort]=useLocalPreference(user?.id?'task-sort:'+user.id:null,'due');
   const [overdue,setOverdue]=useState(false);
   const [menu,setMenu]=useState(null);
@@ -58,7 +57,7 @@ export function TasksPage() {
     return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape);};
   },[menu]);
   const [bulk,setBulk]=useState(false),[picked,setPicked]=useState([]),[bulkStatus,setBulkStatus]=useState('done'),[bulkDate,setBulkDate]=useState('');
-  useEffect(()=>{setPicked(old=>old.length?[]:old);},[hidden,category,statusFilter,overdue,boardRange]);
+  useEffect(()=>{setPicked(old=>old.length?[]:old);},[hidden,category,overdue,boardRange]);
   const [notice,notify,dismissNotice]=useNotice();
   const [mode, setMode] = useState(null), [selected, setSelected] = useState(null), [edit, setEdit] = useState(null), [calId, setCalId] = useState(''), [createStatus, setCreateStatus] = useState('todo');
   const [busy, setBusy] = useState(false), [drag, setDrag] = useState(null);
@@ -85,9 +84,9 @@ export function TasksPage() {
     return () => { alive = false; };
   }, [status, zone, from, to, reload, t]);
   const tasks = useMemo(() => {
-    const items=filterTasks(data.events,{hidden,category,status:statusFilter}).filter(e=>(!overdue||(e.status!=='done'&&Date.parse(e.deadline)<Date.now())));
+    const items=filterTasks(data.events,{hidden,category}).filter(e=>(!overdue||(e.status!=='done'&&Date.parse(e.deadline)<Date.now())));
     return sortBoardTasks(items,sort,locale);
-  },[data.events,hidden,category,statusFilter,overdue,sort,locale]);
+  },[data.events,hidden,category,overdue,sort,locale]);
   const categories = [...new Set(data.events.flatMap(e => e.categories || []))].sort();
   const editable = data.calendars.filter(canWriteTask);
   const calendar = data.calendars.find(c => c.id === (mode === 'create' ? calId : selected?.calendarId));
@@ -138,7 +137,7 @@ export function TasksPage() {
         });
         const savedDay = eventDayKey({ type: 'task', deadline: values.deadline }, zone);
         if (savedDay && (savedDay < from || savedDay > to)) setBoardRange({ from: shiftDate(savedDay,-30), to: shiftDate(savedDay,60) });
-        if (mode === 'create') { setHidden(old => old.filter(id => id !== calendar.id));  setCategory(''); setStatusFilter(''); }
+        if (mode === 'create') { setHidden(old => old.filter(id => id !== calendar.id));  setCategory('');  }
         setOverdue(false);
         setMode(null); setSelected(null); setEdit(null); setReload(n => n + 1);notify(t('ui.inline.pages.tasksPage.task-saved-38c908'));
       });
@@ -160,13 +159,12 @@ export function TasksPage() {
     });
   }
   const defaultRange=boardDateRange('default',today);
-  const filterCount=countBoardFilters({hidden:hidden.filter(id=>data.calendars.some(c=>c.id===id)),category,status:statusFilter,overdue,range:boardRange,defaultRange});
+  const filterCount=countBoardFilters({hidden:hidden.filter(id=>data.calendars.some(c=>c.id===id)),category,overdue,range:boardRange,defaultRange});
   function setDatePreset(preset){
     setOverdue(preset==='overdue');
-    if(preset==='overdue')setStatusFilter('');
     setBoardRange(boardDateRange(preset,today,user?.settings?.weekStartsOn));
   }
-  function resetFilters(){setCategory('');setHidden([]);setStatusFilter('');setDatePreset('default');}
+  function resetFilters(){setCategory('');setHidden([]);setDatePreset('default');}
   function toggleBulk(){if(busy)return;setMenu(null);setBulk(v=>!v);setPicked([]);}
   const tr=(key,values)=>t('ui.inline.pages.tasksPage.'+key,values);
   const selectedTasks=tasks.filter(e=>picked.includes(taskKey(e))&&canChange(e)&&!e.isRecurring);
@@ -215,7 +213,6 @@ export function TasksPage() {
                 {hidden.length>0&&<button type="button" className="tb-text-action" onClick={()=>setHidden([])}>{tr('all-calendars-0fae4d')}</button>}
               </fieldset>
               <fieldset><legend>{tr('category-d5f97f')}</legend><select aria-label={tr('category-d5f97f')} value={category} onChange={e=>setCategory(e.target.value)}><option value="">{tr('all-484217')}</option>{[...new Set([...categories,...(category?[category]:[])])].map(c=><option key={c} value={c}>{c}</option>)}</select></fieldset>
-              <fieldset><legend>{t('calendarView.event.status')}</legend><div className="tb-date-presets tb-status-presets">{['',...TASK_STATES].map(s=><button type="button" key={s||'all'} aria-pressed={statusFilter===s} onClick={()=>setStatusFilter(s)}>{s?t('statuses.'+s):tr('all-484217')}</button>)}</div></fieldset>
               <fieldset><legend>{tr('due-date-a42ba8')}</legend>
                 <div className="tb-date-presets">{['default','today','tomorrow','week','overdue'].map(preset=>{const range=boardDateRange(preset,today,user?.settings?.weekStartsOn);const active=preset==='overdue'?overdue:!overdue&&range.from===from&&range.to===to;return <button key={preset} type="button" aria-pressed={active} onClick={()=>setDatePreset(preset)}>{tr('datePreset.'+preset)}</button>;})}</div>
                 <div className="tb-date-range">

@@ -671,17 +671,10 @@ input[type="radio"] {
   accent-color: var(--chronos-ink);
 }
 
-*,
-*::before,
-*::after {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none;
-}
-
-*::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
+/* Keep scrollable content discoverable; individual panels can opt out locally. */
+:root {
+  scrollbar-width: thin;
+  scrollbar-color: #30303040 transparent;
 }
 
 .workspace-logo .chronos-logo-mark,

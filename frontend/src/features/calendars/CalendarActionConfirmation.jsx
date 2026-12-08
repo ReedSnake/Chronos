@@ -8,7 +8,7 @@ export function CalendarActionConfirmation({ id, action, name, busy, error, onCa
   const leaving = action === 'leave';
   useEffect(() => { cancelRef.current?.focus(); }, []);
 
-  return <section id={id} className="cm-delete-confirm" role="group" aria-labelledby={id + '-title'} aria-describedby={id + '-description'} aria-busy={busy} onKeyDown={event => {
+  return <section id={id} className={`cm-delete-confirm${leaving ? " cm-leave-confirm" : ""}`} role="group" aria-labelledby={id + '-title'} aria-describedby={id + '-description'} aria-busy={busy} onKeyDown={event => {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();

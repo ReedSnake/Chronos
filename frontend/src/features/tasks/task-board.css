@@ -173,9 +173,14 @@
   color: #303030;
 }
 
-.tb-source input {
-  width: 14px;
-  height: 14px;
+.tb-source input[type=checkbox] {
+  appearance: auto;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
   accent-color: #303030;
   flex: none;
   margin: 0;
@@ -870,9 +875,15 @@
 }
 
 .tb-filter-body .tb-source {
+  display: grid;
+  grid-template-columns: 16px 8px minmax(0, 1fr);
+  align-items: center;
   min-height: 30px;
   gap: 9px;
+  line-height: 1.4;
 }
+.tb-filter-body .tb-source input[type=checkbox] { justify-self: start; }
+.tb-filter-body { scrollbar-width: thin; }
 
 .tb-page .tb-filter-panel select,
 .tb-page .tb-filter-panel input:not([type=checkbox]) {

@@ -4,7 +4,6 @@ import { useRefreshOnFocus } from '../ui/useRefreshOnFocus';
 import { formatEventTime } from '../events/timeDisplay';
 import { MobileAgenda } from '../events/MobileAgenda';
 import { useMediaQuery } from '../ui/useMediaQuery';
-import { SkeletonRows, EmptyState } from '../ui/Feedback';
 import '../../styles/ux-final.css';
 import { EventQuickMenu } from '../events/EventQuickMenu';
 import { eventIdentity } from '../events/eventQuickModel';
@@ -25,9 +24,12 @@ import { EventDialog } from '../events/EventDialog';
 import { DayPlanner } from '../events/DayPlanner';
 import { MonthPlanner } from '../events/MonthPlanner';
 import { YearPlanner } from '../events/YearPlanner';
-import { yearRange, shiftYear } from '../events/yearModel';
+import { shiftYear } from '../events/yearModel';
+import { monthRange, viewRange, daysForMonth } from './calendarWorkspaceDates';
+import { FittedAgenda } from './FittedAgenda';
+import { useCalendarKeyboard } from './useCalendarKeyboard';
 import { CALENDAR_VIEWS, readCalendarView, saveCalendarView } from '../events/calendarViewPreference';
-import { CalendarEventActionsProvider, CalendarEventButton, EventSymbol, EventStatus } from '../events/CalendarEventActions';
+import { CalendarEventActionsProvider, CalendarEventButton, EventSymbol } from '../events/CalendarEventActions';
 import { CalendarOverview } from '../events/CalendarOverview';
 import { PlannerGrid, shiftDay, weekDays } from '../events/PlannerGrid';
 import { TablerIcon as Icon } from '../../components/layout/TablerIcon';
@@ -46,64 +48,6 @@ import { getUserTimeZone } from '../../utils/timeZone';
 function calendarRoleLabel(t, role) {
   const key = `calendarRoles.${role}`;
   return t(key) === key ? role : t(key);
-}
-
-const pad = (value) => String(value).padStart(2, '0');
-function monthRange(date) {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  return {
-    from: `${year}-${pad(month + 1)}-01`,
-    to: `${year}-${pad(month + 1)}-${pad(new Date(year, month + 1, 0).getDate())}`,
-  };
-}
-
-function viewRange(day, view, startsOn) {
-  if (view === 'year') return yearRange(day);
-  if (['month', 'agenda'].includes(view)) {
-    return monthRange(new Date(Number(day.slice(0,4)), Number(day.slice(5,7))-1, 1));
-  }
-  const days = ['week', 'overview'].includes(view) ? weekDays(day, startsOn) : [day];
-  return { from: days[0], to: days[days.length - 1] };
-}
-
-function daysForMonth(month, startsOn = 'monday') {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const firstWeekday = (new Date(year, monthIndex, 1).getDay() + (startsOn === 'sunday' ? 0 : 6)) % 7;
-  const days = Array.from({ length: firstWeekday }, () => null);
-  for (let day = 1; day <= new Date(year, monthIndex + 1, 0).getDate(); day += 1) {
-    days.push({ day, key: `${year}-${pad(monthIndex + 1)}-${pad(day)}` });
-  }
-  while (days.length % 7) days.push(null);
-  return days;
-}
-
-function FittedAgenda({eventsByDay,locale,t,zone,timeFormat,onSelect,typeName,loading}) {
-  const listRef=useRef(null);
-  const [capacity,setCapacity]=useState(8);
-  const [page,setPage]=useState(0);
-  useEffect(()=>{
-    const el=listRef.current;
-    if(!el)return;
-    const measure=()=>setCapacity(Math.max(1,Math.floor(el.clientHeight/56)));
-    measure();
-    if(typeof ResizeObserver==='undefined')return;
-    const observer=new ResizeObserver(measure);
-    observer.observe(el);
-    return()=>observer.disconnect();
-  },[]);
-  const entries=Object.entries(eventsByDay).sort(([a],[b])=>a.localeCompare(b)).flatMap(([date,items])=>items.slice().sort((a,b)=>String(a.startsAt||a.deadline||a.remindAt||a.date).localeCompare(String(b.startsAt||b.deadline||b.remindAt||b.date))).map(event=>({date,event})));
-  const pages=Math.max(1,Math.ceil(entries.length/capacity));
-  const current=Math.min(page,pages-1);
-  useEffect(()=>setPage(0),[eventsByDay]);
-  return <div className="fitted-agenda">
-    <div className="fitted-agenda-list" ref={listRef}>
-      {loading?<SkeletonRows count={3} label={t('common.loading')}/>:!entries.length&&<EmptyState title={t('calendarView.noEvents')}/>}
-      {!loading&&entries.slice(current*capacity,(current+1)*capacity).map(({date,event:e})=><CalendarEventButton event={e} key={date+':'+e.calendarId+':'+(e.occurrenceId||e.id)} className="chrono-agenda-event" onClick={()=>onSelect(e)}><span className="agenda-clock"><strong>{e.type==='holiday'?(t('ui.calendarWorkspace.allDay')):formatEventTime(e.deadline||e.remindAt||e.startsAt,locale,zone,timeFormat)}</strong><small>{new Date(date+'T12:00:00Z').toLocaleDateString(locale,{day:'numeric',month:'short',timeZone:'UTC'})}</small></span><span className={'agenda-track '+e.type+(e.status==='done'?' done':'')}><i/></span><EventSymbol event={e}/><span className="agenda-description"><strong>{e.title}</strong><small>{e.calendarName} · {typeName(e.type)}</small></span><EventStatus event={e}/></CalendarEventButton>)}
-    </div>
-    <div className="fitted-agenda-pages"><button type="button" disabled={current===0} aria-label={t('ui.calendarWorkspace.previousPage')} onClick={()=>setPage(current-1)}><Icon name="chevron-left" size={16}/></button><span>{current+1} / {pages}</span><button type="button" disabled={current+1>=pages} aria-label={t('ui.calendarWorkspace.nextPage')} onClick={()=>setPage(current+1)}><Icon name="chevron-right" size={16}/></button></div>
-  </div>;
 }
 
 export function CalendarWorkspace({
@@ -348,18 +292,7 @@ export function CalendarWorkspace({
   const plannerLabel=plannerDays.map(d=>new Date(d+'T12:00:00Z').toLocaleDateString(locale,{month:'short',day:'numeric',timeZone:'UTC'}));
   const viewLabels={overview:t('ui.calendarWorkspace.overview'),day:t('ui.calendarWorkspace.day'),week:t('ui.calendarWorkspace.week'),month:t('calendarView.view.month'),year:t('calendarView.view.year'),agenda:t('calendarView.view.agenda')};
 
-  useEffect(()=>{
-    if(!calendar||loading||!accessReady)return;
-    const key=e=>{
-      if(e.defaultPrevented||e.altKey||e.repeat||busy||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
-      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='v'&&clipboard.current&&canEdit){e.preventDefault();void duplicate(clipboard.current,day);return;}
-      if(e.metaKey||e.ctrlKey)return;
-      if(e.key.toLowerCase()==='n'&&canEdit){e.preventDefault();openCreate();}
-      else if(e.key.toLowerCase()==='t'){e.preventDefault();setMonthSelectionActive(false);setPlannerDate(eventDayKey({startsAt:new Date()},zone));}
-      else if(['1','2','3','4','5','6'].includes(e.key)){e.preventDefault();switchView(CALENDAR_VIEWS[Number(e.key)-1]);}
-    };
-    window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
-  },[accessReady,calendar,loading,day,eventView,canEdit,startsOn,busy,zone,allEvents]);
+  useCalendarKeyboard({accessReady,calendar,loading,day,eventView,canEdit,startsOn,busy,zone,allEvents,clipboard,duplicate,openCreate,setMonthSelectionActive,setPlannerDate,switchView});
   if (status === 'loading' || loading) return <PageTemplate><BlobMascot mood="loading" compact /><p role="status">{t('common.loading')}</p></PageTemplate>;
   if (!publicView && status !== 'authenticated') return <PageTemplate><p>{t('calendarView.signInBefore')}<Link to={localizedPath('/login')}>{t('common.signIn')}</Link>{t('calendarView.signInAfter')}</p></PageTemplate>;
 
