@@ -85,7 +85,7 @@ export function CommandMenu({ user }) {
       <div id={id} role="listbox" ref={list} aria-label={t('ui.inline.features.ui.commandMenu.results-d397a3')}>
         {!loading && options.map((event, index) => <button type="button" tabIndex={-1} role="option" id={id + '-' + index} aria-selected={index === active} key={event.calendarId + ':' + (event.occurrenceId || event.id)} onPointerMove={() => setActive(index)} onPointerDown={e => e.preventDefault()} onClick={() => choose(event)}>
           <Icon name={event.type === 'task' ? 'checkbox' : event.type === 'reminder' ? 'bell' : event.type === 'holiday' ? 'calendar' : 'calendar-event'} size={18}/>
-          <span><strong>{event.title}</strong><small>{t(`calendarView.type.${event.type}`)} · {event.calendarName} · {eventDateLabel(event, locale, zone, user.settings?.timeFormat || '24h')}</small></span>
+          <span><strong>{event.title}</strong><small>{event.type === 'holiday' && event.internationalName && event.internationalName.trim().toLowerCase() !== event.title?.trim().toLowerCase() && <>{event.internationalName} · </>}{t(`calendarView.type.${event.type}`)} · {event.calendarName} · {eventDateLabel(event, locale, zone, user.settings?.timeFormat || '24h')}</small></span>
         </button>)}
       </div>
     </div>}

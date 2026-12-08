@@ -59,3 +59,12 @@ test('event search matches only the title, ignoring case and surrounding whitesp
   assert.equal(matchesEvent({title:'Reminder'},'remind'),true);
   assert.equal(matchesEvent({},'anything'),false);
 });
+
+
+test('holiday search matches local and international names, but not unrelated event fields', () => {
+  const holiday = { type: 'holiday', title: 'Різдво', internationalName: 'Christmas Day' };
+  for (const query of ['christmas', '  CHRISTMAS DAY ', 'різд']) assert.equal(matchesEvent(holiday, query), true);
+  assert.equal(matchesEvent(holiday, 'holiday'), false);
+  assert.equal(matchesEvent({ ...holiday, type: 'task' }, 'christmas'), false);
+  assert.equal(matchesEvent({ type: 'holiday', title: 'Різдво', internationalName: null }, 'christmas'), false);
+});

@@ -10,7 +10,7 @@ function mockService(Event, getUserCalendarAccess) {
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(require('node:path').dirname(filename));
   const replacements = {
-    '../models/Event': Event, '../models/Calendar': {}, '../models/EventOccurrenceException': {},
+    '../models/Event': Event, '../models/Calendar': {}, '../models/EventOccurrenceException': {}, '../models/Notification': {},
     './holidayService': {}, './notificationService': {}, './calendarService': { getUserCalendarAccess },
   };
   const prior = Module._load;
@@ -41,7 +41,8 @@ test('title search enforces access and escapes regex special characters without 
   const filters = validateEventFilters({ title: '(a).*', limit: '30' }, { allowTargetUserId: true });
   const result = await service.listCalendarEvents('user', 'cal', filters);
   assert.deepEqual(calls[0], ['access', ['user', 'cal', 'viewer']]);
-  assert.deepEqual(calls[1][1], { calendarId: 'cal', title: { $regex: '\\(a\\)\\.\\*', $options: 'i' } });
+  const nameMatch = { $regex: '\\(a\\)\\.\\*', $options: 'i' };
+  assert.deepEqual(calls[1][1], { calendarId: 'cal', $or: [{ title: nameMatch }, { type: 'holiday', internationalName: nameMatch }] });
   assert.equal(result.events[0].id, 'task-id');
   assert.equal(result.pagination.total, 1);
   const denied = mockService({ find() { assert.fail('must not query without access'); } }, async () => { throw Error('denied'); });
@@ -60,7 +61,30 @@ test('type keyword search is validated and matches title OR type within the auth
   };
   const service = mockService(Event, async () => ({ calendar: {} }));
   const result = await service.listCalendarEvents('user', 'cal', filters);
-  const expected = { calendarId: 'cal', $or: [{ title: { $regex: 'Task', $options: 'i' } }, { type: { $in: ['task'] } }], type: { $in: ['task', 'reminder'] } };
+  const expected = { calendarId: 'cal', $or: [{ title: { $regex: 'Task', $options: 'i' } }, { type: 'holiday', internationalName: { $regex: 'Task', $options: 'i' } }, { type: { $in: ['task'] } }], type: { $in: ['task', 'reminder'] } };
   assert.deepEqual(calls, [expected, expected]);
   assert.equal(result.events[0].title, 'Buy milk');
+});
+
+
+test('holiday names are searchable in either language, within the authorized calendar', async () => {
+  const records = [
+    { _id: 'holiday', calendarId: 'cal', type: 'holiday', title: 'Різдво', internationalName: 'Christmas Day' },
+    { _id: 'other', calendarId: 'other-cal', type: 'holiday', title: 'Різдво', internationalName: 'Christmas Day' },
+    { _id: 'task', calendarId: 'cal', type: 'task', title: 'Other', internationalName: 'Christmas Day' },
+  ];
+  const matching = query => records.filter(record => record.calendarId === query.calendarId && query.$or.some(clause => Object.entries(clause).every(([key, value]) => value.$regex !== undefined ? new RegExp(value.$regex, value.$options).test(record[key] ?? '') : record[key] === value)));
+  const Event = {
+    find(query) { return { sort() { return this; }, skip() { return this; }, limit() { return this; }, lean: async () => matching(query) }; },
+    countDocuments: async query => matching(query).length,
+  };
+  for (const calendar of [{}, { isHolidayCalendar: true, color: '#123456' }]) {
+    const service = mockService(Event, async () => ({ calendar }));
+    for (const title of ['christmas', 'CHRISTMAS DAY', 'різд']) {
+      const result = await service.listCalendarEvents('user', 'cal', validateEventFilters({ title }, { allowTargetUserId: true }));
+      assert.deepEqual(result.events.map(event => event.id), ['holiday']);
+      assert.equal(result.events[0].internationalName, 'Christmas Day');
+      assert.equal(result.pagination.total, 1);
+    }
+  }
 });

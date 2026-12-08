@@ -49,9 +49,13 @@ export function updateAgendaRange(current, field, value) {
   return next.from === current.from && next.to === current.to ? current : next;
 }
 
-// Match a literal fragment of the event title, independent of case.
+// Holidays can be found by their local title or international name.
+export function eventSearchNames(event) {
+  return [event.title, ...(event.type === 'holiday' ? [event.internationalName] : [])]
+    .map(name => String(name ?? '').trim().toLowerCase()).filter(Boolean);
+}
+
 export function matchesEvent(event, query) {
-  const text = String(event.title ?? '').toLowerCase();
   const term = String(query ?? '').trim().toLowerCase();
-  return Boolean(term) && text.includes(term);
+  return Boolean(term) && eventSearchNames(event).some(name => name.includes(term));
 }

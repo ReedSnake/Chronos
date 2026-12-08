@@ -1,4 +1,4 @@
-import { matchesEvent } from '../events/calendarInteractions.js';
+import { eventSearchNames, matchesEvent } from '../events/calendarInteractions.js';
 
 // Match the names shown in the event-type selector in either supported language.
 const TYPE_KEYWORDS = {
@@ -35,7 +35,10 @@ export async function searchEventsByTitle(service, title) {
   }
   if (active.length && failed === active.length) throw new Error('Search failed');
   const normalized = query.toLowerCase();
-  const rank = event => String(event.title ?? '').toLowerCase() === normalized ? 0 : String(event.title ?? '').toLowerCase().startsWith(normalized) ? 1 : 2;
+  const rank = event => {
+    const names = eventSearchNames(event);
+    return names.includes(normalized) ? 0 : names.some(name => name.startsWith(normalized)) ? 1 : 2;
+  };
   events.sort((a, b) => rank(a) - rank(b) || Date.parse(b.startsAt) - Date.parse(a.startsAt));
   return { events: events.slice(0, 30), failed };
 }

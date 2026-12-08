@@ -131,12 +131,16 @@ async function listEvents(calendarId, filters, timeZone = 'UTC', holidayCalendar
 async function listCalendarEvents(userId, calendarId, filters) {
   const { calendar } = await getUserCalendarAccess(userId, calendarId, 'viewer');
   if (filters.title) {
-    // Search saved records by literal title fragment or recognized event type, without date limits.
+    // Search saved records by either holiday name, event title, or recognized type, without date limits.
     const escaped = filters.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const titleMatch = { title: { $regex: escaped, $options: 'i' } };
+    const nameMatch = { $regex: escaped, $options: 'i' };
     const query = {
       calendarId,
-      ...(filters.searchTypes?.length ? { $or: [titleMatch, { type: { $in: filters.searchTypes } }] } : titleMatch),
+      $or: [
+        { title: nameMatch },
+        { type: 'holiday', internationalName: nameMatch },
+        ...(filters.searchTypes?.length ? [{ type: { $in: filters.searchTypes } }] : []),
+      ],
       ...(filters.types.length ? { type: { $in: filters.types } } : {}),
       ...(filters.categories.length ? { categories: { $in: filters.categories } } : {}),
     };
