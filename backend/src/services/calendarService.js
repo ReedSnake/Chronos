@@ -136,10 +136,15 @@ async function updateCalendarForUser(userId, calendarId, values) {
 }
 
 async function removeCalendarData(calendarId) {
+  const events = await Event.find({ calendarId }).select('_id').lean();
+  const targetIds = [calendarId, ...events.map((event) => event._id)];
+  await Notification.updateMany({
+    targetType: { $in: ['calendar', 'event', 'reminder', 'recurringEvent'] },
+    targetId: { $in: targetIds },
+  }, { $set: { targetId: null } });
   await CalendarMember.deleteMany({ calendarId });
   await CalendarShareLink.deleteMany({ calendarId });
   await CalendarInvitation.deleteMany({ calendarId });
-  await Notification.deleteMany({ calendarId });
   await EventOccurrenceException.deleteMany({ calendarId });
   await Event.deleteMany({ calendarId });
   const deleted = await Calendar.deleteOne({ _id: calendarId });

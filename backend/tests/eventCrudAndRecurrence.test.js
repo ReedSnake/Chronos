@@ -23,6 +23,7 @@ function loadWithMocks(relativePath, replacements) {
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
   replacements = {
+    '../models/Notification': { updateMany: async () => {} },
     '../models/EventOccurrenceException': {
       find: () => ({ select() { return this; }, lean: async () => [] }),
       findOne: () => ({ lean: async () => null }),
@@ -147,12 +148,14 @@ test('occurrence updates and deletes persist exceptions without mutating the par
   };
   const exceptionWrites = [];
   const notifications = [];
+  const targetClears = [];
   let exception = null;
   const eventQuery = {
     select: async () => series,
     then: (resolve) => Promise.resolve(series).then(resolve),
   };
   const service = loadWithMocks('../src/services/eventService.js', {
+    '../models/Notification': { updateMany: async (...args) => targetClears.push(args) },
     '../models/Event': {
       findOne: () => eventQuery,
       findOneAndDelete: async () => series,
@@ -192,16 +195,22 @@ test('occurrence updates and deletes persist exceptions without mutating the par
 
   await service.deleteCalendarEvent('owner', CALENDAR, EVENT_ID, occurrence, 'occurrence');
   assert.equal(exceptionWrites[1].update.$set.isCancelled, true);
+  assert.deepEqual(targetClears[0][0].targetType, { $in: ['event', 'reminder', 'recurringEvent'] });
+  assert.equal(targetClears[0][0].targetId, EVENT_ID);
+  assert.equal(new RegExp(targetClears[0][0]._id.$regex).test(`user:timeCome:recurringEvent:${occurrence.occurrenceId}:123`), true);
+  assert.deepEqual(targetClears[0][1], { $set: { targetId: null } });
   assert.deepEqual(notifications.map((call) => call[2]), ['event_updated', 'event_deleted']);
 });
 
 test('CRUD checks editor/viewer permissions and scopes events to the selected calendar', async () => {
   const calls = [];
   const changes = [];
+  const targetClears = [];
   let eventExists = true;
   let actorRole = 'editor';
   const stored = { _id: EVENT_ID, calendarId: CALENDAR, createdByUserId: 'u', type: 'task', title: 'Draft', deadline: new Date('2026-12-01T10:00:00Z'), startsAt: new Date('2026-12-01T10:00:00Z'), attendees: [], set(values) { Object.assign(this, values); }, isModified: () => true, save: async () => { calls.push('saved'); } };
   const service = loadWithMocks('../src/services/eventService.js', {
+    '../models/Notification': { updateMany: async (...args) => targetClears.push(args) },
     './notificationService': { notifyCalendarChange: async (calendar, actor, kind) => changes.push(kind) },
     '../models/Event': {
       create: async (values) => ({ _id: EVENT_ID, ...values }),
@@ -224,6 +233,10 @@ test('CRUD checks editor/viewer permissions and scopes events to the selected ca
   actorRole = 'admin';
   await service.deleteCalendarEvent('u', CALENDAR, EVENT_ID);
   assert.deepEqual(calls.at(-1), { _id: EVENT_ID, calendarId: CALENDAR });
+  assert.deepEqual(targetClears[0], [
+    { targetType: { $in: ['event', 'reminder', 'recurringEvent'] }, targetId: EVENT_ID },
+    { $set: { targetId: null } },
+  ]);
   assert.deepEqual(changes, ['event_created', 'event_updated', 'event_deleted']);
   eventExists = false;
   await assert.rejects(service.getCalendarEvent('u', CALENDAR, EVENT_ID), (error) => error.code === 'EVENT_NOT_FOUND');

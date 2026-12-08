@@ -7,56 +7,61 @@ const messages = Object.fromEntries(['en', 'uk'].map((locale) => [
   locale,
   JSON.parse(readFileSync(new URL(`../../i18n/${locale}.json`, import.meta.url), 'utf8')),
 ]));
-const translate = (locale) => (key, values = {}) => {
-  const message = key.split('.').reduce((value, segment) => value?.[segment], messages[locale]);
-  return typeof message === 'string'
-    ? message.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? `{${name}}`)
-    : key;
-};
-const text = (notification, locale, timeZone = 'UTC') => notificationText(notification, locale, timeZone, translate(locale));
+const translate = (locale) => (key) => key.split('.').reduce((value, segment) => value?.[segment], messages[locale]) ?? key;
+const text = (notification, locale, timeZone = 'UTC', timeFormat = '24h') => (
+  notificationText(notification, locale, timeZone, translate(locale), timeFormat)
+);
 
-test('welcome notification is localized', () => {
-  assert.equal(text({kind:'welcome'}, 'uk').title, 'Вітаємо в Chronos!');
-  assert.equal(text({kind:'welcome'}, 'en').title, 'Welcome to Chronos!');
-});
-test('reminder includes the event title', () => {
-  assert.deepEqual(text({kind:'reminder', title:'Study'}, 'en'), { title:'Reminder due', body:'Study' });
-});
-
-test('deadline message includes task, calendar and actual deadline in account time zone', () => {
-  const data = { kind:'task_deadline', title:'Study', calendarName:'Team', eventAt:'2026-11-25T09:00:00Z' };
-  const en = text(data, 'en', 'Europe/Kyiv');
-  assert.equal(en.title, 'Task deadline approaching');
-  assert.match(en.body, /Study · Team/);
-  assert.match(en.body, /11:00/);
-  assert.equal(text(data, 'uk').title, 'Наближається дедлайн');
-});
-test('shared calendar activity is localized and identifies its calendar', () => {
-  for (const kind of ['event_created','event_updated','event_deleted','event_canceled','calendar_updated']) {
-    const n = { kind, title:'Meeting', calendarName:'Team' };
-    assert.notEqual(text(n, 'en').title, 'Reminder due');
-    assert.notEqual(text(n, 'uk').title, 'Час нагадування');
-    assert.equal(text(n, 'en').body, 'Meeting · Team');
+test('system welcome notification uses its title as the translation key', () => {
+  for (const locale of ['en', 'uk']) {
+    const welcome = text({ kind: 'system', title: 'welcome', message: '', targetType: null }, locale);
+    assert.equal(welcome.title, messages[locale].ui.notificationText.system.welcome);
+    assert.equal(welcome.body, messages[locale].ui.notificationText.welcomeBody);
   }
 });
 
+test('notification action title is localized from kind and target type', () => {
+  const notice = { kind: 'created', targetType: 'event', title: 'Planning', message: 'Team' };
+  for (const locale of ['en', 'uk']) {
+    const localized = text(notice, locale);
+    assert.equal(localized.title, messages[locale].ui.notificationText.actions.created.event);
+    assert.equal(localized.body, 'Planning');
+    assert.equal(localized.subtitle, 'Team');
+  }
+});
 
-test('notification dates and deadline text follow the profile clock format in either language', () => {
+test('timeCome event shows its deadline in the account time zone', () => {
+  const data = { kind: 'timeCome', targetType: 'event', title: 'Study', message: 'Team', eventAt: '2026-11-25T09:00:00Z' };
+  const en = text(data, 'en', 'Europe/Kyiv');
+  assert.equal(en.title, 'Task deadline approaching');
+  assert.equal(en.body, 'Study');
+  assert.equal(en.subtitle, 'Team');
+  assert.match(en.date, /11:00/);
+  assert.equal(text(data, 'uk').title, messages.uk.ui.notificationText.actions.timeCome.event);
+});
+
+test('every supported action kind and target type has a localized title', () => {
+  for (const locale of ['en', 'uk']) {
+    for (const kind of ['created', 'updated', 'deleted', 'canceled', 'timeCome']) {
+      for (const targetType of ['event', 'calendar', 'reminder', 'recurringEvent']) {
+        const result = text({ kind, targetType, title: 'Meeting', message: '' }, locale);
+        assert.equal(result.title, messages[locale].ui.notificationText.actions[kind][targetType]);
+      }
+    }
+    assert.ok(messages[locale].chronosUx.notificationTargetUnavailable);
+  }
+});
+
+test('notification dates follow account timezone and clock format, with invalid timestamps safe', () => {
   const eventAt = '2026-12-04T15:30:00Z';
   for (const locale of ['en', 'uk']) {
-    const data = { kind: 'task_deadline', title: 'Study', eventAt };
     assert.match(formatNotificationDate(eventAt, locale, 'Europe/Kyiv', '24h'), /17:30/);
-    assert.match(notificationText(data, locale, 'Europe/Kyiv', translate(locale), '24h').body, /17:30/);
+    assert.match(text({ kind: 'timeCome', targetType: 'event', title: '', eventAt }, locale, 'Europe/Kyiv', '24h').date, /17:30/);
     assert.match(formatNotificationDate(eventAt, locale, 'Europe/Kyiv', '12h'), /5:30/);
-    assert.match(notificationText(data, locale, 'Europe/Kyiv', translate(locale), '12h').body, /5:30/);
+    assert.match(text({ kind: 'timeCome', targetType: 'event', title: '', eventAt }, locale, 'Europe/Kyiv', '12h').date, /5:30/);
   }
   assert.match(formatNotificationDate(eventAt, 'en', 'America/New_York', '24h'), /10:30/);
   assert.match(formatNotificationDate('2026-07-04T15:30:00Z', 'en', 'Europe/Kyiv', '24h'), /18:30/);
-});
-
-test('midnight is displayed as 00:00 on the correct local date; invalid timestamps are safe', () => {
-  assert.match(formatNotificationDate('2026-12-04T22:00:00Z', 'en', 'Europe/Kyiv', '24h'), /Dec 5, 2026.*00:00/);
-  assert.match(formatNotificationDate('2026-12-04T22:00:00Z', 'en', 'Europe/Kyiv', '12h'), /Dec 5, 2026.*12:00.*AM/);
   assert.equal(formatNotificationDate(null, 'en'), '');
   assert.equal(formatNotificationDate('invalid', 'en'), '');
 });

@@ -2,6 +2,7 @@ const { listHolidays, getHoliday } = require('./holidayService');
 const Calendar = require('../models/Calendar');
 const Event = require('../models/Event');
 const EventOccurrenceException = require('../models/EventOccurrenceException');
+const Notification = require('../models/Notification');
 const AppError = require('../utils/AppError');
 const { notifyCalendarChange } = require('./notificationService');
 const { getUserCalendarAccess } = require('./calendarService');
@@ -159,6 +160,11 @@ async function listSharedCalendarEvents(link, filters) {
 }
 
 function missing() { return new AppError('Event not found', 404, 'EVENT_NOT_FOUND'); }
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function handleEventValidationError(error) {
   if (error?.name === 'VersionError') throw new AppError('Event changed; reload and try again', 409, 'EVENT_CHANGED');
   if (['ValidationError', 'CastError'].includes(error?.name)) {
@@ -264,7 +270,7 @@ async function updateCalendarEvent(userId, calendarId, eventId, validateValues, 
       if (error?.code === 11000) throw new AppError('Event occurrence changed; reload and try again', 409, 'EVENT_CHANGED');
       handleEventValidationError(error);
     }
-    const updatedOccurrence = { ...currentOccurrence, ...saved.overrides };
+    const updatedOccurrence = { ...currentOccurrence, ...saved.overrides, updatedAt: saved.updatedAt };
     await notifyCalendarChange(calendar, userId, 'event_updated', updatedOccurrence);
     return eventResponse(updatedOccurrence);
   }
@@ -315,11 +321,20 @@ async function deleteCalendarEvent(userId, calendarId, eventId, occurrence = nul
       handleEventValidationError(error);
     }
     const deletedOccurrence = occurrenceAt(event, occurrence.occurrenceStartAt, 'UTC');
+    await Notification.updateMany({
+      targetType: { $in: ['event', 'reminder', 'recurringEvent'] },
+      targetId: eventId,
+      _id: { $regex: `:${escapeRegExp(deletedOccurrence.occurrenceId)}:\\d+$` },
+    }, { $set: { targetId: null } });
     await notifyCalendarChange(calendar, userId, 'event_deleted', deletedOccurrence);
     return;
   }
   const deleted = await Event.findOneAndDelete({ _id: eventId, calendarId });
   if (!deleted) throw missing();
+  await Notification.updateMany({
+    targetType: { $in: ['event', 'reminder', 'recurringEvent'] },
+    targetId: eventId,
+  }, { $set: { targetId: null } });
   await EventOccurrenceException.deleteMany({ calendarId, eventId });
   await notifyCalendarChange(calendar, userId, 'event_deleted', deleted);
 }

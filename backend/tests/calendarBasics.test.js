@@ -182,8 +182,11 @@ test('only the calendar owner can delete an ordinary calendar', async () => {
     },
     '../models/CalendarShareLink': { deleteMany: async () => {} },
     '../models/CalendarInvitation': { deleteMany: async () => {} },
-    '../models/Event': { deleteMany: async () => {} },
-    '../models/Notification': { deleteMany: async () => {} },
+    '../models/Event': {
+      find: () => ({ select() { return this; }, lean: async () => [{ _id: 'team-event' }] }),
+      deleteMany: async () => {},
+    },
+    '../models/Notification': { updateMany: async (filter, update) => { assert.deepEqual(filter.targetId.$in, ['team', 'team-event']); assert.deepEqual(update, { $set: { targetId: null } }); } },
     './personalCalendarService': {},
     './notificationService': { notifyCalendarChange: async () => {} },
   });

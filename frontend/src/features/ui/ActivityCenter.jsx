@@ -25,6 +25,7 @@ export function ActivityCenter({user,onClose,notifications}){
   const [filter,setFilter]=useState('all');
   const [refreshing,setRefreshing]=useState(false);
   const [marking,setMarking]=useState(false);
+  const [targetMessage,setTargetMessage]=useState('');
   const refreshingLock=useRef(false);
   async function refreshAll(){
     if(refreshingLock.current)return;
@@ -33,6 +34,10 @@ export function ActivityCenter({user,onClose,notifications}){
     finally { refreshingLock.current=false;setRefreshing(false); }
   }
   function closePanel(){onClose();panel.current?.closest('.notification-anchor')?.querySelector('.workspace-notifications')?.focus();}
+  function occurrenceFromId(id){
+    const match=String(id).match(/^[^:]+:[^:]+:[^:]+:(.*):\d+$/);
+    return match?.[1]?.includes('@')?match[1]:null;
+  }
   async function markAll(){
     if(marking)return;
     setMarking(true);
@@ -58,13 +63,46 @@ export function ActivityCenter({user,onClose,notifications}){
   },[today,zone,refresh]);
   function go(path){onClose();navigate(path);}
   async function openNotification(n){
-    if(!n.readAt && !(await notifications.markRead(n.id)))return;
-    if(n.calendarId){
-      const path=localizedPath('/calendars/view/'+encodeURIComponent(n.calendarId));
-      if(n.eventId){
+    setTargetMessage('');
+    if(!n.read && !(await notifications.markRead(n.id)))return;
+    if(n.targetType&&!n.targetId){
+      setTargetMessage(t('chronosUx.notificationTargetUnavailable'));
+      return;
+    }
+    if(!n.targetType)return;
+    try{
+      let calendarId=n.targetId;
+      if(n.targetType!=='calendar'){
+        const {calendars=[]}=await applicationContainer.calendarService.list();
+        const ordered=[...calendars].sort((a,b)=>Number(b.name===n.message)-Number(a.name===n.message));
+        calendarId=null;
+        const occurrenceId=occurrenceFromId(n.id);
+        for(const calendar of ordered){
+          try{
+            await applicationContainer.calendarService.getEvent(calendar.id,n.targetId,occurrenceId);
+            calendarId=calendar.id;
+            break;
+          }catch(error){
+            if(error.statusCode!==404)throw error;
+          }
+        }
+        if(!calendarId){
+          setTargetMessage(t('chronosUx.notificationTargetUnavailable'));
+          return;
+        }
+      }else{
+        await applicationContainer.calendarService.get(calendarId);
+      }
+      const path=localizedPath('/calendars/view/'+encodeURIComponent(calendarId));
+      if(n.targetType==='calendar')go(path);
+      else{
         const day=eventDayKey({startsAt:n.eventAt||n.dueAt},zone);
-        go(path+'?date='+encodeURIComponent(day)+'&event='+encodeURIComponent(n.occurrenceId||n.eventId));
-      }else go(path);
+        go(path+'?date='+encodeURIComponent(day)+'&event='+encodeURIComponent(occurrenceFromId(n.id)||n.targetId));
+      }
+    }catch(error){
+      setTargetMessage(error.statusCode===404
+        ?t('chronosUx.notificationTargetUnavailable')
+        :l('could-not-update-notifications-d5b613'));
     }
   }
   const sorted=upcomingReminders(data.events,notifications.notifications,now);
@@ -93,15 +131,17 @@ export function ActivityCenter({user,onClose,notifications}){
         <div className="activity-empty activity-error" role="alert"><Icon name="bell" size={26}/><strong>{errorMessage}</strong><button type="button" onClick={()=>void refreshAll()}>{t('common.retry')}</button></div>:
         <>
           {notifications.error&&<p className="activity-inline-error" role="alert">{errorMessage}</p>}
+          {targetMessage&&<p className="activity-inline-error" role="alert">{targetMessage}</p>}
           {!groups.length?<div className="activity-empty" role="status"><Icon name="bell" size={28}/><strong>{emptyLabel}</strong>{filter==='all'&&<small>{t('chronosUx.inboxEmptyHint')}</small>}</div>:
           groups.map(group=><section key={group.key} className="activity-group" aria-label={groupLabels[group.key]}>
             <h3>{groupLabels[group.key]}</h3>
             {group.items.map(n=>{
               const message=notificationText(n,locale,zone,t,user.settings?.timeFormat);
-              return <button key={n.id} type="button" className={'activity-row'+(!n.readAt?' is-unread':'')} onClick={()=>void openNotification(n)}>
-                <span className="activity-row-icon"><Icon name={n.kind==='welcome'?'clock':n.kind==='task_deadline'?'checkbox':'bell'} size={18}/></span>
-                <span className="activity-row-copy"><strong>{message.title}</strong><span>{message.body}</span><small>{formatNotificationDate(n.dueAt,locale,zone,user.settings?.timeFormat)}</small></span>
-                {!n.readAt&&<i className="notification-unread-dot" aria-label={l('unread-86f772')}/>}
+              const time=message.date||formatNotificationDate(n.dueAt,locale,zone,user.settings?.timeFormat);
+              return <button key={n.id} type="button" className={'activity-row'+(!n.read?' is-unread':'')} onClick={()=>void openNotification(n)}>
+                <span className="activity-row-icon"><Icon name={n.kind==='system'?'clock':n.kind==='timeCome'?'checkbox':'bell'} size={18}/></span>
+                <span className="activity-row-copy"><strong>{message.title}</strong><span>{message.body}</span>{message.subtitle&&<small>{message.subtitle}</small>}{time&&<small>{time}</small>}</span>
+                {!n.read&&<i className="notification-unread-dot" aria-label={l('unread-86f772')}/>}
               </button>;
             })}
           </section>)}

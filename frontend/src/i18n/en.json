@@ -672,16 +672,43 @@
       "dismiss": "Dismiss"
     },
     "notificationText": {
-      "welcomeTitle": "Welcome to Chronos!",
       "welcomeBody": "Thank you for choosing us! Plan your time, create events and focus on what matters. Here’s to more productive days!",
-      "taskDeadlineTitle": "Task deadline approaching",
-      "duePrefix": "Due",
-      "eventCreated": "New event in shared calendar",
-      "eventUpdated": "Event updated",
-      "eventCanceled": "Event canceled",
-      "eventDeleted": "Event deleted",
-      "calendarUpdated": "Shared calendar updated",
-      "reminderTitle": "Reminder due"
+      "system": {
+        "welcome": "Welcome to Chronos!"
+      },
+      "actions": {
+        "created": {
+          "event": "New event in shared calendar",
+          "calendar": "New shared calendar",
+          "reminder": "New reminder",
+          "recurringEvent": "New recurring event"
+        },
+        "updated": {
+          "event": "Event updated",
+          "calendar": "Shared calendar updated",
+          "reminder": "Reminder updated",
+          "recurringEvent": "Recurring event updated"
+        },
+        "deleted": {
+          "event": "Event deleted",
+          "calendar": "Calendar deleted",
+          "reminder": "Reminder deleted",
+          "recurringEvent": "Recurring event deleted"
+        },
+        "canceled": {
+          "event": "Event canceled",
+          "calendar": "Calendar canceled",
+          "reminder": "Reminder canceled",
+          "recurringEvent": "Recurring event canceled"
+        },
+        "timeCome": {
+          "event": "Task deadline approaching",
+          "calendar": "Calendar activity",
+          "reminder": "Reminder due",
+          "recurringEvent": "Recurring event approaching"
+        },
+        "unknown": "Chronos notification"
+      }
     },
     "inline": {
       "components": {
@@ -1092,6 +1119,7 @@
     "saveTask": "Save",
     "taskTitleRequired": "Enter a task name.",
     "notificationsUnavailable": "Notifications unavailable. Check the server version.",
+    "notificationTargetUnavailable": "This item was deleted or is no longer available to you.",
     "meetingLink": "Link",
     "backToToday": "Back to today",
     "optionalDescription": "Description (optional)",

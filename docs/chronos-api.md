@@ -263,8 +263,27 @@ The following tables define the target request behavior. All mutation bodies are
 | `DELETE /api/users/me` | Session | Applies the account-deletion cascade in section 5. |
 | `GET /api/users/:id` | Session with permitted visibility | Returns email, name, bio, display time zone, country, and avatar metadata. |
 | `GET /api/users/:id/avatar` | Allowed caller | Returns the display avatar when present. |
-| `GET /api/notifications` | Session | Returns the current user's basic notification inbox and unread count. |
-| `PATCH /api/notifications/read-all`, `PATCH /api/notifications/:id/read` | Session | Marks only the current user's notification records as read. |
+| `GET /api/notifications` | Session | Returns up to 100 notifications owned by the current user, ordered unread first and then by newest due time, plus an unread count. History remains available after calendar access changes. |
+| `PATCH /api/notifications/read-all` | Session | Marks all of the current user's notification records as read. |
+| `PATCH /api/notifications/:id/read` | Session | Marks one notification owned by the current user as read. Returns `404 NOTIFICATION_NOT_FOUND` for a missing ID or an ID belonging to another user. |
+
+Notification records have this response shape:
+
+```json
+{
+  "id": "userId:created:event:eventId:updatedAtMillis",
+  "kind": "created",
+  "targetType": "event",
+  "targetId": "eventId",
+  "title": "Planning meeting",
+  "message": "Team calendar",
+  "eventAt": "2026-12-01T10:00:00Z",
+  "dueAt": "2026-12-01T09:00:00Z",
+  "read": false
+}
+```
+
+`kind` is one of `created`, `updated`, `deleted`, `canceled`, `timeCome`, or `system`. `targetType` is `event`, `calendar`, `reminder`, `recurringEvent`, or `null`; `targetId` and `eventAt` may be `null`. A deleted target is retained as notification history with `targetId: null`. Welcome notifications use `kind: "system"`, `targetType: null`, `targetId: null`, and `title: "welcome"`. Event and reminder notifications include the parent calendar name in `message`.
 
 ### Calendars, members, invitations, and links
 
@@ -274,7 +293,7 @@ The following tables define the target request behavior. All mutation bodies are
 | `POST /api/calendars` | Session or `calendar:write` key | Creates an ordinary calendar. `name` is required. The endpoint cannot create personal or holiday calendars. |
 | `GET /api/calendars/:id` | Any calendar access | Returns calendar data allowed to the caller's role. |
 | `PATCH /api/calendars/:id` | Editor or higher; applicable key scope | Updates ordinary-calendar metadata. Personal calendars retain their protected main status. Holiday calendars reject mutation. |
-| `DELETE /api/calendars/:id` | Owner; applicable `calendar:delete` key | Permanently deletes an ordinary calendar and its dependent access records and events. Personal and holiday calendars reject deletion. |
+| `DELETE /api/calendars/:id` | Owner; applicable `calendar:delete` key | Permanently deletes an ordinary calendar and its dependent access records and events; existing notification history is retained with affected `targetId` values cleared. Personal and holiday calendars reject deletion. |
 | `GET /api/calendars/:id/members` | Any calendar access | Lists the owner and direct members with permitted public profile fields. |
 | `POST /api/calendars/:id/members` | Admin or owner | Adds an existing Chronos user with a non-admin role; owner may also add an admin. |
 | `PATCH /api/calendars/:id/members/:memberId` | Admin or owner | Changes a member role, subject to the admin-management restriction. |
