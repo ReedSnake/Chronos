@@ -300,7 +300,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: #525c63;
 }
 
@@ -312,7 +312,7 @@
   border-radius: 4px;
   border: 1px solid #c5d1db;
   font-style: normal;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .mini-tasks .mini-done i {
@@ -343,7 +343,7 @@
 }
 
 .float-content small {
-  font-size: 10px;
+  font-size: 12px;
   color: #75808a;
 }
 
@@ -364,7 +364,7 @@
 .mini-week b {
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 12px;
   width: 23px;
   height: 23px;
   font-weight: 550;
@@ -391,7 +391,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   padding: 7px 6px;
   border-radius: 7px;
   background: var(--chronos-background);
@@ -406,7 +406,7 @@
 
 .mini-week-event small {
   margin-left: auto;
-  font-size: 8px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -423,7 +423,7 @@
   display: flex;
   gap: 5px;
   align-items: center;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .meeting-inner strong {
@@ -448,7 +448,7 @@
   margin-left: -3px;
   background: #edf6fd;
   border: 1.5px solid #a2ccf0;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 650;
   color: #4b7699;
 }
@@ -468,7 +468,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -556,7 +556,7 @@
   position: absolute;
   right: 5%;
   bottom: 16px;
-  font-size: 10px;
+  font-size: 12px;
   color: #6d7883;
 }
 
@@ -713,19 +713,19 @@
     border-radius: 16px;
   }
   .mini-heading strong {
-    font-size: 11px;
+    font-size: 12px;
   }
   .mini-icon {
     width: 26px;
     height: 26px;
   }
   .mini-tasks > div {
-    font-size: 9px;
+    font-size: 12px;
   }
   .mini-week b {
     width: 18px;
     height: 18px;
-    font-size: 9px;
+    font-size: 12px;
   }
   .mini-week-event small {
     display: none;
@@ -892,7 +892,7 @@
     font-size: clamp(31px, 8.5vw, 40px);
   }
   .landing-eyebrow {
-    font-size: 10px;
+    font-size: 12px;
     margin-bottom: 9px;
   }
   .landing-hero-copy > p {
@@ -919,7 +919,7 @@
     margin-top: 7px;
   }
   .landing-demo-note {
-    font-size: 9px;
+    font-size: 12px;
     margin-top: 5px;
   }
 }

@@ -443,7 +443,7 @@
 }
 
 .auth-screen .register-auth .register-password-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   line-height: 1.35;
   margin: 0;

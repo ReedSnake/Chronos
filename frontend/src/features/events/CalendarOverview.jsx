@@ -33,7 +33,7 @@ function useOverviewLabels(zone, timeFormat) {
     if(timeFormat!=='12h')return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
     return new Date(Date.UTC(2000,0,1,Math.floor(n/60),n%60)).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'UTC'});
   };
-  const dateTime=e=>timeOf(e)?new Date(timeOf(e)).toLocaleString(locale,{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:zone,...(timeFormat?{hour12:timeFormat==='12h'}:{})}):e.date;
+  const dateTime=e=>timeOf(e)?new Date(timeOf(e)).toLocaleString(locale,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:zone,...(timeFormat?{hour12:timeFormat==='12h'}:{})}):e.date;
   const typeName=e=>e.type==='arrangement'?(t('ui.inline.features.events.calendarOverview.meeting-6beab3')):t('calendarView.type.'+e.type);
   return {locale,t,timeLabel,dateTime,typeName};
 }

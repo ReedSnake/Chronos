@@ -94,7 +94,7 @@ export function DayPlanner({events,calendars,day,zone,timeFormat,fullDay,workHou
  return <div className={"day-planner day-planner-"+view} aria-busy={loading}>
   <section className="day-planner-board">
    <div className="day-planner-scroll">
-    <div className="day-planner-grid" ref={gridRef} style={{'--hours':hours.length,'--label-width':labelWidth+'px',gridTemplateRows:'32px '+fittedRows.map(r=>'minmax(0,'+Math.max(1,r.lanes+r.holidays.length)+'fr)').join(' ')}}>
+    <div className="day-planner-grid" ref={gridRef} style={{'--hours':hours.length,'--label-width':labelWidth+'px',gridTemplateRows:'32px '+fittedRows.map(r=>'minmax('+Math.max(60,40*(r.lanes+r.holidays.length))+'px,'+Math.max(1,r.lanes+r.holidays.length)+'fr)').join(' ')}}>
      <div className="day-axis-name">{view==='week'?(t('ui.inline.features.events.dayPlanner.day-1db578')):(t('ui.inline.features.events.dayPlanner.calendars-e5ecf1'))}</div>
      <div className="day-axis">{hours.filter((h,i)=>i%labelStep===0).map(h=><span key={h} style={{left:pos(h*60)+'%'}}>{clock(h*60)}</span>)}{showNow&&<strong className="day-now-tag" style={{left:pos(minute)+'%'}}>{clock(minute)}</strong>}</div>
      {fittedRows.map(row=>{const {blocks,lanes,holidays}=row;const slots=Math.max(1,lanes+holidays.length);const {style:selectionStyle,...selectionHandlers}=selectSlot(row.id,row.date||day,'x',first,last,canEdit&&!loading);return <div className="day-row" key={row.id}>

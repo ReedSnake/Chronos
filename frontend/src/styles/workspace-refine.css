@@ -1012,3 +1012,8 @@
  .dashboard-home>.dashboard-overview,.is-dashboard-route .dashboard-overview { grid-template-rows:auto; }
  .dashboard-overview .home-schedule,.dashboard-overview .home-week-plan { min-height:0; }
 }
+
+.dashboard-overview .overview-week-plan-list .calendar-task-toggle { width:36px; min-width:36px; flex:0 0 36px; align-self:center; color:var(--chronos-ink); padding:4px; background:transparent; }
+.dashboard-overview .overview-week-plan-list .calendar-event-open>span:last-child { min-width:0; }
+.dashboard-overview .overview-week-plan-list .calendar-event-open { flex:1; min-width:0; }
+.dashboard-overview .overview-week-plan-list>button { border-bottom:1px solid #3030300d; }
