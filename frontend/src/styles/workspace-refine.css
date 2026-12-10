@@ -1017,3 +1017,16 @@
 .dashboard-overview .overview-week-plan-list .calendar-event-open>span:last-child { min-width:0; }
 .dashboard-overview .overview-week-plan-list .calendar-event-open { flex:1; min-width:0; }
 .dashboard-overview .overview-week-plan-list>button { border-bottom:1px solid #3030300d; }
+
+/* Content-sized dashboard: no artificial filling of the viewport. */
+.workspace .dashboard-home,.workspace .is-dashboard-route>.dashboard-home { flex:0 0 auto; height:auto; min-height:0; }
+.dashboard-home>.dashboard-overview,.is-dashboard-route .dashboard-overview { flex:0 0 auto; grid-template-rows:auto auto; align-content:start; align-items:stretch; min-height:0; height:auto; }
+.dashboard-overview .home-schedule,.dashboard-overview .home-week-plan { min-height:0; }
+.dashboard-overview .home-actions,.dashboard-overview .home-completion { min-height:0; height:auto; align-content:center; padding:16px; }
+.dashboard-overview .home-schedule .overview-schedule-list,.dashboard-overview .overview-week-plan-list { flex:0 0 auto; }
+.dashboard-overview .home-schedule .overview-empty,.dashboard-overview .home-week-plan .overview-empty { margin:0; padding:16px 0; min-height:0; }
+.dashboard-overview .home-schedule-week .overview-week button { min-height:46px; padding:6px 0; }
+.dashboard-overview .home-completion { --completion-ring-size:76px; }
+@container(max-width:600px) {
+ .dashboard-home>.dashboard-overview,.is-dashboard-route .dashboard-overview { grid-template-rows:auto; }
+}

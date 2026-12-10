@@ -568,7 +568,7 @@ calendar-editor-shell {
 /* A stable view switcher and horizontally scrollable timeline on small screens. */
 .chrono-calendar .chrono-heading-actions .chrono-segments { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; width:auto; border-radius:12px; padding:3px; flex-wrap:nowrap; }
 .chrono-calendar .chrono-heading-actions .chrono-segments button { border-radius:8px; font-size:12px; min-height:34px; padding:6px 9px; text-align:center; }
-.chrono-calendar .day-planner-scroll { overflow-x:auto; overflow-y:auto; scrollbar-width:thin; }
+.chrono-calendar .day-planner-scroll { overflow-x:auto; overflow-y:auto; scrollbar-width:none; }
 .chrono-calendar .day-planner-grid { min-width:calc(var(--label-width,110px) + var(--hours,12) * 50px); }
 .chrono-calendar .day-event-text :is(strong,small),.chrono-calendar .day-axis>span,.chrono-calendar .day-now-tag { font-size:12px; }
 .chrono-calendar .day-event { min-height:30px; }
@@ -583,4 +583,20 @@ calendar-editor-shell {
 }
 @media(max-width:520px) {
  .chrono-calendar .chrono-heading-actions .chrono-segments { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+
+/* Timeline cards must never overlap when the panel wraps. */
+.chrono-calendar .day-planner-side { min-height:max-content; align-content:start; }
+.chrono-calendar .day-side-card { height:auto; min-height:max-content; flex-shrink:0; }
+.chrono-calendar .day-event.reminder::before { display:none; }
+.chrono-calendar .day-event.reminder { border-left:3px solid var(--calendar-color,var(--chronos-accent)); padding-left:8px; }
+@media(max-width:1050px) {
+ .workspace-main.has-topbar>.chrono-calendar.chrono-mode-horizontal { height:auto; min-height:0; }
+ .chrono-calendar.chrono-mode-horizontal .chrono-layout,.chrono-calendar.chrono-mode-horizontal .chrono-board { height:auto; min-height:0; }
+ .chrono-calendar.chrono-mode-horizontal .chrono-view { display:block; overflow:visible; height:auto; flex:none; }
+ .chrono-calendar.chrono-mode-horizontal .day-planner { display:grid; grid-template-columns:minmax(0,1fr); height:auto; min-height:0; align-items:start; }
+ .chrono-calendar.chrono-mode-horizontal .day-planner-board { height:clamp(280px,48dvh,480px); min-height:0; }
+ .chrono-calendar.chrono-mode-horizontal .day-planner-side { grid-template-rows:auto auto; height:auto; min-height:0; overflow:visible; }
+ .chrono-calendar.chrono-mode-horizontal .day-side-card { min-height:0; height:auto; overflow:visible; }
+ .chrono-calendar.chrono-mode-horizontal .day-event-list>div { flex:none; max-height:none; }
 }

@@ -168,3 +168,4 @@
     min-height: 34px;
   }
 }
+.year-day.has-events:not(.selected) { font-weight:700; text-decoration:underline; text-underline-offset:3px; }
