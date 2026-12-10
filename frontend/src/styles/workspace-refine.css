@@ -1030,3 +1030,6 @@
 @container(max-width:600px) {
  .dashboard-home>.dashboard-overview,.is-dashboard-route .dashboard-overview { grid-template-rows:auto; }
 }
+
+.dashboard-overview .overview-ring-labels span { gap:0; }
+.dashboard-overview .home-actions { justify-content:start; }

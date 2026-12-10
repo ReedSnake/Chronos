@@ -904,7 +904,7 @@
 }
 
 .chrono-calendar .chrono-view .planner-viewport {
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .workspace-main:has(>.chrono-calendar) {

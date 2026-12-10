@@ -296,7 +296,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .tb-empty {
@@ -883,7 +883,7 @@
   line-height: 1.4;
 }
 .tb-filter-body .tb-source input[type=checkbox] { justify-self: start; }
-.tb-filter-body { scrollbar-width: thin; }
+.tb-filter-body { scrollbar-width: none; }
 
 .tb-page .tb-filter-panel select,
 .tb-page .tb-filter-panel input:not([type=checkbox]) {

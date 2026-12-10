@@ -2,6 +2,7 @@ const memory = new Map();
 const key = userId => 'chronos:last-calendar:'+userId;
 export function readLastCalendar(userId, storage) {
   if(!userId)return '';
+  if(!storage&&memory.has(userId))return memory.get(userId);
   try {
     const raw=(storage||globalThis.localStorage).getItem(key(userId));
     if(raw!==null){const value=JSON.parse(raw);if(typeof value==='string')return value;}
