@@ -75,7 +75,7 @@
 .workspace-sidebar .chronos-language.is-compact .language-trigger {
   padding-inline: 5px;
   gap: 3px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chronos-language button:focus-visible {
