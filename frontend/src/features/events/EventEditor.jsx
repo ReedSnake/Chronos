@@ -1,3 +1,4 @@
+import { confirmAction } from '../ui/confirmAction';
 import { EventAttachments } from './EventAttachments';
 import { DateField } from '../../components/forms/DateField';
 import { todayKey } from '../../components/forms/datePickerModel';
@@ -41,7 +42,7 @@ export function EventEditor({ event = null, calendar, saving, onSave, onCancel, 
   const initial=useRef(JSON.stringify(draft));
   const dirty=JSON.stringify(draft)!==initial.current||filesChanged;
   useEffect(()=>{if(!dirty)return;const before=e=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',before);return()=>window.removeEventListener('beforeunload',before);},[dirty]);
-  function cancel(){if(!dirty||window.confirm(t('ui.inline.features.events.eventEditor.discard-unsaved-changes-3060b5')))onCancel();}
+  async function cancel(){if(!dirty||await confirmAction(t('ui.inline.features.events.eventEditor.discard-unsaved-changes-3060b5')))onCancel();}
 
   const isEditing = Boolean(event);
   const copy = (field, value) => setDraft((current) => ({ ...current, [field]: value }));

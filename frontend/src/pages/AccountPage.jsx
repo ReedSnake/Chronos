@@ -1,3 +1,4 @@
+import { confirmAction } from '../features/ui/confirmAction';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TablerIcon as Icon } from '../components/layout/TablerIcon';
 import '../styles/account-settings.css';
@@ -159,8 +160,8 @@ export function AccountPage() {
     });
   }
 
-  function deleteAccount() {
-    if (busy || lock.current || !window.confirm(t('account.actions.confirmDelete'))) return;
+  async function deleteAccount() {
+    if (busy || lock.current || !await confirmAction(t('account.actions.confirmDelete'),{danger:true})) return;
     void run(async () => {
       try {
         await users.deleteAccount();

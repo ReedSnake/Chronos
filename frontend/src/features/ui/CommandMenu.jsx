@@ -1,3 +1,4 @@
+import { confirmAction } from './confirmAction';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLocale } from '../../i18n/LocaleProvider';
@@ -50,9 +51,9 @@ export function CommandMenu({ user }) {
 
   useEffect(() => { if (expanded) list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' }); }, [active, expanded]);
 
-  function choose(event) {
+  async function choose(event) {
     if (!event) return;
-    if (document.querySelector('[data-unsaved="true"]') && !window.confirm(t('workspace.discard'))) return;
+    if (document.querySelector('[data-unsaved="true"]') && !await confirmAction(t('workspace.discard'))) return;
     const date = eventDayKey(event, zone);
     if (!date) return;
     setOpen(false); setQuery(''); setResult({ query: '', events: [], failed: 0, error: false });

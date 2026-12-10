@@ -1,3 +1,4 @@
+import { confirmAction } from '../features/ui/confirmAction';
 import { DateField } from '../components/forms/DateField';
 import { useRefreshOnFocus } from '../features/ui/useRefreshOnFocus';
 import { overdueTasks } from '../features/events/planningPreferences';
@@ -111,7 +112,7 @@ export function TasksPage() {
   }
   async function change(e, state) {
     if (!e || loading || lock.current || e.status === state || !TASK_STATES.includes(state) || !canChange(e)) return;
-    if (e.isRecurring && !window.confirm(t('calendarView.event.confirmEditSeries'))) return;
+    if (e.isRecurring && !await confirmAction(t('calendarView.event.confirmEditSeries'))) return;
     try {
       await mutate(async () => {
         await updateTaskStatus(e, state, e.calendarId);
@@ -145,7 +146,7 @@ export function TasksPage() {
   }
   async function remove(occurrenceOnly = true) {
     const occurrenceId = occurrenceOnly ? selected?.occurrenceId : null;
-    if (!selected || !canDeleteCalendarEvent(calendar) || lock.current || !window.confirm(t(occurrenceId ? 'calendarView.event.confirmDeleteOccurrence' : selected.isRecurring ? 'calendarView.event.confirmDeleteSeries' : 'calendarView.event.confirmDelete'))) return;
+    if (!selected || !canDeleteCalendarEvent(calendar) || lock.current || !await confirmAction(t(occurrenceId ? 'calendarView.event.confirmDeleteOccurrence' : selected.isRecurring ? 'calendarView.event.confirmDeleteSeries' : 'calendarView.event.confirmDelete'),{danger:true})) return;
     try { await mutate(async () => { await deleteEventRecord(service, selected.calendarId, selected.id, selected.isRecurring ? (occurrenceId ? 'occurrence' : 'series') : null, occurrenceId); setMode(null); setSelected(null); setReload(n => n + 1); }); }
     catch (err) { setError(getLocalizedApiError(err, t, 'calendarView.event.deleteError')); }
   }
@@ -171,7 +172,7 @@ export function TasksPage() {
   const canDeleteSelected=selectedTasks.length>0&&selectedTasks.every(e=>canDeleteCalendarEvent(data.calendars.find(c=>c.id===e.calendarId)));
   async function moveOverdueToToday(){
     const items=overdueTasks(tasks,Date.now()).filter(e=>canChange(e)&&!e.isRecurring);
-    if(lock.current||loading||data.failed||!items.length||!window.confirm(t('ui.inline.pages.tasksPage.moveOverduePrompt',{count:items.length})))return;
+    if(lock.current||loading||data.failed||!items.length||!await confirmAction(t('ui.inline.pages.tasksPage.moveOverduePrompt',{count:items.length})))return;
     await mutate(async()=>{
       let updated=0,failed=0;
       for(const task of items){try{await service.updateEvent(task.calendarId,task.id,{deadline:fromCalendarInput(today+'T23:59',zone)});updated++;}catch{failed++;}}
@@ -180,7 +181,7 @@ export function TasksPage() {
   }
   async function applyBulk(kind){
     if(lock.current||loading||!selectedTasks.length||(kind==='date'&&!bulkDate))return;
-    if(kind==='delete'&&(!canDeleteSelected||!window.confirm(tr('bulkDeletePrompt',{count:selectedTasks.length}))))return;
+    if(kind==='delete'&&(!canDeleteSelected||!await confirmAction(tr('bulkDeletePrompt',{count:selectedTasks.length}),{danger:true})))return;
     await mutate(async()=>{
       let count=0,failed=0;
       for(const task of selectedTasks){

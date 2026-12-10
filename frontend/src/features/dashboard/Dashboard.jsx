@@ -1,3 +1,4 @@
+import { confirmAction } from '../ui/confirmAction';
 import { overdueTasks, overdueWindow } from '../events/planningPreferences';
 import { useRefreshOnFocus } from '../ui/useRefreshOnFocus';
 import { SkeletonRows } from '../ui/Feedback';
@@ -131,7 +132,7 @@ export function Dashboard({ user }) {
   }
   async function remove(occurrenceOnly=true){
     const occurrenceId=occurrenceOnly?selection?.occurrenceId:null;
-    if(!selection||!eventCanDelete||busy||!window.confirm(t(occurrenceId?'calendarView.event.confirmDeleteOccurrence':selection.isRecurring?'calendarView.event.confirmDeleteSeries':'calendarView.event.confirmDelete')))return;
+    if(!selection||!eventCanDelete||busy||!await confirmAction(t(occurrenceId?'calendarView.event.confirmDeleteOccurrence':selection.isRecurring?'calendarView.event.confirmDeleteSeries':'calendarView.event.confirmDelete'),{danger:true}))return;
     setBusy(true);setActionError('');
     try{await deleteEventRecord(service,selection.calendarId,selection.id,selection.isRecurring?(occurrenceId?'occurrence':'series'):null,occurrenceId);setMode(null);setSelection(null);setReload(n=>n+1);}
     catch(err){setActionError(getLocalizedApiError(err,t,'calendarView.event.deleteError'));}
@@ -147,7 +148,7 @@ export function Dashboard({ user }) {
   async function toggleTask(e) {
     if (taskBusy || busy || mutationLock.current ||
       !canEditCalendarEvent(data.calendars.find(c => c.id === e.calendarId), e, user.id)) return;
-    if (e.isRecurring && !window.confirm(t('calendarView.event.confirmEditSeries'))) return;
+    if (e.isRecurring && !await confirmAction(t('calendarView.event.confirmEditSeries'))) return;
     mutationLock.current = true;
     setTaskBusy(true);
     setQuickError('');

@@ -1,3 +1,4 @@
+import { confirmAction } from '../ui/confirmAction';
 import { useEffect, useState } from 'react';
 import { applicationContainer } from '../../app/applicationContainer';
 import { getLocalizedApiError } from '../../i18n/apiErrors';
@@ -86,7 +87,7 @@ export function useCalendarCollaboration(calendar, t) {
   }
 
   async function revokeShareLink(calendarId, linkId) {
-    if (!window.confirm(t('calendars.confirmRevokeShare'))) return;
+    if (!await confirmAction(t('calendars.confirmRevokeShare'))) return;
     try {
       await applicationContainer.calendarService.revokeShareLink(calendarId, linkId);
       setShareLinks((current) => ({
@@ -194,7 +195,7 @@ export function useCalendarCollaboration(calendar, t) {
   }
 
   async function removeMember(calendarId, member) {
-    if (!window.confirm(t('calendars.confirmRemoveMember', { email: member.email }))) return;
+    if (!await confirmAction(t('calendars.confirmRemoveMember', { email: member.email }))) return;
     try {
       await applicationContainer.calendarService.removeMember(calendarId, member.id);
       setMembers((current) => ({
