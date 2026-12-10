@@ -176,7 +176,7 @@
 }
 
 .overview-week small {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: capitalize;
   color: var(--chronos-muted);
 }
@@ -206,7 +206,7 @@
 }
 
 .overview-date {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   text-transform: capitalize;
 }
@@ -244,7 +244,7 @@
 .overview-slot > span {
   position: relative;
   z-index: 1;
-  font-size: 10px;
+  font-size: 12px;
   border: 1px solid #30303030;
   border-radius: 99px;
   background: #fff;
@@ -274,7 +274,7 @@
 }
 
 .overview-slot small {
-  font-size: 10px;
+  font-size: 12px;
   opacity: 0.75;
 }
 
@@ -318,7 +318,7 @@
 }
 
 .overview-table-head {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--chronos-muted);
   position: sticky;
   top: 0;
@@ -339,7 +339,7 @@
 }
 
 .overview-table small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--chronos-muted);
 }
 
@@ -349,7 +349,7 @@
 
 .overview-status {
   justify-self: start;
-  font-size: 10px;
+  font-size: 12px;
   padding: 5px 7px;
   border-radius: 99px;
   background: var(--chronos-background);
@@ -413,7 +413,7 @@
 }
 
 .overview-meeting-list small {
-  font-size: 10px;
+  font-size: 12px;
   color: #ffffffab;
 }
 
@@ -458,7 +458,7 @@
 }
 
 .overview-bars small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--chronos-muted);
   text-transform: capitalize;
 }
@@ -493,7 +493,7 @@
 }
 
 .overview-ring small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--chronos-muted);
 }
 
@@ -502,7 +502,7 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .overview-ring-labels span {

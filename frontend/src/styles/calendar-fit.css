@@ -86,13 +86,13 @@
 .chrono-calendar .day-axis>span {
   top: 50%;
   transform: translate(3px,-50%);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .chrono-calendar .day-now-tag {
   top: 50%;
   transform: translate(-50%,-50%);
-  font-size: 9px;
+  font-size: 12px;
   padding: 3px 5px;
 }
 
@@ -108,12 +108,12 @@
 }
 
 .chrono-calendar .day-row-name strong {
-  font-size: clamp(10px,.9vw,13px);
+  font-size: clamp(12px,.9vw,13px);
   line-height: 1.15;
 }
 
 .chrono-calendar .day-row-name small {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .chrono-calendar .day-row-name>div,
@@ -134,12 +134,12 @@
 }
 
 .chrono-calendar .day-event-text strong {
-  font-size: clamp(9px,.82vw,12px);
+  font-size: clamp(12px,.82vw,12px);
   line-height: 1.1;
 }
 
 .chrono-calendar .day-event-text small {
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.1;
 }
 
@@ -261,17 +261,17 @@
 
 .chrono-calendar .planner-hour-labels span {
   right: 4px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .chrono-calendar .planner-week .planner-block {
   padding: 2px 4px;
-  font-size: 10px !important;
+  font-size: 12px !important;
   line-height: 1.1;
 }
 
 .chrono-calendar .planner-week .planner-block small {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .chrono-calendar .month-planner {
@@ -320,7 +320,7 @@
 
 .chrono-calendar .month-tile-hit {
   padding: 3px 5px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chrono-calendar .month-tile-add {
@@ -336,7 +336,7 @@
   min-height: 0;
   padding: 0 3px;
   margin: 0 2px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .chrono-calendar .month-event>small {
@@ -347,7 +347,7 @@
   align-self: center;
   padding: 0 2px;
   margin-left: 4px;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1;
 }
 

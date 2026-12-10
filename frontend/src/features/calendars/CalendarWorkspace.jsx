@@ -199,7 +199,7 @@ export function CalendarWorkspace({
       navigate(localizedPath(`/calendars/view/${item.id}`), { replace: true });
     }
   }, [calendarId, loading, calendars, navigate, localizedPath, publicView, lastCalendar]);
-  useEffect(()=>{if(!publicView&&user?.id&&calendar?.id===calendarId&&!calendar.isArchived&&lastCalendar!==calendarId)setLastCalendar(calendarId);},[publicView,user?.id,calendar,calendarId,lastCalendar]);
+  useEffect(()=>{if(!publicView&&user?.id&&calendar?.id&&calendar.id===calendarId&&!calendar.isArchived&&lastCalendar!==calendarId)setLastCalendar(calendarId);},[publicView,user?.id,calendar,calendarId,lastCalendar]);
 
   function chooseCalendar(id) { if(publicView||id===calendarId)return; navigate(localizedPath(`/calendars/view/${encodeURIComponent(id)}`)+'?date='+encodeURIComponent(day)); }
   function moveMonth(offset) {
@@ -359,7 +359,7 @@ export function CalendarWorkspace({
         {eventView==='agenda'&&<div className="chrono-range"><label>{t('calendarView.from')}<DateField required value={filters.from} onValueChange={value=>setFilters(old=>updateAgendaRange(old,'from',value))}/></label><label>{t('calendarView.to')}<DateField required value={filters.to} onValueChange={value=>setFilters(old=>updateAgendaRange(old,'to',value))}/></label></div>}
         {eventsError&&<p role="alert" className="chrono-notice">{eventsError}<button type="button" onClick={()=>setRefresh(n=>n+1)}>{t('common.retry')}</button></p>}
         {partial&&<p role="status" className="chrono-notice">{t('ui.calendarWorkspace.partialCalendars')}</p>}
-        <div className="chrono-view" aria-busy={eventsLoading} onTouchStart={e=>{if(e.touches.length===1&&!e.target.closest("button,input,select,textarea"))swipe.current={x:e.touches[0].clientX,y:e.touches[0].clientY};else swipe.current=null;}} onTouchEnd={e=>{const start=swipe.current;swipe.current=null;if(!start||!["day","week","overview"].includes(eventView))return;const p=e.changedTouches[0];const dx=p.clientX-start.x,dy=p.clientY-start.y;if(Math.abs(dx)>85&&Math.abs(dx)>Math.abs(dy)*1.8)navigatePeriod(dx<0?1:-1);}}>
+        <div className="chrono-view" aria-busy={eventsLoading} onTouchStart={e=>{if(e.touches.length===1&&!e.target.closest("button,input,select,textarea,.day-planner-scroll,.planner-viewport"))swipe.current={x:e.touches[0].clientX,y:e.touches[0].clientY};else swipe.current=null;}} onTouchEnd={e=>{const start=swipe.current;swipe.current=null;if(!start||!["day","week","overview"].includes(eventView))return;const p=e.changedTouches[0];const dx=p.clientX-start.x,dy=p.clientY-start.y;if(Math.abs(dx)>85&&Math.abs(dx)>Math.abs(dy)*1.8)navigatePeriod(dx<0?1:-1);}}>
           {eventsLoading&&!mobileList&&<div className="chrono-loading" role="status">{t('common.loading')}</div>}
           {mobileList&&<MobileAgenda events={events} days={plannerDays} day={day} zone={zone} timeFormat={timeFormat} loading={eventsLoading} error={eventsError} partial={partial} canEdit={canEdit} onSelect={selectEvent} onCreate={createOn} onDaySelect={setPlannerDate}/> }
           {!mobileList&&eventView==='overview'&&<CalendarOverview events={events} days={plannerDays} day={day} today={today} zone={zone} timeFormat={timeFormat} loading={eventsLoading} error={eventsError} partial={partial} onSelect={selectEvent} onDaySelect={setPlannerDate} onView={switchView} onCreate={openCreate} canEdit={canEdit}/>}
