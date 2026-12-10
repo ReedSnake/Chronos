@@ -1152,4 +1152,6 @@
     "downloadError": "Could not download the file.",
     "seriesHint": "Attachments for recurring events are edited for the entire series."
   }
+,
+  "dashboardWeeklyPlan": {"title":"Plans for the week","empty":"Nothing planned"}
 }

@@ -107,7 +107,7 @@ calendar-editor-shell {
 .chrono-calendar .chrono-mini-grid .chrono-week-number {
   color: var(--chronos-muted);
   opacity: .75;
-  font-size: 9px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -121,7 +121,7 @@ calendar-editor-shell {
   place-items: center;
   align-self: stretch;
   color: var(--chronos-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -251,7 +251,7 @@ calendar-editor-shell {
 
 .year-month h3 small {
   color: var(--chronos-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -267,7 +267,7 @@ calendar-editor-shell {
 .year-week-number {
   display: grid;
   place-items: center;
-  font-size: 9px;
+  font-size: 12px;
   color: #30303080;
   font-variant-numeric: tabular-nums;
 }
@@ -275,14 +275,14 @@ calendar-editor-shell {
 .year-weekday {
   display: grid;
   place-items: center;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1;
 }
 
 .chrono-calendar .year-day {
   min-height: 0;
   border-radius: 7px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 0 0 4px;
 }
 
@@ -374,7 +374,7 @@ calendar-editor-shell {
     height: 24px;
   }
   .chrono-calendar .fitted-agenda-list .calendar-event-status {
-    font-size: 9px;
+    font-size: 12px;
     padding: 2px 3px;
   }
   .chrono-calendar .month-weekdays,
@@ -409,15 +409,15 @@ calendar-editor-shell {
     display: none;
   }
   .chrono-calendar .fitted-agenda-list .agenda-description strong {
-    font-size: 11px;
+    font-size: 12px;
   }
   .chrono-calendar .fitted-agenda-list .agenda-clock strong {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 
 .chrono-week-label {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--chronos-muted);
   white-space: nowrap;
   padding: 3px 6px;
@@ -436,7 +436,7 @@ calendar-editor-shell {
 
 @media (max-width: 540px) {
   .chrono-calendar .chrono-week-label {
-    font-size: 9px;
+    font-size: 12px;
   }
   .chrono-calendar .chrono-mini-grid {
     display: none;
@@ -564,4 +564,23 @@ calendar-editor-shell {
 .chrono-calendar :is(.planner-block, .day-event, .calendar-event-positioned)[style*="--schedule-blue-bg"] :is(strong, small) {
   color: var(--schedule-blue-ink);
   opacity: 1;
+}
+/* A stable view switcher and horizontally scrollable timeline on small screens. */
+.chrono-calendar .chrono-heading-actions .chrono-segments { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:3px; width:auto; border-radius:12px; padding:3px; flex-wrap:nowrap; }
+.chrono-calendar .chrono-heading-actions .chrono-segments button { border-radius:8px; font-size:12px; min-height:34px; padding:6px 9px; text-align:center; }
+.chrono-calendar .day-planner-scroll { overflow-x:auto; overflow-y:auto; scrollbar-width:thin; }
+.chrono-calendar .day-planner-grid { min-width:calc(var(--label-width,110px) + var(--hours,12) * 50px); }
+.chrono-calendar .day-event-text :is(strong,small),.chrono-calendar .day-axis>span,.chrono-calendar .day-now-tag { font-size:12px; }
+.chrono-calendar .day-event { min-height:30px; }
+@media(max-width:900px) {
+ .chrono-calendar .chrono-heading-actions .chrono-segments { width:100%; }
+ .chrono-calendar .day-planner { grid-template-columns:minmax(0,1fr); }
+ .chrono-calendar .day-planner-board { min-height:320px; height:auto; }
+ .chrono-calendar .day-planner-grid { min-height:300px; }
+ .chrono-calendar .day-planner-side { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto; }
+ .chrono-calendar .chrono-view { overflow:visible; }
+ .chrono-calendar .day-event-list>div { max-height:none; }
+}
+@media(max-width:520px) {
+ .chrono-calendar .chrono-heading-actions .chrono-segments { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }

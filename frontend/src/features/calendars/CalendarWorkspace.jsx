@@ -67,7 +67,7 @@ export function CalendarWorkspace({
   const timeFormat=user?.settings?.timeFormat||'24h';
   const { localizedPath, locale, t } = useLocale();
   const narrow=useMediaQuery('(max-width: 700px)');
-  const [mobileLayout,setMobileLayout]=useLocalPreference(preferenceScope?`mobile-calendar:${preferenceScope}`:null,'list');
+  const [mobileLayout,setMobileLayout]=useLocalPreference(preferenceScope?`calendar-layout:${preferenceScope}`:null,'grid');
   const [hidePast,setHidePast]=useLocalPreference(preferenceScope?`calendar-hide-past:${preferenceScope}`:null,false);
   const [hideCompleted,setHideCompleted]=useLocalPreference(preferenceScope?`calendar-hide-completed:${preferenceScope}`:null,false);
   const [workHours,setWorkHours]=useLocalPreference(preferenceScope?`calendar-work-hours:${preferenceScope}`:null,DEFAULT_WORK_HOURS);
@@ -190,14 +190,16 @@ export function CalendarWorkspace({
   const eventCalendar=selection&&selection.calendarId&&selection.calendarId!==calendarId?calendars.find(c=>c.id===selection.calendarId):calendar;
   const eventCanEdit=!publicView&&canEditCalendarEvent(eventCalendar,selection,user?.id);
   const eventCanDelete=!publicView&&canDeleteCalendarEvent(eventCalendar);
+  const [lastCalendar,setLastCalendar]=useLocalPreference(!publicView&&user?.id?`last-calendar:${user.id}`:null,'');
   const visibleCalendars = calendars.filter((item) => !item.isArchived || item.id === calendarId);
   const calendarSelector=<label className="chrono-current-calendar"><span>{t('ui.calendarWorkspace.selectedCalendar')}</span><select value={calendarId||''} onChange={e=>chooseCalendar(e.target.value)}>{visibleCalendars.map(item=><option key={item.id} value={item.id}>{item.isHolidayCalendar?t('calendarBasics.holidays'):item.name}</option>)}</select></label>;
   useEffect(() => {
     if (!publicView && !calendarId && !loading && visibleCalendars.length) {
-      const item = visibleCalendars.find((entry) => entry.isMain && entry.isOwner) || visibleCalendars[0];
+      const item = visibleCalendars.find(entry=>entry.id===lastCalendar&&!entry.isArchived) || visibleCalendars.find((entry) => entry.isMain && entry.isOwner) || visibleCalendars[0];
       navigate(localizedPath(`/calendars/view/${item.id}`), { replace: true });
     }
-  }, [calendarId, loading, calendars, navigate, localizedPath, publicView]);
+  }, [calendarId, loading, calendars, navigate, localizedPath, publicView, lastCalendar]);
+  useEffect(()=>{if(!publicView&&user?.id&&calendar?.id===calendarId&&!calendar.isArchived&&lastCalendar!==calendarId)setLastCalendar(calendarId);},[publicView,user?.id,calendar,calendarId,lastCalendar]);
 
   function chooseCalendar(id) { if(publicView||id===calendarId)return; navigate(localizedPath(`/calendars/view/${encodeURIComponent(id)}`)+'?date='+encodeURIComponent(day)); }
   function moveMonth(offset) {
@@ -311,7 +313,7 @@ export function CalendarWorkspace({
     else setPlannerDate(shiftDay(day,direction*(['week','overview'].includes(eventView)?7:1)));
   }
   function createOn(key, minute = null, duration = null){if(!isCalendarDay(key))return;setPlannerDate(key);if(!canEdit||busy||quickLock.current)return;setSelection(null);setEditing(null);setEventsError('');setCreateSlot({day:key,minute,duration});setEditorOpen(true);}
-  const mobileList=narrow&&mobileLayout==='list'&&['overview','day','week'].includes(eventView);
+  const mobileList=mobileLayout==='list'&&['overview','day','week'].includes(eventView);
   const horizontal=eventView==='day'||eventView==='week'&&!weekGrid;
   const rangeLabel = eventView==='week'||eventView==='overview' ? (t('ui.calendarWorkspace.week')+' ')+weekRowNumber(plannerDays[0],startsOn) : null;
   return <CalendarEventActionsProvider value={{canChange:canChangeTask,toggle:toggleTask,busy:busy||eventsLoading,zone:zone,timeFormat,canEditEvent,context:setQuickMenu,dragging,startDrag,endDrag,drop:dropEvent,resizeEnabled:horizontal||eventView==='week'}}><section style={calendarAccentStyle(calendar?.color)} className={'chrono-calendar chrono-mode-'+eventView+(horizontal?' chrono-mode-horizontal':'')+(dragging?' ux-dragging':'')+(narrow?' ux-narrow-calendar':'')}>
@@ -321,7 +323,7 @@ export function CalendarWorkspace({
         <div className="chrono-segments" role="group" aria-label={t('calendarView.event.viewSwitch')}>
           {CALENDAR_VIEWS.map(view=><button key={view} type="button" aria-pressed={eventView===view} onClick={()=>switchView(view)}>{viewLabels[view]}</button>)}
         </div>
-        {narrow&&["overview","day","week"].includes(eventView)&&<button type="button" className="ux-mobile-layout-toggle" onClick={()=>setMobileLayout(v=>v==="list"?"grid":"list")} aria-label={mobileList?(t('ui.calendarWorkspace.showGrid')):(t('ui.calendarWorkspace.showList'))}>{mobileList?(t('ui.calendarWorkspace.grid')):(t('ui.calendarWorkspace.list'))}</button>}
+        {["overview","day","week"].includes(eventView)&&<button type="button" className="ux-mobile-layout-toggle" onClick={()=>setMobileLayout(v=>v==="list"?"grid":"list")} aria-label={mobileList?(t('ui.calendarWorkspace.showGrid')):(t('ui.calendarWorkspace.showList'))}>{mobileList?(t('ui.calendarWorkspace.grid')):(t('ui.calendarWorkspace.list'))}</button>}
         {hasCopy&&canEdit&&<button type="button" className="ux-paste" disabled={busy} onClick={()=>clipboard.current&&void duplicate(clipboard.current,day)}>{t('ui.calendarWorkspace.pasteEvent')}</button>}
         {canEdit&&<button className="chrono-primary" type="button" onClick={openCreatePage}><Icon name="plus" size={18}/>{t('calendarView.event.create')}</button>}
       </div>

@@ -31,7 +31,7 @@ export function CalendarsPage() {
   const { localizedPath, t, locale } = useLocale();
 
   const [calendars, setCalendars] = useState([]);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState('active');
   const [modal, setModal] = useState(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [leavingId, setLeavingId] = useState(null);

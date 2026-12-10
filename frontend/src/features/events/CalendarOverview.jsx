@@ -55,10 +55,10 @@ export function OverviewTasksTable({tasks,zone,onSelect,loading,error,timeFormat
   return <>{loading||error?empty(''):tasks.length?<div className="overview-table"><div className="overview-table-head"><span>{t('ui.inline.features.events.calendarOverview.task-d191db')}</span><span>{t('ui.inline.features.events.calendarOverview.deadline-127756')}</span><span>{t('ui.inline.features.events.calendarOverview.status-f94deb')}</span></div>{tasks.map(e=><CalendarEventButton event={e} key={keyOf(e)} onClick={()=>onSelect(e)}><span><strong>{e.title}</strong><small>{e.calendarName}</small></span><small>{dateTime(e)}</small><EventStatus event={e}/></CalendarEventButton>)}</div>:empty(emptyLabel||(t('ui.inline.features.events.calendarOverview.no-tasks-this-week-be11f3')))}</>;
 }
 
-export function OverviewUpcomingList({events,zone,onSelect,loading,error,timeFormat,emptyLabel}) {
+export function OverviewUpcomingList({events,zone,onSelect,loading,error,timeFormat,emptyLabel,light=false}) {
   const {t,dateTime,typeName}=useOverviewLabels(zone,timeFormat);
   const empty=label=><p className="overview-empty">{loading?t('common.loading'):error||emptyLabel||label}</p>;
-  return <>{loading||error?empty(''):events.length?<div className="overview-meeting-list">{events.map(e=><EventPreviewButton event={e} zone={zone} key={keyOf(e)} onClick={()=>onSelect(e)}><i style={{background:e.type==='reminder'?'var(--chronos-accent)':'#ffffff85'}}/><span><strong>{e.title}</strong><small>{dateTime(e)} · {typeName(e)}</small></span></EventPreviewButton>)}</div>:empty(t('ui.inline.features.events.calendarOverview.no-events-this-week-db4989'))}</>;
+  return <>{loading||error?empty(''):events.length?<div className={light?"overview-meeting-list overview-week-plan-list":"overview-meeting-list"}>{events.map(e=>light?<CalendarEventButton event={e} key={keyOf(e)} onClick={()=>onSelect(e)}><span className="weekly-event-symbol"><Icon name={e.type==='task'?'checkbox':e.type==='reminder'?'bell':'calendar-event'} size={17}/></span><span><strong>{e.title}</strong><small>{dateTime(e)} · {typeName(e)}</small></span></CalendarEventButton>:<EventPreviewButton event={e} zone={zone} key={keyOf(e)} onClick={()=>onSelect(e)}><i style={{background:e.type==='reminder'?'var(--chronos-accent)':'#ffffff85'}}/><span><strong>{e.title}</strong><small>{dateTime(e)} · {typeName(e)}</small></span></EventPreviewButton>)}</div>:empty(t('ui.inline.features.events.calendarOverview.no-events-this-week-db4989'))}</>;
 }
 
 export function OverviewCompletion({tasks,unknown}) {
