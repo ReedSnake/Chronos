@@ -59,7 +59,7 @@
   }
   select optgroup {
     color: var(--chronos-muted);
-    font-size: 11px;
+    font-size: 12px;
   }
   select optgroup option {
     font-size: 13px;
@@ -174,7 +174,7 @@ select {
 .chronos-date-popup .chronos-date-weekday {
   color: var(--chronos-muted);
   text-align: center;
-  font-size: 10px;
+  font-size: 12px;
   text-transform: capitalize;
   padding: 3px 0 5px;
 }

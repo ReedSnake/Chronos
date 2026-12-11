@@ -7,7 +7,7 @@
   color: var(--chronos-surface);
   border-radius: 7px;
   padding: 6px 10px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   pointer-events: none;
   text-align: center;
@@ -123,7 +123,7 @@
 
 .ux-mobile-agenda header p {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
 }
 
@@ -154,7 +154,7 @@
 }
 
 .ux-mobile-days small {
-  font-size: 10px;
+  font-size: 12px;
   text-transform: capitalize;
   color: inherit;
 }
@@ -206,14 +206,14 @@
 
 .ux-mobile-time {
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
   display: grid;
   gap: 3px;
 }
 
 .ux-mobile-time small {
-  font-size: 9px;
+  font-size: 12px;
   color: #30303099;
 }
 
@@ -236,7 +236,7 @@
 }
 
 .ux-mobile-event-name small {
-  font-size: 10px;
+  font-size: 12px;
   color: #30303099;
 }
 
@@ -249,7 +249,7 @@
   max-width: 65px;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 9px;
+  font-size: 12px;
   padding: 3px 5px;
 }
 

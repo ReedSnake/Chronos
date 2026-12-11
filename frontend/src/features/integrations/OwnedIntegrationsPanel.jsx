@@ -1,3 +1,4 @@
+import { confirmAction } from '../ui/confirmAction';
 import { useEffect, useRef, useState } from 'react';
 import { applicationContainer } from '../../app/applicationContainer';
 import { useLocale } from '../../i18n/LocaleProvider';
@@ -88,7 +89,7 @@ export function OwnedIntegrationsPanel({ createOpen, onCreateClose, onCreateOpen
   }
 
   async function updateKey(integrationId, keyId, status) {
-    if (status === 'revoked' && !window.confirm(t('integrations.confirmRevokeKey'))) return;
+    if (status === 'revoked' && !await confirmAction(t('integrations.confirmRevokeKey'))) return;
     try {
       const result = await applicationContainer.integrationService.updateKey(integrationId, keyId, { status });
       setKeys((current) => ({
@@ -101,7 +102,7 @@ export function OwnedIntegrationsPanel({ createOpen, onCreateClose, onCreateOpen
   }
 
   async function deleteKey(integrationId, keyId) {
-    if (!window.confirm(t('integrations.confirmDeleteKey'))) return;
+    if (!await confirmAction(t('integrations.confirmDeleteKey'),{danger:true})) return;
     try {
       await applicationContainer.integrationService.deleteKey(integrationId, keyId);
       setKeys((current) => ({

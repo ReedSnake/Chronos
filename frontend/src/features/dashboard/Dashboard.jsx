@@ -1,10 +1,11 @@
-import { overdueTasks, overdueWindow, nextMeeting, countdownMinutes } from '../events/planningPreferences';
+import { confirmAction } from '../ui/confirmAction';
+import { overdueTasks, overdueWindow } from '../events/planningPreferences';
 import { useRefreshOnFocus } from '../ui/useRefreshOnFocus';
 import { SkeletonRows } from '../ui/Feedback';
 import { useLocalPreference } from '../ui/useLocalPreference';
 import { Notice,useNotice } from '../ui/useNotice';
 import { CalendarEventActionsProvider } from '../events/CalendarEventActions';
-import { overviewModel, OverviewWeek, OverviewScheduleList, OverviewTasksTable, OverviewUpcomingList, OverviewCompletion } from '../events/CalendarOverview';
+import { overviewModel, OverviewWeek, OverviewScheduleList, OverviewUpcomingList, OverviewCompletion } from '../events/CalendarOverview';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { applicationContainer } from '../../app/applicationContainer';
@@ -29,7 +30,7 @@ import {
 
 const service = applicationContainer.calendarService;
 const eventKey = e => e.calendarId+':'+(e.occurrenceId||e.id);
-const dateOf = e => e.type==='task'?e.deadline:e.type==='reminder'?e.remindAt:e.startsAt;
+const dateOf = e => e.type==='task'?e.deadline:e.type==='reminder'?e.remindAt:e.startsAt||e.date;
 const byTime = (a,b) => String(dateOf(a)||'').localeCompare(String(dateOf(b)||''));
 
 export function Dashboard({ user }) {
@@ -40,10 +41,9 @@ export function Dashboard({ user }) {
   const starts=user.settings?.weekStartsOn||'monday';
   const [now,setNow]=useState(()=>new Date());
   const [offset,setOffset]=useState(0);
-  const [taskScope,setTaskScope]=useState('day');
+  const [taskScope,setTaskScope]=useState('week');
   const [overdueData,setOverdueData]=useState({events:[],loading:false,error:false,partial:false});
   const mutationLock=useRef(false);
-  const [showCompleted,setShowCompleted]=useState(false);
   const [createType,setCreateType]=useState('arrangement');
   const [reload,setReload]=useState(0);
   const [data,setData]=useState({calendars:[],events:[],failed:0});
@@ -95,16 +95,15 @@ export function Dashboard({ user }) {
       .finally(()=>{if(alive)setLoading(false);});
     return()=>{alive=false;};
   },[weekKey,zone,reload,user.id]);
-  useEffect(()=>{let alive=true;setUpcoming({events:[],loading:true,error:false,partial:false});const end=new Date(actualToday+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+7);loadDashboard(service,{from:fromCalendarInput(actualToday+'T00:00',zone),to:new Date(Date.parse(fromCalendarInput(end.toISOString().slice(0,10)+'T00:00',zone))-1).toISOString(),types:['arrangement','reminder','task']}).then(d=>{if(alive)setUpcoming({events:d.events,loading:false,error:false,partial:!!d.failed})}).catch(()=>{if(alive)setUpcoming({events:[],loading:false,error:true,partial:false})});return()=>{alive=false}},[actualToday,zone,reload,user.id]);
+  useEffect(()=>{let alive=true;setUpcoming({events:[],loading:true,error:false,partial:false});const end=new Date(actualToday+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+7);loadDashboard(service,{from:fromCalendarInput(actualToday+'T00:00',zone),to:new Date(Date.parse(fromCalendarInput(end.toISOString().slice(0,10)+'T00:00',zone))-1).toISOString(),types:['arrangement','reminder','task','holiday']}).then(d=>{if(alive)setUpcoming({events:d.events,loading:false,error:false,partial:!!d.failed})}).catch(()=>{if(alive)setUpcoming({events:[],loading:false,error:true,partial:false})});return()=>{alive=false}},[actualToday,zone,reload,user.id]);
   const model=useMemo(()=>summarizeDashboard(data.events.filter(e=>!hidden.includes(e.calendarId)),{...range,today:actualToday},zone),[data.events,weekKey,actualToday,zone,hidden]);
   const activeDay=range.days.includes(selected)?selected:range.days.includes(actualToday)?actualToday:range.days[0];
   const {schedule}=useMemo(()=>overviewModel(data.events.filter(e=>!hidden.includes(e.calendarId)),range.days,activeDay,zone),[data.events,hidden,weekKey,activeDay,zone]);
-  const scopedTasks=taskScope==='overdue'?overdueTasks(overdueData.events.filter(e=>!hidden.includes(e.calendarId)),now):taskScope==='week'?model.tasks:model.tasks.filter(e=>eventDayKey(e,zone)===activeDay);
-  const taskLoading=taskScope==='overdue'?overdueData.loading:loading;
-  const taskError=taskScope==='overdue'?overdueData.error:error;
-  const taskIncomplete=taskLoading||taskError||(taskScope==='overdue'?overdueData.partial:data.failed>0);
-  const scopedDone=scopedTasks.filter(e=>e.status==='done').length;
-  const visibleTasks=scopedTasks.filter(e=>showCompleted||e.status!=='done');
+  const taskLoading=taskScope==='overdue'?overdueData.loading:upcoming.loading;
+  const taskError=taskScope==='overdue'?overdueData.error:upcoming.error;
+  const taskPartial=taskScope==='overdue'?overdueData.partial:upcoming.partial;
+  const upcomingItems=upcoming.events.filter(e=>!hidden.includes(e.calendarId)&&e.status!=='canceled'&&(e.type==='task'?e.status!=='done':e.type==='holiday'?eventDayKey(e,zone)>=actualToday:Date.parse(dateOf(e))>=now.getTime())).sort(byTime);
+  const visibleItems=taskScope==='overdue'?overdueTasks(overdueData.events.filter(e=>!hidden.includes(e.calendarId)),now):upcomingItems;
   const editable=data.calendars.filter(canWriteCalendar);
   const activeCalendar=mode==='create'?(editable.find(cal=>cal.id===calendarId)||editable.find(cal=>cal.isMain)||editable[0]):data.calendars.find(cal=>cal.id===selection?.calendarId);
   const eventCanEdit=canEditCalendarEvent(activeCalendar,selection,user.id);
@@ -133,7 +132,7 @@ export function Dashboard({ user }) {
   }
   async function remove(occurrenceOnly=true){
     const occurrenceId=occurrenceOnly?selection?.occurrenceId:null;
-    if(!selection||!eventCanDelete||busy||!window.confirm(t(occurrenceId?'calendarView.event.confirmDeleteOccurrence':selection.isRecurring?'calendarView.event.confirmDeleteSeries':'calendarView.event.confirmDelete')))return;
+    if(!selection||!eventCanDelete||busy||!await confirmAction(t(occurrenceId?'calendarView.event.confirmDeleteOccurrence':selection.isRecurring?'calendarView.event.confirmDeleteSeries':'calendarView.event.confirmDelete'),{danger:true}))return;
     setBusy(true);setActionError('');
     try{await deleteEventRecord(service,selection.calendarId,selection.id,selection.isRecurring?(occurrenceId?'occurrence':'series'):null,occurrenceId);setMode(null);setSelection(null);setReload(n=>n+1);}
     catch(err){setActionError(getLocalizedApiError(err,t,'calendarView.event.deleteError'));}
@@ -149,7 +148,7 @@ export function Dashboard({ user }) {
   async function toggleTask(e) {
     if (taskBusy || busy || mutationLock.current ||
       !canEditCalendarEvent(data.calendars.find(c => c.id === e.calendarId), e, user.id)) return;
-    if (e.isRecurring && !window.confirm(t('calendarView.event.confirmEditSeries'))) return;
+    if (e.isRecurring && !await confirmAction(t('calendarView.event.confirmEditSeries'))) return;
     mutationLock.current = true;
     setTaskBusy(true);
     setQuickError('');
@@ -167,13 +166,6 @@ export function Dashboard({ user }) {
   }
 
   const timeFormat=user.settings?.timeFormat||'24h';
-  const mainCalendar=data.calendars.find(c=>c.isMain&&!c.isArchived)||data.calendars[0];
-  const schedulePath=mainCalendar?localizedPath('/calendars/view/'+encodeURIComponent(mainCalendar.id))+'?date='+encodeURIComponent(activeDay):localizedPath('/calendars/view');
-  const upcomingItems=upcoming.events.filter(e=>!hidden.includes(e.calendarId)&&e.status!=='canceled'&&['arrangement','task','reminder'].includes(e.type)&&(e.type==='task'?e.status!=='done':Date.parse(dateOf(e))>=now.getTime())).sort(byTime);
-  const upcomingMeeting=nextMeeting(upcomingItems,now);
-  const minutesLeft=upcomingMeeting?countdownMinutes(upcomingMeeting,now):0;
-  const countdown=minutesLeft>=1440?Math.floor(minutesLeft/1440)+(t('ui.inline.features.dashboard.dashboard.d-5c6d0f'))+Math.floor(minutesLeft%1440/60)+(t('ui.inline.features.dashboard.dashboard.h-22c59b')):minutesLeft>=60?Math.floor(minutesLeft/60)+(t('ui.inline.features.dashboard.dashboard.h-b9eed1'))+minutesLeft%60+(t('ui.inline.features.dashboard.dashboard.m-f05cf6')):minutesLeft+(t('ui.inline.features.dashboard.dashboard.min-bdc51d'));
-  const openSchedule=()=>navigate(schedulePath);
   const arrow=(label,action)=><button type="button" className="overview-arrow" title={label} aria-label={label} onClick={action}><Icon name="arrow-up-right" size={18}/></button>;
   return <CalendarEventActionsProvider value={{canChange:e=>canEditCalendarEvent(data.calendars.find(c=>c.id===e.calendarId),e,user.id),toggle:toggleTask,busy:busy||taskBusy||loading||taskLoading,zone}}>
   <section className="dashboard dashboard-home">
@@ -194,23 +186,15 @@ export function Dashboard({ user }) {
       </div>
         <OverviewScheduleList schedule={schedule} onSelect={openEvent} loading={loading} error={error?c.error:''} timeFormat={timeFormat}/>
       </section>
-      <section className="overview-card overview-tasks home-tasks" aria-busy={taskLoading}>
-        <header><h3>{taskScope==='overdue'?(t('ui.inline.features.dashboard.dashboard.overdue-tasks-106bfc')):taskScope==='week'?c.weekTasks:(t('ui.inline.features.dashboard.dashboard.tasks-for-the-day-3e0514'))}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.all-tasks-aadf5d'),()=>navigate(localizedPath('/tasks')))}</header>
-        <div className="dash-task-controls"><div className="dash-filters" role="group" aria-label={t('ui.inline.features.dashboard.dashboard.task-period-05d4b2')}><button type="button" aria-pressed={taskScope==='day'} className={taskScope==='day'?'active':''} onClick={()=>setTaskScope('day')}>{t('ui.inline.features.dashboard.dashboard.day-1db578')}</button><button type="button" aria-pressed={taskScope==='week'} className={taskScope==='week'?'active':''} onClick={()=>setTaskScope('week')}>{t('ui.inline.features.dashboard.dashboard.week-0783dd')}</button><button type="button" aria-pressed={taskScope==='overdue'} className={taskScope==='overdue'?'active':''} onClick={()=>setTaskScope('overdue')}>{t('ui.inline.features.dashboard.dashboard.overdue-133ee6')}</button></div><small className="dash-muted">{taskIncomplete?'—':taskScope==='overdue'?scopedTasks.length:scopedDone+' / '+scopedTasks.length}</small></div>
-        {taskScope==='overdue'&&<p className="overview-date">{t('ui.inline.features.dashboard.dashboard.past-365-days-ec4db7')}{overdueData.partial?' · '+c.partial:''}</p>}
-        <OverviewTasksTable tasks={visibleTasks} zone={zone} onSelect={openEvent} loading={taskLoading} error={taskError?c.error:''} timeFormat={timeFormat} emptyLabel={scopedTasks.length&&!visibleTasks.length?(t('ui.inline.features.dashboard.dashboard.all-tasks-completed-7141c5')):(t('ui.inline.features.dashboard.dashboard.no-tasks-in-the-selected-period-7ff624'))}/>
-        {scopedDone>0&&<button className="home-completed" type="button" aria-pressed={showCompleted} onClick={()=>setShowCompleted(v=>!v)}>{showCompleted?(t('ui.inline.features.dashboard.dashboard.hide-completed-6a372e')):(t('ui.inline.features.dashboard.dashboard.show-completed-5c7f68'))} · {scopedDone}</button>}
+      <section className="overview-card overview-tasks home-tasks home-week-plan" aria-busy={taskLoading}>
+        <header><h3>{t('dashboardWeeklyPlan.title')}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.all-tasks-aadf5d'),()=>navigate(localizedPath('/tasks')))}</header>
+        <div className="dash-task-controls"><div className="dash-filters" role="group" aria-label={t('dashboardWeeklyPlan.title')}><button type="button" aria-pressed={taskScope==='week'} className={taskScope==='week'?'active':''} onClick={()=>setTaskScope('week')}>{t('ui.inline.features.dashboard.dashboard.next-7-days-5680b8')}</button><button type="button" aria-pressed={taskScope==='overdue'} className={taskScope==='overdue'?'active':''} onClick={()=>setTaskScope('overdue')}>{t('ui.inline.features.dashboard.dashboard.overdue-133ee6')}</button></div><small className="dash-muted">{taskLoading||taskError||taskPartial?'—':visibleItems.length}</small></div>
+        {taskPartial&&<p className="overview-empty" role="status">{c.partial}</p>}
+        <OverviewUpcomingList events={visibleItems} zone={zone} onSelect={openEvent} loading={taskLoading} error={taskError?c.error:''} timeFormat={timeFormat} emptyLabel={t('dashboardWeeklyPlan.empty')} light/>
       </section>
       <section className="overview-card home-actions">
         <header><h3>{t('ui.inline.features.dashboard.dashboard.quick-actions-06d006')}</h3></header>
         <div className="home-action-buttons"><button type="button" className="overview-add" disabled={loading||busy||!editable.length} onClick={()=>openCreate()}><Icon name="calendar-event" size={16}/>{c.add}</button><button type="button" className="overview-add home-task-add" disabled={loading||busy||!editable.length} onClick={()=>openCreate('task')}><Icon name="checkbox" size={16}/>{t('ui.inline.features.dashboard.dashboard.new-task-4ef11e')}</button></div>
-      </section>
-      <section className="overview-card overview-meetings home-upcoming" aria-busy={upcoming.loading}>
-        <header><h3>{t('ui.inline.features.dashboard.dashboard.upcoming-fc1310')}</h3>{arrow(t('ui.inline.features.dashboard.dashboard.open-schedule-9a4275'),openSchedule)}</header>
-        <p className="overview-date">{t('ui.inline.features.dashboard.dashboard.next-7-days-5680b8')}</p>
-        {!upcoming.loading&&!upcoming.error&&upcomingMeeting&&<button type="button" className="home-next-countdown" onClick={()=>openEvent(upcomingMeeting)}><small>{t('ui.inline.features.dashboard.dashboard.next-meeting-in-e2bc10')}</small><strong>{countdown}</strong><span>{upcomingMeeting.title}</span></button>}
-        {upcoming.partial&&<p className="overview-empty" role="status">{c.partial}</p>}
-        <OverviewUpcomingList events={upcomingItems} zone={zone} onSelect={openEvent} loading={upcoming.loading} error={upcoming.error?c.error:''} timeFormat={timeFormat} emptyLabel={t('ui.inline.features.dashboard.dashboard.nothing-upcoming-b3bddb')}/>
       </section>
       <section className="overview-card overview-completion home-completion">
         <header><h3>{offset===0?(t('ui.inline.features.dashboard.dashboard.this-week-55f3fc')):(t('ui.inline.features.dashboard.dashboard.selected-week-6c5a2f'))}</h3></header>

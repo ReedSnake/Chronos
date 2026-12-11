@@ -1,3 +1,4 @@
+import { confirmAction } from '../ui/confirmAction';
 import { useEffect, useRef } from 'react';
 import { useLocale } from '../../i18n/LocaleProvider';
 import './event-surface.css';
@@ -13,10 +14,10 @@ export function EventDialog({ children, onClose, label, busy, className = 'event
     return () => { if (dialog.open) dialog.close(); };
   }, []);
 
-  function requestClose() {
+  async function requestClose() {
     if (busy) return;
     const dirty = ref.current?.querySelector('[data-unsaved="true"]');
-    if (dirty && !window.confirm(t('ui.inline.features.events.eventDialog.discard-unsaved-changes-3060b5'))) return;
+    if (dirty && !await confirmAction(t('ui.inline.features.events.eventDialog.discard-unsaved-changes-3060b5'))) return;
     onClose();
   }
 

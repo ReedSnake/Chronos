@@ -53,7 +53,7 @@
 }
 
 .chrono-heading p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   margin-top: 5px;
 }
@@ -159,14 +159,14 @@
   display: grid;
   place-items: center;
   min-height: 23px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--chronos-muted);
 }
 
 .chrono-calendar .chrono-mini-grid button {
   min-height: 27px;
   width: 100%;
-  font-size: 11px;
+  font-size: 12px;
   border-radius: 50%;
 }
 
@@ -198,7 +198,7 @@
 }
 
 .chrono-rail-head>span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
 }
 
@@ -211,8 +211,12 @@
 }
 
 .chrono-calendar .chrono-source input {
-  width: 14px;
-  height: 14px;
+  appearance: auto;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
   padding: 0;
   margin: 0;
   flex: none;
@@ -245,7 +249,7 @@
 .chrono-info {
   margin-top: 12px;
   color: var(--chronos-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -293,7 +297,7 @@
 }
 
 .chrono-preview-event small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--chronos-muted);
 }
 
@@ -372,7 +376,7 @@
   border-radius: 50%;
   min-width: 17px;
   text-align: center;
-  font-size: 10px;
+  font-size: 12px;
   padding: 2px;
 }
 
@@ -399,8 +403,13 @@
 }
 
 .chrono-calendar .chrono-filter-pop input[type=checkbox] {
-  width: 14px;
-  height: 14px;
+  appearance: auto;
+  box-sizing: border-box;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
   padding: 0;
   margin: 0;
 }
@@ -464,7 +473,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 11px 18px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   border-top: 1px solid var(--chronos-border);
   flex: none;
@@ -523,7 +532,7 @@
 }
 
 .chrono-weekdays span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   padding: 12px 5px;
   text-align: center;
@@ -609,7 +618,7 @@
   border-radius: 4px;
   text-align: left;
   padding: 5px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .chrono-month-event span {
@@ -655,7 +664,7 @@
 
 .chrono-agenda-event small {
   color: var(--chronos-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chrono-calendar .planner-week {
@@ -681,7 +690,7 @@
   background: color-mix(in srgb,var(--event-color) 17%,white);
   border-left: 3px solid var(--event-color);
   border-radius: 7px;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 
 .chrono-calendar .planner-block.point {
@@ -812,7 +821,7 @@
   }
   .chrono-footer {
     padding: 8px;
-    font-size: 10px;
+    font-size: 12px;
   }
   .chrono-period {
     gap: 3px;
@@ -840,7 +849,7 @@
 }
 
 .chrono-calendar .planner-week-head small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   font-weight: 450;
   text-transform: capitalize;
@@ -854,7 +863,7 @@
 
 .chrono-calendar .planner-zone {
   align-content: center;
-  font-size: 10px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -889,13 +898,13 @@
 }
 
 .chrono-calendar .planner-all-day button {
-  font-size: 10px;
+  font-size: 12px;
   width: 100%;
   background: var(--chronos-background);
 }
 
 .chrono-calendar .chrono-view .planner-viewport {
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .workspace-main:has(>.chrono-calendar) {
@@ -918,7 +927,7 @@
 }
 
 .chrono-heading p {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chrono-heading-actions {
@@ -957,7 +966,7 @@
   max-height: 27px;
   border: 0;
   padding: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chrono-calendar .chrono-source button {
@@ -1033,7 +1042,7 @@
 }
 
 .chrono-day-strip small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   text-transform: capitalize;
 }
@@ -1077,7 +1086,7 @@
 
 .chrono-calendar .planner-axis span {
   padding-left: 5px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .chrono-calendar .planner-lane-label {
@@ -1106,7 +1115,7 @@
 
 .planner-lane-label small {
   color: var(--chronos-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
 }
 
@@ -1114,7 +1123,7 @@
   top: 0;
   z-index: 5;
   color: var(--chronos-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .chrono-calendar .planner-lane {
@@ -1134,7 +1143,7 @@
   background: var(--chronos-ink);
   color: white;
   padding: 3px 6px;
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
   z-index: 5;
   pointer-events: none;
@@ -1205,7 +1214,7 @@
 }
 
 .chrono-calendar .planner-hour-labels span {
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .chrono-calendar .planner-block {
@@ -1221,7 +1230,7 @@
 }
 
 .chrono-calendar .planner-block small {
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .chrono-calendar .planner-block.point {
@@ -1278,7 +1287,7 @@
   border-radius: 99px;
   background: var(--chronos-accent);
   color: var(--chronos-ink);
-  font-size: 9px;
+  font-size: 12px;
   font-style: normal;
 }
 
@@ -1407,7 +1416,7 @@
     padding: 12px 9px;
   }
   .chrono-mini-head strong {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -1467,7 +1476,7 @@
   display: grid;
   gap: 5px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
 }
 
@@ -1532,7 +1541,7 @@
 }
 
 .chrono-work-hours .chrono-filter-pop small {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--chronos-muted);
 }

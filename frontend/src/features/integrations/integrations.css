@@ -110,7 +110,7 @@
 }
 
 .ig-section-heading > span {
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   background: #E8EFF6;
   border-radius: 6px;
@@ -169,7 +169,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   overflow-wrap: anywhere;
 }
@@ -305,7 +305,7 @@
 
 .ig-connection p,
 .ig-connection small {
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   overflow-wrap: anywhere;
   line-height: 1.5;
@@ -319,7 +319,7 @@
 }
 
 .ig-page .ig-connection-actions button {
-  font-size: 11px;
+  font-size: 12px;
   padding: 7px 10px;
 }
 
@@ -465,7 +465,7 @@
 }
 
 .ig-identity p {
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   line-height: 1.45;
   padding: 3px;
@@ -607,7 +607,7 @@
 
 .ig-scopes p,
 .ig-muted {
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   line-height: 1.5;
 }
@@ -683,7 +683,7 @@
 
 .ig-key p,
 .ig-key small {
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   overflow-wrap: anywhere;
 }
@@ -719,7 +719,7 @@
   background: none;
   border: 0;
   color: #30303099;
-  font-size: 11px;
+  font-size: 12px;
   padding: 4px;
 }
 

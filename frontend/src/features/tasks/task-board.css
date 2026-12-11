@@ -90,7 +90,7 @@
 
 .tb-period-label {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   white-space: nowrap;
 }
@@ -173,9 +173,14 @@
   color: #303030;
 }
 
-.tb-source input {
-  width: 14px;
-  height: 14px;
+.tb-source input[type=checkbox] {
+  appearance: auto;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  padding: 0;
   accent-color: #303030;
   flex: none;
   margin: 0;
@@ -273,7 +278,7 @@
 }
 
 .tb-column-count {
-  font-size: 11px;
+  font-size: 12px;
   min-width: 20px;
   height: 20px;
   padding: 2px 5px;
@@ -291,7 +296,7 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .tb-empty {
@@ -376,7 +381,7 @@
 }
 
 .tb-description {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   color: #303030ac;
   display: -webkit-box;
@@ -387,7 +392,7 @@
 }
 
 .tb-card-copy small {
-  font-size: 10px;
+  font-size: 12px;
   color: #30303080;
   overflow-wrap: anywhere;
 }
@@ -433,7 +438,7 @@
   place-items: center;
   background: color-mix(in srgb,var(--task-color) 20%,white);
   color: #303030;
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 550;
 }
 
@@ -441,7 +446,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12px;
   color: #30303099;
   white-space: nowrap;
 }
@@ -660,7 +665,7 @@
 }
 
 .tb-filter-count {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   min-width: 18px;
   height: 18px;
@@ -788,7 +793,7 @@
   .tb-toolbar .tb-period-label {
     order: 3;
     flex-basis: 100%;
-    font-size: 11px;
+    font-size: 12px;
   }
   .tb-filter-panel {
     left: 0;
@@ -870,9 +875,15 @@
 }
 
 .tb-filter-body .tb-source {
+  display: grid;
+  grid-template-columns: 16px 8px minmax(0, 1fr);
+  align-items: center;
   min-height: 30px;
   gap: 9px;
+  line-height: 1.4;
 }
+.tb-filter-body .tb-source input[type=checkbox] { justify-self: start; }
+.tb-filter-body { scrollbar-width: none; }
 
 .tb-page .tb-filter-panel select,
 .tb-page .tb-filter-panel input:not([type=checkbox]) {
@@ -910,7 +921,7 @@
   background: transparent;
   border: 0;
   color: #826023;
-  font-size: 11px;
+  font-size: 12px;
   padding: 5px;
 }
 

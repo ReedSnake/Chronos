@@ -1,3 +1,4 @@
+import { confirmAction } from '../ui/confirmAction';
 import { getLocalizedApiError } from '../../i18n/apiErrors';
 import { canDeleteCalendarEvent, canEditCalendarEvent } from './calendarPermissions';
 import {
@@ -74,7 +75,7 @@ export function createCalendarEventActions({
     if (busy || quickLock.current || taskMutation.current) throw Error(t('calendarView.event.saveError'));
     if (values.type === 'arrangement' || editing?.type === 'arrangement') {
       const candidate = { ...editing, ...values, type: 'arrangement', calendarId: editing ? eventCalendar.id : calendarId };
-      if (overlappingMeetings(candidate, allEvents).length && !window.confirm(t('ui.calendarWorkspace.overlapSave'))) {
+      if (overlappingMeetings(candidate, allEvents).length && !await confirmAction(t('ui.calendarWorkspace.overlapSave'))) {
         throw Error(t('ui.calendarWorkspace.saveCanceled'));
       }
     }
@@ -110,8 +111,8 @@ export function createCalendarEventActions({
   async function deleteEvent(occurrenceOnly = true) {
     const occurrenceId = occurrenceOnly ? selection?.occurrenceId : null;
     if (!selection || !eventCanDelete || busy || quickLock.current || taskMutation.current ||
-      !window.confirm(t(occurrenceId ? 'calendarView.event.confirmDeleteOccurrence'
-        : selection.isRecurring ? 'calendarView.event.confirmDeleteSeries' : 'calendarView.event.confirmDelete'))) return;
+      !await confirmAction(t(occurrenceId ? 'calendarView.event.confirmDeleteOccurrence'
+        : selection.isRecurring ? 'calendarView.event.confirmDeleteSeries' : 'calendarView.event.confirmDelete'),{danger:true})) return;
     quickLock.current = true;
     setBusy(true);
     setEventsError('');
@@ -153,8 +154,8 @@ export function createCalendarEventActions({
     return !publicView && canDeleteCalendarEvent(source);
   }
 
-  function confirmConflict(candidate) {
-    return !overlappingMeetings(candidate, allEvents).length || window.confirm(t('ui.calendarWorkspace.overlapContinue'));
+  async function confirmConflict(candidate) {
+    return !overlappingMeetings(candidate, allEvents).length || await confirmAction(t('ui.calendarWorkspace.overlapContinue'));
   }
 
   async function patchEvent(item, patch, { undo = false } = {}) {
@@ -162,7 +163,7 @@ export function createCalendarEventActions({
     const source = item.calendarId || calendarId;
     const previous = Object.fromEntries(Object.keys(patch).map((key) => [key, item[key]]));
     const candidate = { ...item, ...patch };
-    if (!undo && !confirmConflict(candidate)) return;
+    if (!undo && !await confirmConflict(candidate)) return;
     quickLock.current = true;
     setBusy(true);
     setEventsError('');
@@ -270,7 +271,7 @@ export function createCalendarEventActions({
       const values = duplicateEventPayload(item);
       if (date && item.type !== 'holiday') Object.assign(values, moveEventPatch({ ...item, isRecurring: false }, date, null, zone));
       else if (date) values.date = date;
-      if (!confirmConflict({ ...values, calendarId: target })) return;
+      if (!await confirmConflict({ ...values, calendarId: target })) return;
       await calendarService.createEvent(target, values);
       setQuickMenu(null);
       setRefresh((current) => current + 1);
@@ -285,7 +286,7 @@ export function createCalendarEventActions({
 
   async function quickDelete(item) {
     if (busy || quickLock.current || !canDeleteEvent(item) ||
-      !window.confirm(t(item.isRecurring ? 'calendarView.event.confirmDeleteSeries' : 'calendarView.event.confirmDelete'))) return;
+      !await confirmAction(t(item.isRecurring ? 'calendarView.event.confirmDeleteSeries' : 'calendarView.event.confirmDelete'),{danger:true})) return;
     quickLock.current = true;
     setBusy(true);
     try {
@@ -311,7 +312,7 @@ export function createCalendarEventActions({
 
   async function toggleTask(item) {
     if (busy || quickLock.current || taskMutation.current || !canChangeTask(item)) return;
-    if (item.isRecurring && !window.confirm(t('calendarView.event.confirmEditSeries'))) return;
+    if (item.isRecurring && !await confirmAction(t('calendarView.event.confirmEditSeries'))) return;
     taskMutation.current = true;
     setBusy(true);
     setEventsError('');

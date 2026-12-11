@@ -1,10 +1,10 @@
+import { readLastCalendar, saveLastCalendar, preferredCalendar } from './lastCalendarPreference';
 import { DateField } from '../../components/forms/DateField';
 import { DEFAULT_WORK_HOURS, normalizeWorkHours, isPastEvent } from '../events/planningPreferences';
 import { useRefreshOnFocus } from '../ui/useRefreshOnFocus';
 import { formatEventTime } from '../events/timeDisplay';
 import { MobileAgenda } from '../events/MobileAgenda';
 import { useMediaQuery } from '../ui/useMediaQuery';
-import { SkeletonRows, EmptyState } from '../ui/Feedback';
 import '../../styles/ux-final.css';
 import { EventQuickMenu } from '../events/EventQuickMenu';
 import { eventIdentity } from '../events/eventQuickModel';
@@ -25,9 +25,12 @@ import { EventDialog } from '../events/EventDialog';
 import { DayPlanner } from '../events/DayPlanner';
 import { MonthPlanner } from '../events/MonthPlanner';
 import { YearPlanner } from '../events/YearPlanner';
-import { yearRange, shiftYear } from '../events/yearModel';
+import { shiftYear } from '../events/yearModel';
+import { monthRange, viewRange, daysForMonth } from './calendarWorkspaceDates';
+import { FittedAgenda } from './FittedAgenda';
+import { useCalendarKeyboard } from './useCalendarKeyboard';
 import { CALENDAR_VIEWS, readCalendarView, saveCalendarView } from '../events/calendarViewPreference';
-import { CalendarEventActionsProvider, CalendarEventButton, EventSymbol, EventStatus } from '../events/CalendarEventActions';
+import { CalendarEventActionsProvider, CalendarEventButton, EventSymbol } from '../events/CalendarEventActions';
 import { CalendarOverview } from '../events/CalendarOverview';
 import { PlannerGrid, shiftDay, weekDays } from '../events/PlannerGrid';
 import { TablerIcon as Icon } from '../../components/layout/TablerIcon';
@@ -48,64 +51,6 @@ function calendarRoleLabel(t, role) {
   return t(key) === key ? role : t(key);
 }
 
-const pad = (value) => String(value).padStart(2, '0');
-function monthRange(date) {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  return {
-    from: `${year}-${pad(month + 1)}-01`,
-    to: `${year}-${pad(month + 1)}-${pad(new Date(year, month + 1, 0).getDate())}`,
-  };
-}
-
-function viewRange(day, view, startsOn) {
-  if (view === 'year') return yearRange(day);
-  if (['month', 'agenda'].includes(view)) {
-    return monthRange(new Date(Number(day.slice(0,4)), Number(day.slice(5,7))-1, 1));
-  }
-  const days = ['week', 'overview'].includes(view) ? weekDays(day, startsOn) : [day];
-  return { from: days[0], to: days[days.length - 1] };
-}
-
-function daysForMonth(month, startsOn = 'monday') {
-  const year = month.getFullYear();
-  const monthIndex = month.getMonth();
-  const firstWeekday = (new Date(year, monthIndex, 1).getDay() + (startsOn === 'sunday' ? 0 : 6)) % 7;
-  const days = Array.from({ length: firstWeekday }, () => null);
-  for (let day = 1; day <= new Date(year, monthIndex + 1, 0).getDate(); day += 1) {
-    days.push({ day, key: `${year}-${pad(monthIndex + 1)}-${pad(day)}` });
-  }
-  while (days.length % 7) days.push(null);
-  return days;
-}
-
-function FittedAgenda({eventsByDay,locale,t,zone,timeFormat,onSelect,typeName,loading}) {
-  const listRef=useRef(null);
-  const [capacity,setCapacity]=useState(8);
-  const [page,setPage]=useState(0);
-  useEffect(()=>{
-    const el=listRef.current;
-    if(!el)return;
-    const measure=()=>setCapacity(Math.max(1,Math.floor(el.clientHeight/56)));
-    measure();
-    if(typeof ResizeObserver==='undefined')return;
-    const observer=new ResizeObserver(measure);
-    observer.observe(el);
-    return()=>observer.disconnect();
-  },[]);
-  const entries=Object.entries(eventsByDay).sort(([a],[b])=>a.localeCompare(b)).flatMap(([date,items])=>items.slice().sort((a,b)=>String(a.startsAt||a.deadline||a.remindAt||a.date).localeCompare(String(b.startsAt||b.deadline||b.remindAt||b.date))).map(event=>({date,event})));
-  const pages=Math.max(1,Math.ceil(entries.length/capacity));
-  const current=Math.min(page,pages-1);
-  useEffect(()=>setPage(0),[eventsByDay]);
-  return <div className="fitted-agenda">
-    <div className="fitted-agenda-list" ref={listRef}>
-      {loading?<SkeletonRows count={3} label={t('common.loading')}/>:!entries.length&&<EmptyState title={t('calendarView.noEvents')}/>}
-      {!loading&&entries.slice(current*capacity,(current+1)*capacity).map(({date,event:e})=><CalendarEventButton event={e} key={date+':'+e.calendarId+':'+(e.occurrenceId||e.id)} className="chrono-agenda-event" onClick={()=>onSelect(e)}><span className="agenda-clock"><strong>{e.type==='holiday'?(t('ui.calendarWorkspace.allDay')):formatEventTime(e.deadline||e.remindAt||e.startsAt,locale,zone,timeFormat)}</strong><small>{new Date(date+'T12:00:00Z').toLocaleDateString(locale,{day:'numeric',month:'short',timeZone:'UTC'})}</small></span><span className={'agenda-track '+e.type+(e.status==='done'?' done':'')}><i/></span><EventSymbol event={e}/><span className="agenda-description"><strong>{e.title}</strong><small>{e.calendarName} · {typeName(e.type)}</small></span><EventStatus event={e}/></CalendarEventButton>)}
-    </div>
-    <div className="fitted-agenda-pages"><button type="button" disabled={current===0} aria-label={t('ui.calendarWorkspace.previousPage')} onClick={()=>setPage(current-1)}><Icon name="chevron-left" size={16}/></button><span>{current+1} / {pages}</span><button type="button" disabled={current+1>=pages} aria-label={t('ui.calendarWorkspace.nextPage')} onClick={()=>setPage(current+1)}><Icon name="chevron-right" size={16}/></button></div>
-  </div>;
-}
-
 export function CalendarWorkspace({
   calendarId: suppliedCalendarId,
   calendarService = applicationContainer.calendarService,
@@ -123,7 +68,7 @@ export function CalendarWorkspace({
   const timeFormat=user?.settings?.timeFormat||'24h';
   const { localizedPath, locale, t } = useLocale();
   const narrow=useMediaQuery('(max-width: 700px)');
-  const [mobileLayout,setMobileLayout]=useLocalPreference(preferenceScope?`mobile-calendar:${preferenceScope}`:null,'list');
+  const [mobileLayout,setMobileLayout]=useLocalPreference(preferenceScope?`calendar-layout:${preferenceScope}`:null,'grid');
   const [hidePast,setHidePast]=useLocalPreference(preferenceScope?`calendar-hide-past:${preferenceScope}`:null,false);
   const [hideCompleted,setHideCompleted]=useLocalPreference(preferenceScope?`calendar-hide-completed:${preferenceScope}`:null,false);
   const [workHours,setWorkHours]=useLocalPreference(preferenceScope?`calendar-work-hours:${preferenceScope}`:null,DEFAULT_WORK_HOURS);
@@ -249,13 +194,14 @@ export function CalendarWorkspace({
   const visibleCalendars = calendars.filter((item) => !item.isArchived || item.id === calendarId);
   const calendarSelector=<label className="chrono-current-calendar"><span>{t('ui.calendarWorkspace.selectedCalendar')}</span><select value={calendarId||''} onChange={e=>chooseCalendar(e.target.value)}>{visibleCalendars.map(item=><option key={item.id} value={item.id}>{item.isHolidayCalendar?t('calendarBasics.holidays'):item.name}</option>)}</select></label>;
   useEffect(() => {
-    if (!publicView && !calendarId && !loading && visibleCalendars.length) {
-      const item = visibleCalendars.find((entry) => entry.isMain && entry.isOwner) || visibleCalendars[0];
-      navigate(localizedPath(`/calendars/view/${item.id}`), { replace: true });
+    if (!publicView && user?.id && !calendarId && !loading) {
+      const item = preferredCalendar(calendars,readLastCalendar(user.id));
+      if(item)navigate(localizedPath(`/calendars/view/${encodeURIComponent(item.id)}`), { replace: true });
     }
-  }, [calendarId, loading, calendars, navigate, localizedPath, publicView]);
+  }, [calendarId, loading, calendars, navigate, localizedPath, publicView, user?.id]);
+  useEffect(()=>{if(!publicView&&user?.id&&calendar?.id===calendarId&&calendar&&!calendar.isArchived)saveLastCalendar(user.id,calendarId);},[publicView,user?.id,calendar,calendarId]);
 
-  function chooseCalendar(id) { if(publicView||id===calendarId)return; navigate(localizedPath(`/calendars/view/${encodeURIComponent(id)}`)+'?date='+encodeURIComponent(day)); }
+  function chooseCalendar(id) { if(publicView||id===calendarId)return; if(visibleCalendars.some(c=>c.id===id&&!c.isArchived))saveLastCalendar(user?.id,id); navigate(localizedPath(`/calendars/view/${encodeURIComponent(id)}`)+'?date='+encodeURIComponent(day)); }
   function moveMonth(offset) {
     const next = new Date(Number(day.slice(0,4)), Number(day.slice(5,7))-1+offset, 1);
     setMonthSelectionActive(false);
@@ -348,18 +294,7 @@ export function CalendarWorkspace({
   const plannerLabel=plannerDays.map(d=>new Date(d+'T12:00:00Z').toLocaleDateString(locale,{month:'short',day:'numeric',timeZone:'UTC'}));
   const viewLabels={overview:t('ui.calendarWorkspace.overview'),day:t('ui.calendarWorkspace.day'),week:t('ui.calendarWorkspace.week'),month:t('calendarView.view.month'),year:t('calendarView.view.year'),agenda:t('calendarView.view.agenda')};
 
-  useEffect(()=>{
-    if(!calendar||loading||!accessReady)return;
-    const key=e=>{
-      if(e.defaultPrevented||e.altKey||e.repeat||busy||e.target.closest?.('input,textarea,select,[contenteditable=true]')||document.querySelector('dialog[open]'))return;
-      if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='v'&&clipboard.current&&canEdit){e.preventDefault();void duplicate(clipboard.current,day);return;}
-      if(e.metaKey||e.ctrlKey)return;
-      if(e.key.toLowerCase()==='n'&&canEdit){e.preventDefault();openCreate();}
-      else if(e.key.toLowerCase()==='t'){e.preventDefault();setMonthSelectionActive(false);setPlannerDate(eventDayKey({startsAt:new Date()},zone));}
-      else if(['1','2','3','4','5','6'].includes(e.key)){e.preventDefault();switchView(CALENDAR_VIEWS[Number(e.key)-1]);}
-    };
-    window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key);
-  },[accessReady,calendar,loading,day,eventView,canEdit,startsOn,busy,zone,allEvents]);
+  useCalendarKeyboard({accessReady,calendar,loading,day,eventView,canEdit,startsOn,busy,zone,allEvents,clipboard,duplicate,openCreate,setMonthSelectionActive,setPlannerDate,switchView});
   if (status === 'loading' || loading) return <PageTemplate><BlobMascot mood="loading" compact /><p role="status">{t('common.loading')}</p></PageTemplate>;
   if (!publicView && status !== 'authenticated') return <PageTemplate><p>{t('calendarView.signInBefore')}<Link to={localizedPath('/login')}>{t('common.signIn')}</Link>{t('calendarView.signInAfter')}</p></PageTemplate>;
 
@@ -378,7 +313,7 @@ export function CalendarWorkspace({
     else setPlannerDate(shiftDay(day,direction*(['week','overview'].includes(eventView)?7:1)));
   }
   function createOn(key, minute = null, duration = null){if(!isCalendarDay(key))return;setPlannerDate(key);if(!canEdit||busy||quickLock.current)return;setSelection(null);setEditing(null);setEventsError('');setCreateSlot({day:key,minute,duration});setEditorOpen(true);}
-  const mobileList=narrow&&mobileLayout==='list'&&['overview','day','week'].includes(eventView);
+  const mobileList=mobileLayout==='list'&&['overview','day','week'].includes(eventView);
   const horizontal=eventView==='day'||eventView==='week'&&!weekGrid;
   const rangeLabel = eventView==='week'||eventView==='overview' ? (t('ui.calendarWorkspace.week')+' ')+weekRowNumber(plannerDays[0],startsOn) : null;
   return <CalendarEventActionsProvider value={{canChange:canChangeTask,toggle:toggleTask,busy:busy||eventsLoading,zone:zone,timeFormat,canEditEvent,context:setQuickMenu,dragging,startDrag,endDrag,drop:dropEvent,resizeEnabled:horizontal||eventView==='week'}}><section style={calendarAccentStyle(calendar?.color)} className={'chrono-calendar chrono-mode-'+eventView+(horizontal?' chrono-mode-horizontal':'')+(dragging?' ux-dragging':'')+(narrow?' ux-narrow-calendar':'')}>
@@ -388,7 +323,7 @@ export function CalendarWorkspace({
         <div className="chrono-segments" role="group" aria-label={t('calendarView.event.viewSwitch')}>
           {CALENDAR_VIEWS.map(view=><button key={view} type="button" aria-pressed={eventView===view} onClick={()=>switchView(view)}>{viewLabels[view]}</button>)}
         </div>
-        {narrow&&["overview","day","week"].includes(eventView)&&<button type="button" className="ux-mobile-layout-toggle" onClick={()=>setMobileLayout(v=>v==="list"?"grid":"list")} aria-label={mobileList?(t('ui.calendarWorkspace.showGrid')):(t('ui.calendarWorkspace.showList'))}>{mobileList?(t('ui.calendarWorkspace.grid')):(t('ui.calendarWorkspace.list'))}</button>}
+        {["overview","day","week"].includes(eventView)&&<button type="button" className="ux-mobile-layout-toggle" onClick={()=>setMobileLayout(v=>v==="list"?"grid":"list")} aria-label={mobileList?(t('ui.calendarWorkspace.showGrid')):(t('ui.calendarWorkspace.showList'))}>{mobileList?(t('ui.calendarWorkspace.grid')):(t('ui.calendarWorkspace.list'))}</button>}
         {hasCopy&&canEdit&&<button type="button" className="ux-paste" disabled={busy} onClick={()=>clipboard.current&&void duplicate(clipboard.current,day)}>{t('ui.calendarWorkspace.pasteEvent')}</button>}
         {canEdit&&<button className="chrono-primary" type="button" onClick={openCreatePage}><Icon name="plus" size={18}/>{t('calendarView.event.create')}</button>}
       </div>
@@ -420,11 +355,11 @@ export function CalendarWorkspace({
           {(narrow||['overview','month','year'].includes(eventView)||horizontal)&&<div className="chrono-selected-inline"><span>{t('ui.calendarWorkspace.calendars')}</span><details className="chrono-filter chrono-overview-sources"><summary aria-label={t('calendarView.chooseCalendar')}><b>{calendar.isHolidayCalendar?t('calendarBasics.holidays'):calendar.name}</b><Icon name="chevron-down" size={15}/></summary><div className="chrono-filter-pop"><label>{t('ui.calendarWorkspace.date')}<DateField value={day} onChange={e=>{if(e.target.value)setPlannerDate(e.target.value)}}/></label>{calendarSelector}{!publicView&&<><strong>{t('ui.calendarWorkspace.additionalCalendars')}</strong>{visibleCalendars.map(item=><div className="chrono-source" key={item.id}><input type="checkbox" aria-label={item.name} checked={item.id===calendarId||additionalCalendars.includes(item.id)} disabled={item.id===calendarId} onChange={()=>setAdditionalCalendars(old=>old.includes(item.id)?old.filter(id=>id!==item.id):[...old,item.id])}/><i style={{background:item.color||'var(--chronos-accent)'}}/><span>{item.name}</span></div>)}<Link to={localizedPath('/calendars')}>{t('calendarView.manageCalendars')}</Link></>}</div></details></div>}<div className="chrono-period"><button type="button" aria-label={t('ui.calendarWorkspace.previous')} onClick={()=>navigatePeriod(-1)}><Icon name="chevron-left" size={19}/></button><h2>{title}</h2>{rangeLabel&&<span className="chrono-week-label">{rangeLabel}</span>}<button type="button" aria-label={t('ui.calendarWorkspace.next')} onClick={()=>navigatePeriod(1)}><Icon name="chevron-right" size={19}/></button><button className="chrono-today" type="button" disabled={atToday} onClick={()=>{setMonthSelectionActive(false);setPlannerDate(today);}}>{t('calendarView.goToToday')}</button></div>
           <div className="chrono-tools">{eventView==='week'&&<button type="button" className="chrono-hours" aria-pressed={weekGrid} onClick={()=>setWeekGrid(v=>!v)}>{weekGrid?(t('ui.calendarWorkspace.grid')):(t('ui.calendarWorkspace.horizontal'))}</button>}{['week','day'].includes(eventView)&&<button type="button" className="chrono-hours" aria-pressed={fullDay} onClick={()=>setFullDay(v=>!v)}>{t('ui.calendarWorkspace.twentyFourHours')}</button>}{['week','day'].includes(eventView)&&<details className="chrono-filter chrono-work-hours"><summary>{t('ui.calendarWorkspace.workingHours')}<Icon name="chevron-down" size={15}/></summary><div className="chrono-filter-pop"><label>{t('ui.calendarWorkspace.start')}<select value={hours.start} onChange={e=>setWorkHours({start:Number(e.target.value),end:hours.end})}>{Array.from({length:hours.end},(_,h)=><option key={h} value={h}>{formatEventTime(new Date(Date.UTC(2000,0,1,h%24)),locale,'UTC',timeFormat)}</option>)}</select></label><label>{t('ui.calendarWorkspace.end')}<select value={hours.end} onChange={e=>setWorkHours({start:hours.start,end:Number(e.target.value)})}>{Array.from({length:24-hours.start},(_,i)=>hours.start+i+1).map(h=><option key={h} value={h}>{formatEventTime(new Date(Date.UTC(2000,0,1,h%24)),locale,'UTC',timeFormat)}</option>)}</select></label><small>{t('ui.calendarWorkspace.outsideWorkingHours')}</small><button type="button" onClick={()=>setWorkHours(DEFAULT_WORK_HOURS)}>{t('ui.calendarWorkspace.reset')}</button></div></details>}<details className="chrono-filter"><summary>{t('ui.calendarWorkspace.filters')}{filters.types.length+filters.categories.length>0&&<span>{filters.types.length+filters.categories.length}</span>}<Icon name="chevron-down" size={15}/></summary><div className="chrono-filter-pop"><strong>{t('ui.calendarWorkspace.display')}</strong><label><input type="checkbox" checked={hidePast} onChange={e=>setHidePast(e.target.checked)}/>{t('ui.calendarWorkspace.hidePast')}</label><label><input type="checkbox" checked={hideCompleted} onChange={e=>setHideCompleted(e.target.checked)}/>{t('ui.calendarWorkspace.hideCompleted')}</label><strong>{t('calendarView.types')}</strong>{EVENT_TYPES.map(type=><label key={type}><input type="checkbox" checked={filters.types.includes(type)} onChange={()=>toggleType(type)}/>{typeName(type)}</label>)}<label className="chrono-filter-categories">{t('calendarView.categories')}<input value={categoryInput} onChange={e=>updateCategories(e.target.value)} placeholder={t('calendarView.categoriesPlaceholder')}/></label><button type="button" onClick={()=>{setCategoryInput('');setHidePast(false);setHideCompleted(false);setFilters(old=>({...old,types:[],categories:[]}));}}>{t('ui.calendarWorkspace.reset')}</button></div></details></div>
         </div>
-        {horizontal&&<div className="chrono-day-strip">{weekDays(day,startsOn).map(key=><button type="button" key={key} aria-pressed={key===day} onClick={()=>setPlannerDate(key)}><small>{new Date(key+'T12:00:00Z').toLocaleDateString(locale,{weekday:'short',timeZone:'UTC'})}</small><strong>{Number(key.slice(-2))}</strong>{key===today&&<i/>}</button>)}</div>}
+        {horizontal&&<div className="chrono-day-strip">{weekDays(day,startsOn).map(key=><button type="button" key={key} aria-current={key===today?'date':undefined} aria-pressed={key===day} onClick={()=>setPlannerDate(key)}><small>{new Date(key+'T12:00:00Z').toLocaleDateString(locale,{weekday:'short',timeZone:'UTC'})}</small><strong>{Number(key.slice(-2))}</strong></button>)}</div>}
         {eventView==='agenda'&&<div className="chrono-range"><label>{t('calendarView.from')}<DateField required value={filters.from} onValueChange={value=>setFilters(old=>updateAgendaRange(old,'from',value))}/></label><label>{t('calendarView.to')}<DateField required value={filters.to} onValueChange={value=>setFilters(old=>updateAgendaRange(old,'to',value))}/></label></div>}
         {eventsError&&<p role="alert" className="chrono-notice">{eventsError}<button type="button" onClick={()=>setRefresh(n=>n+1)}>{t('common.retry')}</button></p>}
         {partial&&<p role="status" className="chrono-notice">{t('ui.calendarWorkspace.partialCalendars')}</p>}
-        <div className="chrono-view" aria-busy={eventsLoading} onTouchStart={e=>{if(e.touches.length===1&&!e.target.closest("button,input,select,textarea"))swipe.current={x:e.touches[0].clientX,y:e.touches[0].clientY};else swipe.current=null;}} onTouchEnd={e=>{const start=swipe.current;swipe.current=null;if(!start||!["day","week","overview"].includes(eventView))return;const p=e.changedTouches[0];const dx=p.clientX-start.x,dy=p.clientY-start.y;if(Math.abs(dx)>85&&Math.abs(dx)>Math.abs(dy)*1.8)navigatePeriod(dx<0?1:-1);}}>
+        <div className="chrono-view" aria-busy={eventsLoading} onTouchStart={e=>{if(e.touches.length===1&&!e.target.closest("button,input,select,textarea,.day-planner-scroll,.planner-viewport"))swipe.current={x:e.touches[0].clientX,y:e.touches[0].clientY};else swipe.current=null;}} onTouchEnd={e=>{const start=swipe.current;swipe.current=null;if(!start||!["day","week","overview"].includes(eventView))return;const p=e.changedTouches[0];const dx=p.clientX-start.x,dy=p.clientY-start.y;if(Math.abs(dx)>85&&Math.abs(dx)>Math.abs(dy)*1.8)navigatePeriod(dx<0?1:-1);}}>
           {eventsLoading&&!mobileList&&<div className="chrono-loading" role="status">{t('common.loading')}</div>}
           {mobileList&&<MobileAgenda events={events} days={plannerDays} day={day} zone={zone} timeFormat={timeFormat} loading={eventsLoading} error={eventsError} partial={partial} canEdit={canEdit} onSelect={selectEvent} onCreate={createOn} onDaySelect={setPlannerDate}/> }
           {!mobileList&&eventView==='overview'&&<CalendarOverview events={events} days={plannerDays} day={day} today={today} zone={zone} timeFormat={timeFormat} loading={eventsLoading} error={eventsError} partial={partial} onSelect={selectEvent} onDaySelect={setPlannerDate} onView={switchView} onCreate={openCreate} canEdit={canEdit}/>}

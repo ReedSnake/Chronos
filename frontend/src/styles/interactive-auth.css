@@ -443,7 +443,7 @@
 }
 
 .auth-screen .register-auth .register-password-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--chronos-muted);
   line-height: 1.35;
   margin: 0;
@@ -521,3 +521,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Carrot is confined to the mascot area, never placed over auth fields. */
+.rabbit-playground { position: relative; }
+.rabbit-playground .rabbit-carrot {
+  position: absolute; left: 83%; top: 69%; width: clamp(28px, 4vw, 50px);
+  height: clamp(38px, 5.4vw, 68px); padding: 0; background: transparent;
+  border: 0; border-radius: 10px; box-shadow: none;
+  transform: translate(-50%, -50%) rotate(var(--carrot-angle));
+  cursor: grab; touch-action: none; user-select: none; z-index: 2;
+}
+.rabbit-playground .rabbit-carrot:hover:not(:disabled) { background: transparent; }
+.rabbit-playground .rabbit-carrot:disabled { opacity: .45; cursor: default; background: transparent; }
+.rabbit-playground .rabbit-carrot.is-held { cursor: grabbing; }
+.rabbit-carrot svg { display: block; pointer-events: none; }
+.rabbit-feed-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

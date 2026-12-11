@@ -1,16 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { CarrotArt } from './CarrotArt';
 import { beginRabbitTurn, advanceRabbitTurn, rabbitPoseWeights } from './rabbitTurn';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ease = (a, b, dt, ms) => a + (b - a) * (1 - Math.exp(-dt / ms));
-const initial = { yaw: 0, x: 0, lift: 0, lean: 0, squash: 0, pet: 0, eye: 1, gx: 0, gy: 0, ear: 0, step: 0 };
+const initial = { yaw: 0, x: 0, lift: 0, lean: 0, squash: 0, pet: 0, eye: 1, gx: 0, gy: 0, ear: 0, step: 0, chew: 0, food: 0, foodProgress: 0 };
 const smoothstep = v => { const t = clamp(v,0,1); return t*t*(3-2*t); };
 const isPrivate = mood => mood === 'private' || mood === 'peek';
 
 function RabbitArt({ pose }) {
   const id = useId();
   const paint = name => `url(#${id}-${name})`;
-  const { x, lift, lean, squash, pet, eye, gx, gy, ear, step } = pose;
+  const { x, lift, lean, squash, pet, eye, gx, gy, ear, step, chew, food, foodProgress } = pose;
   // The original front drawing stays flat. Side and back are separate illustrated poses.
   const weights = rabbitPoseWeights(pose.yaw, pose.reduced);
   const side = 0;
@@ -140,7 +141,9 @@ function RabbitArt({ pose }) {
             <path d="M -7 2 Q 0 -6 7 2" fill="none" stroke="#33264b" strokeWidth="2.4" strokeLinecap="round" opacity={closed} />
           </g>)}
           <path d="M -6 7 Q -7 3 -3.8 3 Q 0 2 3.8 3 Q 7 3 6 7 Q 4 11 0 11 Q -4 11 -6 7Z" fill={paint('nose')} />
+          <ellipse cx="0" cy="17" rx={3.2+chew*2.2} ry={1.1+chew*3.4} fill="#70446a" opacity={food*chew} />
           <path d={`M 0 11 V 14 M ${-9-pet} ${15-pet} Q ${-4-pet} ${20+pet} 0 15 Q ${4+pet} ${20+pet} ${9+pet} ${15-pet}`} stroke="#4a3156" strokeWidth="1.7" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          {food > .001 && <g opacity={food} transform={`translate(${-5-chew*1.5} ${20+chew}) rotate(66) scale(.68) translate(0 ${-(24+54*(1-foodProgress))})`}><CarrotArt progress={foodProgress} /></g>}
         </g>
         </g>
         {/* Separate hand-shaped profile: a single eye, a cheek and a small rear tail. */}
@@ -166,10 +169,10 @@ function RabbitArt({ pose }) {
   );
 }
 
-export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
+export function BlobMascot({ mood = 'idle', compact = false, caret = null, feeding = null }) {
   const stage = useRef(null);
-  const current = useRef({ mood, caret });
-  current.current = { mood, caret };
+  const current = useRef({ mood, caret, feeding });
+  current.current = { mood, caret, feeding };
   const [pose, setPose] = useState(() => ({ ...initial, yaw: isPrivate(mood) ? Math.PI : 0 }));
   const [activity, setActivity] = useState('idle');
 
@@ -216,7 +219,7 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       last=lastPaint=now;
       const reduced = motion.matches;
       p.reduced = reduced;
-      const { mood: nextMode, caret: cursor } = current.current;
+      const { mood: nextMode, caret: cursor, feeding: meal } = current.current;
       const privacy = isPrivate(nextMode);
       if (nextMode !== mode) {
         if (privacy !== isPrivate(mode)) {
@@ -233,11 +236,13 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       }
       if (cursor !== oldCaret) { oldCaret=cursor; caretAt=now; }
       const turning = privacy || transition !== null;
+      const mealAge = meal ? now-meal.startedAt : 0;
+      const eating = !turning && !compact && Boolean(meal) && mealAge < 3000;
       const jumpAge = now-clickAt;
-      const jumping = !turning && !reduced && jumpAge>=0 && jumpAge<900;
-      const petting = !turning && !jumping && pointer.onHead && now-pointer.since>260;
+      const jumping = !turning && !eating && !reduced && jumpAge>=0 && jumpAge<900;
+      const petting = !turning && !eating && !jumping && pointer.onHead && now-pointer.since>260;
       const reading = !turning && !petting && mode==='reading' && caretAt>pointer.at && now-caretAt<1800;
-      const following = !turning && !jumping && !petting && !reading && now-pointer.at<3800 && mode!=='loading';
+      const following = !turning && !eating && !jumping && !petting && !reading && now-pointer.at<3800 && mode!=='loading';
       const targetX = 0;
       const distance = targetX-p.x;
       const moving = !turning && !jumping && !petting && !reduced && Math.abs(distance)>3;
@@ -268,6 +273,9 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       p.x=k(p.x,targetX,turning?250:320);
       p.lift=k(p.lift,reduced?0:turning?turnLift:-hop-celebrate-surprise,jumping?35:115);
       p.pet=k(p.pet,petting?1:0,380);
+      p.food=k(p.food,eating?1:0,90);
+      p.foodProgress=eating?clamp(mealAge/3000,0,1):p.food>.01?p.foodProgress:0;
+      p.chew=k(p.chew,eating&&!reduced?(.5-.5*Math.cos(mealAge/370*Math.PI*2)):0,45);
       p.lean=k(p.lean,reduced?0:turning?turnLean:moving?clamp(distance*.085,-5,5):petting?pointer.x*1.2:0,230);
       p.squash=k(p.squash,p.pet*.06+jumpSquash+(reduced?0:moving?Math.cos(phase)*.015:Math.sin(now/1050)*.006),170);
       p.ear=k(p.ear,reduced||turning?0:moving?Math.sin(phase)*.8:Math.sin(now/1300)*.12,200);
@@ -277,7 +285,7 @@ export function BlobMascot({ mood = 'idle', compact = false, caret = null }) {
       p.eye=k(p.eye,petting?.04:blink,petting?140:75);
       p.gx=k(p.gx,turning?0:reading?((cursor??.5)-.5)*7:following?pointer.x*3.5:0,150);
       p.gy=k(p.gy,turning?0:reading?3:following?pointer.y*2.4:0,150);
-      const nextActivity=privacy?(transition?'turning':'away'):transition?'returning':jumping?'jumping':petting?'petting':moving?'running':mode;
+      const nextActivity=privacy?(transition?'turning':'away'):transition?'returning':eating?'eating':jumping?'jumping':petting?'petting':moving?'running':mode;
       if(nextActivity!==lastActivity){lastActivity=nextActivity;setActivity(nextActivity);}
       setPose({...p});
     }

@@ -96,7 +96,7 @@
 }
 
 .cm-filters small {
-  font-size: 10px;
+  font-size: 12px;
   opacity: .7;
   font-variant-numeric: tabular-nums;
 }
@@ -176,7 +176,7 @@
   color: #303030b0;
   border-radius: 99px;
   padding: 4px 8px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .cm-badges .cm-main-badge {
@@ -223,7 +223,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: #303030a0;
   overflow-wrap: anywhere;
 }
@@ -446,7 +446,7 @@
 }
 
 .cm-form-body input:focus-visible,.cm-form-body select:focus-visible,.cm-form-body textarea:focus-visible,.cm-collaboration input:focus-visible,.cm-collaboration select:focus-visible,.cm-collaboration textarea:focus-visible,.cm-page button:focus-visible,.cm-dialog button:focus-visible,.cm-page a:focus-visible {
-  outline: 2px solid #b7832d;
+  outline:2px solid #5477a3;
   outline-offset: 2px;
 }
 
@@ -690,7 +690,7 @@
   }
   .cm-tabs button {
     padding: 7px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .cm-field-pair {
     grid-template-columns: 1fr;
@@ -723,7 +723,7 @@
 }
 
 .cm-dialog .cm-modal-header p {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .cm-dialog .cm-modal-header .cm-icon-button {
@@ -863,7 +863,7 @@
 }
 
 .cm-private-note p {
-  font-size: 11px;
+  font-size: 12px;
   color: #30303099;
   margin-top: 3px;
 }
@@ -889,11 +889,11 @@
     padding-inline: 15px;
   }
   .cm-inspector .cm-property {
-    font-size: 11px;
+    font-size: 12px;
     gap: 5px;
   }
   .cm-inspector .cm-property input:not([type=checkbox]),.cm-inspector .cm-property select {
-    font-size: 11px;
+    font-size: 12px;
   }
   .cm-inspector .cm-color-options {
     gap: 8px;
@@ -912,7 +912,7 @@
   padding: 8px 4px;
   white-space: normal;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .cm-dialog .cm-tabs button svg {
@@ -1014,7 +1014,7 @@
 }
 
 .cm-dialog .cm-collaboration .cm-collab-fields :is(input,textarea,select):focus-visible {
-  outline: 2px solid #f5bc5a90;
+  outline:2px solid #5477a3;
   outline-offset: 1px;
   border-color: var(--chronos-accent);
 }
@@ -1159,7 +1159,7 @@
 }
 
 .cm-card .cm-card-title p {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .cm-card .cm-card-head .cm-icon-button {
@@ -1441,8 +1441,8 @@
   cursor: pointer;
 }
 
-.cm-custom-color:focus-within {
-  outline: 2px solid var(--chronos-focus);
+.cm-custom-color:has(input:focus-visible) {
+  outline:2px solid #5477a3;
 }
 
 .cm-inspector .cm-custom-color input[type=color] {
@@ -1477,7 +1477,7 @@
 }
 
 .cm-inspector .cm-private-note p {
-  font-size: 11px;
+  font-size: 12px;
   margin-top: 2px;
 }
 
@@ -1503,3 +1503,27 @@
 .cm-page .cm-card-actions .cm-leave-button:hover:not(:disabled) {
   background: #fff1f1;
 }
+
+/* Shared confirmation colors: neutral cancel, amber leave, red delete. */
+.cm-delete-actions button { background: var(--chronos-background, #F1F5F9); }
+.cm-page .cm-leave-confirm .cm-delete-icon,
+.cm-dialog .cm-leave-confirm .cm-delete-icon { background: var(--chronos-background, #F1F5F9); color: var(--chronos-ink); }
+.cm-page .cm-leave-confirm .cm-delete-confirm-button,
+.cm-dialog .cm-leave-confirm .cm-delete-confirm-button { background: var(--chronos-accent, #F5BC5A); color: var(--chronos-ink); }
+
+/* Keep color controls aligned and focus rings reserved for keyboard navigation. */
+.cm-dialog .cm-inspector .cm-color-row .cm-color-options button,
+.cm-dialog .cm-custom-color { width:24px; height:24px; min-width:24px; padding:0; border:0; display:grid; place-items:center; border-radius:50%; flex:none; }
+.cm-dialog .cm-color-options button svg,.cm-dialog .cm-custom-color svg { display:block; margin:0; }
+.cm-dialog .cm-color-options button[aria-pressed=true],.cm-dialog .cm-custom-color.is-selected { box-shadow:0 0 0 2px white,0 0 0 3px var(--chronos-ink); outline:none; }
+.cm-dialog .cm-custom-color { border:1px dashed #30303045; }
+.cm-dialog .cm-custom-color.is-selected { background:var(--custom-color); color:#202124; border:0; }
+.cm-dialog .cm-color-options button:focus-visible,.cm-dialog .cm-custom-color:has(input:focus-visible) { outline:2px solid #5477a3; outline-offset:4px; }
+.cm-dialog .cm-collaboration .cm-collab-fields { gap:16px; }
+.cm-dialog .cm-collaboration .cm-collab-fields :is(input,textarea,select) { background:#F1F5F9; min-height:40px; border:1px solid transparent; padding:10px 12px; }
+.cm-dialog .cm-collaboration .cm-collab-fields textarea { min-height:76px; resize:vertical; }
+.cm-dialog .cm-collaboration .cm-collab-field label { font-size:13px; font-weight:550; }
+.cm-dialog .cm-collaboration .cm-collab-actions { gap:8px; flex-wrap:wrap; }
+.cm-dialog .cm-collaboration .cm-collab-actions button { min-height:40px; }
+.cm-dialog .cm-collaboration .cm-collab-member { display:flex; flex-wrap:wrap; gap:8px; padding:12px; border-radius:10px; background:#F5F8FB; }
+.cm-dialog .cm-collaboration .cm-collab-member>span:first-child { flex:1 1 100%; overflow-wrap:anywhere; }

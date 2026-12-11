@@ -1,3 +1,4 @@
+import { confirmAction } from '../features/ui/confirmAction';
 import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { applicationContainer } from '../app/applicationContainer';
@@ -49,7 +50,7 @@ export function CreateEventPage() {
     } finally { lock.current=false;setSaving(false); }
   }
   return <section className="create-event-page">
-    <Link className="create-event-back" to={back+'?date='+encodeURIComponent(initialDay)} onClick={e=>{if(saving||(document.querySelector('[data-unsaved="true"]')&&!window.confirm(t('ui.inline.pages.createEventPage.leave-without-saving-39ac82'))))e.preventDefault();}}><Icon name="chevron-left" size={18}/>{t('ui.inline.pages.createEventPage.back-to-calendar-2772d9')}</Link>
+    <Link className="create-event-back" to={back+'?date='+encodeURIComponent(initialDay)} onClick={async e=>{if(saving){e.preventDefault();return;}if(document.querySelector('[data-unsaved="true"]')){e.preventDefault();if(await confirmAction(t('ui.inline.pages.createEventPage.leave-without-saving-39ac82')))close();}}}><Icon name="chevron-left" size={18}/>{t('ui.inline.pages.createEventPage.back-to-calendar-2772d9')}</Link>
     {status==='loading'||status==='authenticated'&&loading ? <p role="status">{t('common.loading')}</p> : status!=='authenticated' ? <p><Link to={localizedPath('/login')} state={{returnTo:localizedPath('/calendars/view/'+calendarId+'/new')+search}}>{t('common.signIn')}</Link></p> : error ? <p role="alert">{error}</p> : !canEdit ? <p role="alert">{t('ui.inline.pages.createEventPage.you-do-not-have-permission-to-crea-791fe3')}</p> : <div className="calendar-editor-shell create-event-surface"><EventEditor key={calendar.id+initialDay} calendar={calendar} initialType={new URLSearchParams(search).get('type')==='task'?'task':'arrangement'} initialDay={initialDay} saving={saving} onSave={save} onCancel={close}/></div>}
   </section>;
 }

@@ -1,3 +1,4 @@
+import { confirmAction } from '../features/ui/confirmAction';
 import { WorkspaceErrorBoundary } from '../components/layout/WorkspaceErrorBoundary';
 import { IconTooltips } from '../features/ui/IconTooltips';
 import '../styles/ux-final.css';
@@ -139,7 +140,7 @@ export function ApplicationPage() {
     ];
     const avatar = applicationContainer.userService.imageUrl(user?.avatarUrl);
     return <main className={"workspace"+(collapsed?" ux-sidebar-collapsed":"")}>
-      <aside className="workspace-sidebar" onClickCapture={e=>{if(e.target.closest("a")&&document.querySelector('[data-unsaved="true"]')&&!window.confirm(t('workspace.discard'))){e.preventDefault();e.stopPropagation();}}}>
+      <aside className="workspace-sidebar" onClickCapture={async e=>{const link=e.target.closest('a');if(!link||!document.querySelector('[data-unsaved="true"]'))return;const url=new URL(link.href);if(url.origin!==window.location.origin)return;e.preventDefault();e.stopPropagation();if(await confirmAction(t('workspace.discard')))navigate(url.pathname+url.search+url.hash);}}>
         <Link className="workspace-logo" to={localizedPath('/')}><span className="workspace-logo-icon chronos-logo-mark"><img src="/chronos-logo.png" alt="" width="44" height="44"/></span><span>chronos<span>.</span></span></Link>
         <div className="workspace-collapse-row"><button className="workspace-collapse" type="button" onClick={()=>setCollapsed(v=>!v)} aria-pressed={collapsed} title={t(collapsed?'workspace.expand':'workspace.collapse')} aria-label={t(collapsed?'workspace.expand':'workspace.collapse')}><TablerIcon name={collapsed?'chevron-right':'chevron-left'} size={18}/></button></div>
         <nav className="workspace-nav" aria-label={t('navigation.label')}>

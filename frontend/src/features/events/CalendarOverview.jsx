@@ -33,14 +33,14 @@ function useOverviewLabels(zone, timeFormat) {
     if(timeFormat!=='12h')return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
     return new Date(Date.UTC(2000,0,1,Math.floor(n/60),n%60)).toLocaleTimeString(locale,{hour:'2-digit',minute:'2-digit',hour12:true,timeZone:'UTC'});
   };
-  const dateTime=e=>timeOf(e)?new Date(timeOf(e)).toLocaleString(locale,{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:zone,...(timeFormat?{hour12:timeFormat==='12h'}:{})}):e.date;
+  const dateTime=e=>timeOf(e)?new Date(timeOf(e)).toLocaleString(locale,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:zone,...(timeFormat?{hour12:timeFormat==='12h'}:{})}):e.date;
   const typeName=e=>e.type==='arrangement'?(t('ui.inline.features.events.calendarOverview.meeting-6beab3')):t('calendarView.type.'+e.type);
   return {locale,t,timeLabel,dateTime,typeName};
 }
 
 export function OverviewWeek({days,day,today,onDaySelect}) {
   const {locale, t}=useLocale();
-  return <div className="overview-week">{days.map(d=><button key={d} type="button" aria-pressed={day===d} onClick={()=>onDaySelect(d)}><small>{new Date(d+'T12:00:00Z').toLocaleDateString(locale,{weekday:'short',timeZone:'UTC'})}</small><strong>{Number(d.slice(-2))}</strong>{d===today&&<i/>}</button>)}</div>;
+  return <div className="overview-week">{days.map(d=><button key={d} type="button" aria-current={d===today?'date':undefined} aria-pressed={day===d} onClick={()=>onDaySelect(d)}><small>{new Date(d+'T12:00:00Z').toLocaleDateString(locale,{weekday:'short',timeZone:'UTC'})}</small><strong>{Number(d.slice(-2))}</strong></button>)}</div>;
 }
 
 export function OverviewScheduleList({schedule,onSelect,loading,error,timeFormat}) {
@@ -55,10 +55,10 @@ export function OverviewTasksTable({tasks,zone,onSelect,loading,error,timeFormat
   return <>{loading||error?empty(''):tasks.length?<div className="overview-table"><div className="overview-table-head"><span>{t('ui.inline.features.events.calendarOverview.task-d191db')}</span><span>{t('ui.inline.features.events.calendarOverview.deadline-127756')}</span><span>{t('ui.inline.features.events.calendarOverview.status-f94deb')}</span></div>{tasks.map(e=><CalendarEventButton event={e} key={keyOf(e)} onClick={()=>onSelect(e)}><span><strong>{e.title}</strong><small>{e.calendarName}</small></span><small>{dateTime(e)}</small><EventStatus event={e}/></CalendarEventButton>)}</div>:empty(emptyLabel||(t('ui.inline.features.events.calendarOverview.no-tasks-this-week-be11f3')))}</>;
 }
 
-export function OverviewUpcomingList({events,zone,onSelect,loading,error,timeFormat,emptyLabel}) {
+export function OverviewUpcomingList({events,zone,onSelect,loading,error,timeFormat,emptyLabel,light=false}) {
   const {t,dateTime,typeName}=useOverviewLabels(zone,timeFormat);
   const empty=label=><p className="overview-empty">{loading?t('common.loading'):error||emptyLabel||label}</p>;
-  return <>{loading||error?empty(''):events.length?<div className="overview-meeting-list">{events.map(e=><EventPreviewButton event={e} zone={zone} key={keyOf(e)} onClick={()=>onSelect(e)}><i style={{background:e.type==='reminder'?'var(--chronos-accent)':'#ffffff85'}}/><span><strong>{e.title}</strong><small>{dateTime(e)} · {typeName(e)}</small></span></EventPreviewButton>)}</div>:empty(t('ui.inline.features.events.calendarOverview.no-events-this-week-db4989'))}</>;
+  return <>{loading||error?empty(''):events.length?<div className={light?"overview-meeting-list overview-week-plan-list":"overview-meeting-list"}>{events.map(e=>light?<CalendarEventButton event={e} key={keyOf(e)} onClick={()=>onSelect(e)}><span className="weekly-event-symbol"><Icon name={e.type==='task'?'checkbox':e.type==='reminder'?'bell':'calendar-event'} size={17}/></span><span><strong>{e.title}</strong><small>{dateTime(e)} · {typeName(e)}</small></span></CalendarEventButton>:<EventPreviewButton event={e} zone={zone} key={keyOf(e)} onClick={()=>onSelect(e)}><Icon name={e.type==='reminder'?'bell':e.type==='task'?'checkbox':'calendar-event'} size={15}/><span><strong>{e.title}</strong><small>{dateTime(e)} · {typeName(e)}</small></span></EventPreviewButton>)}</div>:empty(t('ui.inline.features.events.calendarOverview.no-events-this-week-db4989'))}</>;
 }
 
 export function OverviewCompletion({tasks,unknown}) {
@@ -66,7 +66,7 @@ export function OverviewCompletion({tasks,unknown}) {
   const done=tasks.filter(e=>e.status==='done').length;
   const val=n=>unknown?'—':n;
   const percent=tasks.length?Math.round(done/tasks.length*100):0;
-  return <><div className="overview-ring" style={{'--done':unknown?'0%':percent+'%'}}><div><strong>{unknown?'—':percent+'%'}</strong><small>{t('ui.inline.features.events.calendarOverview.completed-47c1c2')}</small></div></div><div className="overview-ring-labels"><span><i/>{val(done)} {t('ui.inline.features.events.calendarOverview.done-c96d81')}</span><span><i/>{val(tasks.length-done)} {t('ui.inline.features.events.calendarOverview.left-80a3dc')}</span></div></>;
+  return <><div className="overview-ring" style={{'--done':unknown?'0%':percent+'%'}}><div><strong>{unknown?'—':percent+'%'}</strong><small>{t('ui.inline.features.events.calendarOverview.completed-47c1c2')}</small></div></div><div className="overview-ring-labels"><span>{val(done)} {t('ui.inline.features.events.calendarOverview.done-c96d81')}</span><span>{val(tasks.length-done)} {t('ui.inline.features.events.calendarOverview.left-80a3dc')}</span></div></>;
 }
 
 export function CalendarOverview({events,days,day,today,zone,timeFormat,loading,error,partial,onSelect,onDaySelect,onView,onCreate,canEdit}){
